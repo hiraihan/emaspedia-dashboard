@@ -1,0 +1,799 @@
+package handler_test
+
+import (
+	"bytes"
+	"context"
+	"encoding/json"
+	"io"
+	"log/slog"
+	"net/http"
+	"net/http/httptest"
+	"path/filepath"
+	"strings"
+	"sync"
+	"testing"
+
+	"emaspedia-backend/internal/cache"
+	"emaspedia-backend/internal/db"
+	"emaspedia-backend/internal/handler"
+	"emaspedia-backend/internal/model"
+	"emaspedia-backend/internal/repository"
+	"emaspedia-backend/internal/seed"
+	"emaspedia-backend/internal/service"
+)
+
+func setupTestServer(t *testing.T) http.Handler {
+	t.Helper()
+	ctx := context.Background()
+	dbPath := filepath.Join(t.TempDir(), "test.db")
+	store, err := db.Open(ctx, dbPath)
+	if err != nil {
+		t.Fatalf("open db: %v", err)
+	}
+	t.Cleanup(func() { _ = store.Close() })
+
+	if err := seed.SeedIfEmpty(ctx, store.WriteDB); err != nil {
+		t.Fatalf("seed db: %v", err)
+	}
+	if err := seed.SeedAdminUsersIfEmpty(ctx, store.WriteDB, "Admin123!"); err != nil {
+		t.Fatalf("seed admin users: %v", err)
+	}
+
+	memCache := cache.NewStore()
+	repo := repository.NewRepository(store.ReadDB, store.WriteDB)
+	svc := service.NewDashboardService(repo, store.WriteDB, memCache)
+	logger := slog.New(slog.NewTextHandler(io.Discard, nil))
+
+	assetsDir := filepath.Join("..", "..", "assets")
+	return handler.NewRouter(svc, assetsDir, []string{"http://localhost:3000"}, false, logger)
+}
+
+func doReq(t *testing.T, r http.Handler, method, path string, body any, headers ...[2]string) *httptest.ResponseRecorder {
+	t.Helper()
+	return doAuthReq(t, r, nil, method, path, body, headers...)
+}
+
+func doAuthReq(t *testing.T, r http.Handler, cookie *http.Cookie, method, path string, body any, headers ...[2]string) *httptest.ResponseRecorder {
+	t.Helper()
+	var buf bytes.Buffer
+	if body != nil {
+		if err := json.NewEncoder(&buf).Encode(body); err != nil {
+			t.Fatalf("encode body: %v", err)
+		}
+	}
+	req := httptest.NewRequest(method, path, &buf)
+	if body != nil {
+		req.Header.Set("Content-Type", "application/json")
+	}
+	if cookie != nil {
+		req.AddCookie(cookie)
+	}
+	for _, h := range headers {
+		req.Header.Set(h[0], h[1])
+	}
+	rr := httptest.NewRecorder()
+	r.ServeHTTP(rr, req)
+	return rr
+}
+
+func loginAsAdmin(t *testing.T, r http.Handler, email, password string) *http.Cookie {
+	t.Helper()
+	rr := doReq(t, r, http.MethodPost, "/api/v1/auth/login", model.LoginRequest{
+		Email:    email,
+		Password: password,
+	})
+	if rr.Code != http.StatusOK {
+		t.Fatalf("login failed (%s): %d %s", email, rr.Code, rr.Body.String())
+	}
+	cookies := rr.Result().Cookies()
+	for _, c := range cookies {
+		if c.Name == "emaspedia_session" {
+			return c
+		}
+	}
+	t.Fatal("expected emaspedia_session cookie after login")
+	return nil
+}
+
+func TestHealthAndBootstrapAndETag(t *testing.T) {
+	r := setupTestServer(t)
+
+	healthRR := doReq(t, r, http.MethodGet, "/healthz", nil)
+	if healthRR.Code != http.StatusOK {
+		t.Fatalf("expected 200 on /healthz, got %d", healthRR.Code)
+	}
+
+	cookie := loginAsAdmin(t, r, "admin@emaspedia.id", "Admin123!")
+
+	rr := doAuthReq(t, r, cookie, http.MethodGet, "/api/v1/dashboard/bootstrap?range=7d&channel=all", nil)
+	if rr.Code != http.StatusOK {
+		t.Fatalf("expected 200 on bootstrap, got %d: %s", rr.Code, rr.Body.String())
+	}
+
+	etag := rr.Header().Get("ETag")
+	if etag == "" {
+		t.Fatal("expected ETag header on bootstrap response")
+	}
+
+	var boot model.DashboardBootstrap
+	if err := json.Unmarshal(rr.Body.Bytes(), &boot); err != nil {
+		t.Fatalf("unmarshal bootstrap: %v", err)
+	}
+	if len(boot.GoldPrices) != 17 {
+		t.Fatalf("expected 17 gold prices, got %d", len(boot.GoldPrices))
+	}
+	if len(boot.PriceHistory) != 3 {
+		t.Fatalf("expected 3 price history rows, got %d", len(boot.PriceHistory))
+	}
+	if len(boot.CatalogProducts) != 0 {
+		t.Fatalf("expected 0 catalog products, got %d", len(boot.CatalogProducts))
+	}
+	if len(boot.Menus) != 7 {
+		t.Fatalf("expected 7 menus, got %d", len(boot.Menus))
+	}
+	if len(boot.Branches) != 4 {
+		t.Fatalf("expected 4 branches, got %d", len(boot.Branches))
+	}
+	if len(boot.Testimonials) != 6 {
+		t.Fatalf("expected 6 testimonials, got %d", len(boot.Testimonials))
+	}
+	if len(boot.ContactInquiries) != 3 {
+		t.Fatalf("expected 3 contact inquiries, got %d", len(boot.ContactInquiries))
+	}
+	if boot.UnreadInquiriesCount != 1 {
+		t.Fatalf("expected 1 unread inquiry, got %d", boot.UnreadInquiriesCount)
+	}
+	if len(boot.MediaPresets) != 5 {
+		t.Fatalf("expected 5 media presets, got %d", len(boot.MediaPresets))
+	}
+	if len(boot.Insights.Series) != 7 {
+		t.Fatalf("expected 7 traffic points for 7d range, got %d", len(boot.Insights.Series))
+	}
+
+	rr304 := doAuthReq(t, r, cookie, http.MethodGet, "/api/v1/dashboard/bootstrap?range=7d&channel=all", nil, [2]string{"If-None-Match", etag})
+	if rr304.Code != http.StatusNotModified {
+		t.Fatalf("expected 304 Not Modified for matching ETag, got %d", rr304.Code)
+	}
+}
+
+func TestInsightsFilteringAndCSVExport(t *testing.T) {
+	r := setupTestServer(t)
+	cookie := loginAsAdmin(t, r, "admin@emaspedia.id", "Admin123!")
+
+	for _, tc := range []struct {
+		rangeKey string
+		points   int
+	}{
+		{"today", 7},
+		{"7d", 7},
+		{"30d", 4},
+		{"90d", 3},
+	} {
+		rr := doAuthReq(t, r, cookie, http.MethodGet, "/api/v1/insights?range="+tc.rangeKey+"&channel=organic", nil)
+		if rr.Code != http.StatusOK {
+			t.Fatalf("insights %s failed: %d", tc.rangeKey, rr.Code)
+		}
+		var resp model.InsightsResponse
+		if err := json.Unmarshal(rr.Body.Bytes(), &resp); err != nil {
+			t.Fatalf("unmarshal insights: %v", err)
+		}
+		if len(resp.Series) != tc.points {
+			t.Fatalf("range %s: expected %d series points, got %d", tc.rangeKey, tc.points, len(resp.Series))
+		}
+		if resp.Totals.Visitors <= 0 {
+			t.Fatalf("range %s: expected positive visitors", tc.rangeKey)
+		}
+	}
+
+	csvRR := doAuthReq(t, r, cookie, http.MethodGet, "/api/v1/insights/export?range=7d&channel=all", nil)
+	if csvRR.Code != http.StatusOK {
+		t.Fatalf("expected 200 on export, got %d", csvRR.Code)
+	}
+	if ct := csvRR.Header().Get("Content-Type"); !strings.Contains(ct, "text/csv") {
+		t.Fatalf("unexpected content-type: %s", ct)
+	}
+	body := csvRR.Body.Bytes()
+	if !bytes.HasPrefix(body, []byte{0xEF, 0xBB, 0xBF}) {
+		t.Fatal("expected UTF-8 BOM in exported CSV")
+	}
+	if !strings.Contains(string(body), "Nama Menu,Path URL,Kategori") {
+		t.Fatalf("unexpected CSV header: %s", string(body))
+	}
+}
+
+func TestPublishPricesCustomKaratAndRevert(t *testing.T) {
+	r := setupTestServer(t)
+	cookie := loginAsAdmin(t, r, "admin@emaspedia.id", "Admin123!")
+
+	bootRR := doAuthReq(t, r, cookie, http.MethodGet, "/api/v1/dashboard/bootstrap", nil)
+	var boot model.DashboardBootstrap
+	if err := json.Unmarshal(bootRR.Body.Bytes(), &boot); err != nil {
+		t.Fatalf("unmarshal bootstrap: %v", err)
+	}
+
+	updated := make([]model.GoldKaratPrice, len(boot.GoldPrices))
+	copy(updated, boot.GoldPrices)
+	orig24Sell := updated[0].SellPrice
+	updated[0].SellPrice = orig24Sell + 15000
+
+	custom := model.GoldKaratPrice{
+		ID:             "karat-custom-23k",
+		Karat:          "23K",
+		PurityLabel:    "95,8% Kadar 958",
+		PurityRatio:    0.958,
+		Category:       "Perhiasan",
+		SellPrice:      1580000,
+		BuybackPrice:   1465000,
+		ShowOnWeb:      true,
+		LockedFromBulk: false,
+	}
+	updated = append(updated, custom)
+
+	pubRR := doAuthReq(t, r, cookie, http.MethodPut, "/api/v1/prices/publish", model.PublishPricesRequest{
+		Prices: updated,
+		Note:   "Test update & custom karat",
+	})
+	if pubRR.Code != http.StatusOK {
+		t.Fatalf("publish failed: %d %s", pubRR.Code, pubRR.Body.String())
+	}
+
+	var pubResp model.PublishPricesResponse
+	if err := json.Unmarshal(pubRR.Body.Bytes(), &pubResp); err != nil {
+		t.Fatalf("unmarshal publish response: %v", err)
+	}
+	if len(pubResp.GoldPrices) != 18 {
+		t.Fatalf("expected 18 karats after custom add, got %d", len(pubResp.GoldPrices))
+	}
+	if pubResp.GoldPrices[0].PreviousSellPrice != orig24Sell {
+		t.Fatalf("expected previousSellPrice %d, got %d", orig24Sell, pubResp.GoldPrices[0].PreviousSellPrice)
+	}
+	if len(pubResp.PriceHistory) != 4 {
+		t.Fatalf("expected 4 history entries, got %d", len(pubResp.PriceHistory))
+	}
+
+	prodRR := doAuthReq(t, r, cookie, http.MethodPost, "/api/v1/catalog", model.CreateCatalogProductRequest{
+		Name:        "Cincin 23K Test",
+		Category:    "Cincin",
+		KaratID:     "karat-custom-23k",
+		WeightGrams: 3.0,
+		MakingFee:   200000,
+		StockStatus: "Tersedia",
+	})
+	if prodRR.Code != http.StatusCreated {
+		t.Fatalf("create product with custom karat failed: %d %s", prodRR.Code, prodRR.Body.String())
+	}
+	var createdProd model.CatalogProduct
+	_ = json.Unmarshal(prodRR.Body.Bytes(), &createdProd)
+
+	delFailRR := doAuthReq(t, r, cookie, http.MethodPut, "/api/v1/prices/publish", model.PublishPricesRequest{
+		Prices: pubResp.GoldPrices[:17],
+		Note:   "Should fail because karat is in use",
+	})
+	if delFailRR.Code != http.StatusConflict {
+		t.Fatalf("expected 409 Conflict when deleting referenced custom karat, got %d", delFailRR.Code)
+	}
+
+	if rr := doAuthReq(t, r, cookie, http.MethodDelete, "/api/v1/catalog/"+createdProd.ID, nil); rr.Code != http.StatusNoContent {
+		t.Fatalf("delete product failed: %d", rr.Code)
+	}
+	delOkRR := doAuthReq(t, r, cookie, http.MethodPut, "/api/v1/prices/publish", model.PublishPricesRequest{
+		Prices: pubResp.GoldPrices[:17],
+		Note:   "Remove unused custom karat",
+	})
+	if delOkRR.Code != http.StatusOK {
+		t.Fatalf("expected 200 removing unused custom karat, got %d: %s", delOkRR.Code, delOkRR.Body.String())
+	}
+
+	latestHistID := pubResp.PriceHistory[0].ID
+	revRR := doAuthReq(t, r, cookie, http.MethodPost, "/api/v1/prices/history/"+latestHistID+"/revert", nil)
+	if revRR.Code != http.StatusOK {
+		t.Fatalf("revert failed: %d %s", revRR.Code, revRR.Body.String())
+	}
+	var revResp model.PublishPricesResponse
+	_ = json.Unmarshal(revRR.Body.Bytes(), &revResp)
+	if revResp.GoldPrices[0].SellPrice != orig24Sell {
+		t.Fatalf("expected reverted price %d, got %d", orig24Sell, revResp.GoldPrices[0].SellPrice)
+	}
+}
+
+func TestHeroMenusCatalogEventsAndResetSeed(t *testing.T) {
+	r := setupTestServer(t)
+	cookie := loginAsAdmin(t, r, "admin@emaspedia.id", "Admin123!")
+
+	heroRR := doAuthReq(t, r, cookie, http.MethodPut, "/api/v1/content/hero", model.HeroContentConfig{
+		AnnouncementEnabled: false,
+		AnnouncementText:    "Promo Baru",
+		Headline:            "Headline Baru",
+		Subheadline:         "Subheadline Baru",
+		PrimaryCtaLabel:     "Cek Harga",
+		SecondaryCtaLabel:   "Katalog",
+		HeroImage:           "/assets/images/hero_gold_atelier_1797324171065.jpg",
+		ShowLivePriceStrip:  true,
+	})
+	if heroRR.Code != http.StatusOK {
+		t.Fatalf("save hero failed: %d %s", heroRR.Code, heroRR.Body.String())
+	}
+
+	newLabel := "Harga Emas Live"
+	visible := false
+	menuRR := doAuthReq(t, r, cookie, http.MethodPatch, "/api/v1/menus/menu-harga", model.PatchMenuRequest{
+		Label:        &newLabel,
+		VisibleOnWeb: &visible,
+	})
+	if menuRR.Code != http.StatusOK {
+		t.Fatalf("patch menu failed: %d", menuRR.Code)
+	}
+
+	clickRR := doAuthReq(t, r, cookie, http.MethodPost, "/api/v1/events/menu-click", model.TrackMenuClickRequest{
+		MenuID:    "menu-harga",
+		MenuLabel: "Harga Emas Live",
+		Source:    "Pratinjau Live",
+	})
+	if clickRR.Code != http.StatusCreated {
+		t.Fatalf("track menu click failed: %d", clickRR.Code)
+	}
+
+	insRR := doAuthReq(t, r, cookie, http.MethodGet, "/api/v1/insights?range=7d&channel=all", nil)
+	var ins model.InsightsResponse
+	_ = json.Unmarshal(insRR.Body.Bytes(), &ins)
+	if len(ins.LiveEvents) != 1 {
+		t.Fatalf("expected 1 live event, got %d", len(ins.LiveEvents))
+	}
+	var foundMenu bool
+	for _, m := range ins.Menus {
+		if m.ID == "menu-harga" {
+			foundMenu = true
+			if m.LiveBonus != 1 {
+				t.Fatalf("expected liveBonus 1 for menu-harga, got %d", m.LiveBonus)
+			}
+		}
+	}
+	if !foundMenu {
+		t.Fatal("menu-harga not found in insights")
+	}
+
+	prodCreateRR := doAuthReq(t, r, cookie, http.MethodPost, "/api/v1/catalog", model.CreateCatalogProductRequest{
+		Name:        "Antam Test 5g",
+		Category:    "Logam Mulia",
+		KaratID:     "lm-antam-2026",
+		WeightGrams: 5.0,
+		MakingFee:   50000,
+		StockStatus: "Tersedia",
+	})
+	if prodCreateRR.Code != http.StatusCreated {
+		t.Fatalf("create catalog product failed: %d %s", prodCreateRR.Code, prodCreateRR.Body.String())
+	}
+	var createdProd model.CatalogProduct
+	_ = json.Unmarshal(prodCreateRR.Body.Bytes(), &createdProd)
+
+	const workers = 12
+	var wg sync.WaitGroup
+	wg.Add(workers)
+	for i := 0; i < workers; i++ {
+		go func() {
+			defer wg.Done()
+			rr := doAuthReq(t, r, cookie, http.MethodPost, "/api/v1/events/product-click", model.TrackProductClickRequest{
+				ProductID: createdProd.ID,
+			})
+			if rr.Code != http.StatusOK {
+				t.Errorf("concurrent product click failed: %d", rr.Code)
+			}
+		}()
+	}
+	wg.Wait()
+
+	catRR := doAuthReq(t, r, cookie, http.MethodGet, "/api/v1/catalog", nil)
+	var prods []model.CatalogProduct
+	_ = json.Unmarshal(catRR.Body.Bytes(), &prods)
+	for _, p := range prods {
+		if p.ID == createdProd.ID && p.ClicksCount != workers {
+			t.Fatalf("expected %s clicks %d, got %d", createdProd.ID, workers, p.ClicksCount)
+		}
+	}
+
+	resetRR := doAuthReq(t, r, cookie, http.MethodPost, "/api/v1/admin/reset-seed", nil)
+	if resetRR.Code != http.StatusOK {
+		t.Fatalf("reset seed failed: %d %s", resetRR.Code, resetRR.Body.String())
+	}
+	var resetBoot model.DashboardBootstrap
+	_ = json.Unmarshal(resetRR.Body.Bytes(), &resetBoot)
+	if resetBoot.HeroContent.Headline != "Kemilau yang abadi, nilai yang bertumbuh." {
+		t.Fatalf("hero headline not reset: %s", resetBoot.HeroContent.Headline)
+	}
+	if len(resetBoot.LiveEvents) != 0 {
+		t.Fatalf("expected 0 live events after reset, got %d", len(resetBoot.LiveEvents))
+	}
+}
+
+func TestPublicEndpointsAndEmaspediaContentCRUD(t *testing.T) {
+	r := setupTestServer(t)
+
+	// 1. Public site-data is accessible without auth and supports ETag 304
+	pubRR := doReq(t, r, http.MethodGet, "/api/v1/public/site-data", nil)
+	if pubRR.Code != http.StatusOK {
+		t.Fatalf("expected 200 on public site-data, got %d: %s", pubRR.Code, pubRR.Body.String())
+	}
+	pubEtag := pubRR.Header().Get("ETag")
+	if pubEtag == "" {
+		t.Fatal("expected ETag on public site-data")
+	}
+	var pubData model.PublicSiteData
+	if err := json.Unmarshal(pubRR.Body.Bytes(), &pubData); err != nil {
+		t.Fatalf("unmarshal public site-data: %v", err)
+	}
+	if len(pubData.Menus) != 7 || len(pubData.GoldPrices) != 17 || len(pubData.Branches) != 4 || len(pubData.Testimonials) != 6 {
+		t.Fatalf("unexpected public site-data counts: menus=%d prices=%d branches=%d testi=%d",
+			len(pubData.Menus), len(pubData.GoldPrices), len(pubData.Branches), len(pubData.Testimonials))
+	}
+	if pubData.Site.BrandName != "Emaspedia" {
+		t.Fatalf("expected brandName Emaspedia, got %q", pubData.Site.BrandName)
+	}
+
+	pub304 := doReq(t, r, http.MethodGet, "/api/v1/public/site-data", nil, [2]string{"If-None-Match", pubEtag})
+	if pub304.Code != http.StatusNotModified {
+		t.Fatalf("expected 304 for matching public ETag, got %d", pub304.Code)
+	}
+
+	// 2. Public menu click tracking increments insights with source "Website Publik"
+	clickRR := doReq(t, r, http.MethodPost, "/api/v1/public/events/menu-click", model.TrackMenuClickRequest{
+		MenuID:    "menu-kalkulator",
+		MenuLabel: "Kalkulator Emas",
+	})
+	if clickRR.Code != http.StatusCreated {
+		t.Fatalf("expected 201 on public menu click, got %d: %s", clickRR.Code, clickRR.Body.String())
+	}
+	var ev model.LiveEventLog
+	_ = json.Unmarshal(clickRR.Body.Bytes(), &ev)
+	if ev.Source != "Website Publik" {
+		t.Fatalf("expected source 'Website Publik', got %q", ev.Source)
+	}
+
+	// 3. Public contact form creates inquiry visible to admin
+	contactRR := doReq(t, r, http.MethodPost, "/api/v1/public/contact", model.CreatePublicContactRequest{
+		Name:    "Tari Maharani",
+		Email:   "tari@example.com",
+		Subject: "Konsultasi Buyback 10 Gram",
+		Message: "Saya ingin menanyakan harga buyback Antam 2026 10 gram hari ini.",
+	})
+	if contactRR.Code != http.StatusCreated {
+		t.Fatalf("expected 201 on public contact, got %d: %s", contactRR.Code, contactRR.Body.String())
+	}
+	var createdInq model.ContactInquiry
+	_ = json.Unmarshal(contactRR.Body.Bytes(), &createdInq)
+
+	cookie := loginAsAdmin(t, r, "admin@emaspedia.id", "Admin123!")
+
+	insRR := doAuthReq(t, r, cookie, http.MethodGet, "/api/v1/insights?range=7d&channel=all", nil)
+	var ins model.InsightsResponse
+	_ = json.Unmarshal(insRR.Body.Bytes(), &ins)
+	var calcFound bool
+	for _, m := range ins.Menus {
+		if m.ID == "menu-kalkulator" && m.LiveBonus == 1 {
+			calcFound = true
+		}
+	}
+	if !calcFound {
+		t.Fatal("expected menu-kalkulator liveBonus=1 after public click")
+	}
+
+	inqListRR := doAuthReq(t, r, cookie, http.MethodGet, "/api/v1/inquiries", nil)
+	if inqListRR.Code != http.StatusOK {
+		t.Fatalf("list inquiries failed: %d", inqListRR.Code)
+	}
+	var inqs []model.ContactInquiry
+	_ = json.Unmarshal(inqListRR.Body.Bytes(), &inqs)
+	if len(inqs) != 4 || inqs[0].ID != createdInq.ID {
+		t.Fatalf("expected new inquiry first in list (len=%d)", len(inqs))
+	}
+
+	newStatus := "dibalas"
+	newNote := "Sudah dibalas via WhatsApp"
+	patchInqRR := doAuthReq(t, r, cookie, http.MethodPatch, "/api/v1/inquiries/"+createdInq.ID, model.PatchInquiryRequest{
+		Status:    &newStatus,
+		AdminNote: &newNote,
+	})
+	if patchInqRR.Code != http.StatusOK {
+		t.Fatalf("patch inquiry failed: %d %s", patchInqRR.Code, patchInqRR.Body.String())
+	}
+	if delInqRR := doAuthReq(t, r, cookie, http.MethodDelete, "/api/v1/inquiries/"+createdInq.ID, nil); delInqRR.Code != http.StatusNoContent {
+		t.Fatalf("delete inquiry failed: %d", delInqRR.Code)
+	}
+
+	// 4. Admin CRUD for site settings, branches, testimonials, and menu reorder reflects on public site-data
+	siteUpdate := pubData.Site
+	siteUpdate.Tagline = "Buyback Emas XRF Terpercaya"
+	siteRR := doAuthReq(t, r, cookie, http.MethodPut, "/api/v1/content/site", siteUpdate)
+	if siteRR.Code != http.StatusOK {
+		t.Fatalf("save site settings failed: %d %s", siteRR.Code, siteRR.Body.String())
+	}
+
+	branchRR := doAuthReq(t, r, cookie, http.MethodPost, "/api/v1/branches", model.CreateBranchRequest{
+		Name:     "Emaspedia Solo",
+		City:     "Surakarta",
+		Region:   "Solo",
+		Address:  "Jl. Slamet Riyadi No. 120, Surakarta",
+		Whatsapp: "0812-3456-7890",
+	})
+	if branchRR.Code != http.StatusCreated {
+		t.Fatalf("create branch failed: %d %s", branchRR.Code, branchRR.Body.String())
+	}
+	var createdBranch model.Branch
+	_ = json.Unmarshal(branchRR.Body.Bytes(), &createdBranch)
+
+	testiRR := doAuthReq(t, r, cookie, http.MethodPost, "/api/v1/testimonials", model.CreateTestimonialRequest{
+		Name:        "Bima Sakti",
+		Role:        "Karyawan",
+		City:        "Sleman",
+		Branch:      "Seturan",
+		Rating:      5,
+		Quote:       "Proses uji kadar XRF cepat dan transparan sekali.",
+		Highlight:   "Cepat dan transparan.",
+		AvatarIndex: 2,
+	})
+	if testiRR.Code != http.StatusCreated {
+		t.Fatalf("create testimonial failed: %d %s", testiRR.Code, testiRR.Body.String())
+	}
+	var createdTesti model.Testimonial
+	_ = json.Unmarshal(testiRR.Body.Bytes(), &createdTesti)
+
+	reordered := []string{"menu-harga", "menu-beranda", "menu-kalkulator", "menu-cabang", "menu-testimoni", "menu-tentang", "menu-kontak"}
+	reordRR := doAuthReq(t, r, cookie, http.MethodPut, "/api/v1/menus/reorder", model.ReorderMenusRequest{
+		MenuIDs: reordered,
+	})
+	if reordRR.Code != http.StatusOK {
+		t.Fatalf("reorder menus failed: %d %s", reordRR.Code, reordRR.Body.String())
+	}
+
+	pubAfterRR := doReq(t, r, http.MethodGet, "/api/v1/public/site-data", nil)
+	var pubAfter model.PublicSiteData
+	_ = json.Unmarshal(pubAfterRR.Body.Bytes(), &pubAfter)
+	if pubAfter.Site.Tagline != "Buyback Emas XRF Terpercaya" {
+		t.Fatalf("expected updated tagline on public site-data, got %q", pubAfter.Site.Tagline)
+	}
+	if len(pubAfter.Branches) != 5 || len(pubAfter.Testimonials) != 7 {
+		t.Fatalf("expected 5 branches and 7 testimonials on public site-data, got %d and %d", len(pubAfter.Branches), len(pubAfter.Testimonials))
+	}
+	if pubAfter.Menus[0].ID != "menu-harga" {
+		t.Fatalf("expected reordered first menu 'menu-harga', got %q", pubAfter.Menus[0].ID)
+	}
+
+	// Clean up created branch & testimonial
+	if rr := doAuthReq(t, r, cookie, http.MethodDelete, "/api/v1/branches/"+createdBranch.ID, nil); rr.Code != http.StatusNoContent {
+		t.Fatalf("delete branch failed: %d", rr.Code)
+	}
+	if rr := doAuthReq(t, r, cookie, http.MethodDelete, "/api/v1/testimonials/"+createdTesti.ID, nil); rr.Code != http.StatusNoContent {
+		t.Fatalf("delete testimonial failed: %d", rr.Code)
+	}
+}
+
+func TestStaticImageServing(t *testing.T) {
+	r := setupTestServer(t)
+
+	imgRR := doReq(t, r, http.MethodGet, "/assets/images/hero_gold_atelier_1797324171065.jpg", nil)
+	if imgRR.Code != http.StatusOK {
+		t.Fatalf("expected 200 on image asset, got %d", imgRR.Code)
+	}
+	if cc := imgRR.Header().Get("Cache-Control"); !strings.Contains(cc, "immutable") {
+		t.Fatalf("expected immutable Cache-Control header, got %q", cc)
+	}
+
+	travRR := doReq(t, r, http.MethodGet, "/assets/images/../../go.mod", nil)
+	if travRR.Code != http.StatusNotFound {
+		t.Fatalf("expected 404 on path traversal, got %d", travRR.Code)
+	}
+}
+
+func TestGoldPriceFullCRUD(t *testing.T) {
+	r := setupTestServer(t)
+	cookie := loginAsAdmin(t, r, "admin@emaspedia.id", "Admin123!")
+
+	bootRR := doAuthReq(t, r, cookie, http.MethodGet, "/api/v1/dashboard/bootstrap", nil)
+	if bootRR.Code != http.StatusOK {
+		t.Fatalf("bootstrap failed: %d", bootRR.Code)
+	}
+	var boot model.DashboardBootstrap
+	if err := json.Unmarshal(bootRR.Body.Bytes(), &boot); err != nil {
+		t.Fatalf("unmarshal bootstrap: %v", err)
+	}
+	initialCount := len(boot.GoldPrices)
+	if initialCount < 2 {
+		t.Fatalf("expected at least 2 seeded gold prices, got %d", initialCount)
+	}
+
+	// 1. Update full metadata of a seeded karat (k18), reorder it to index 0, and remove an unused seeded karat (k8).
+	var targetIdx int = -1
+	var removeIdx int = -1
+	for i, p := range boot.GoldPrices {
+		if p.ID == "k18" {
+			targetIdx = i
+		}
+		if p.ID == "k8" {
+			removeIdx = i
+		}
+	}
+	if targetIdx == -1 || removeIdx == -1 {
+		t.Fatalf("expected seeded karats k18 and k8 in bootstrap")
+	}
+
+	edited := boot.GoldPrices[targetIdx]
+	edited.Karat = "18K Premium"
+	edited.PurityLabel = "Kadar 75,5% · Pilihan"
+	edited.PurityRatio = 0.755
+	edited.Category = "Logam Mulia"
+	edited.SellPrice += 25000
+	edited.BuybackPrice += 20000
+	edited.ShowOnWeb = true
+	edited.LockedFromBulk = true
+
+	reordered := make([]model.GoldKaratPrice, 0, initialCount-1)
+	reordered = append(reordered, edited)
+	for i, p := range boot.GoldPrices {
+		if i == targetIdx || i == removeIdx {
+			continue
+		}
+		reordered = append(reordered, p)
+	}
+
+	pubRR := doAuthReq(t, r, cookie, http.MethodPut, "/api/v1/prices/publish", model.PublishPricesRequest{
+		Prices: reordered,
+		Note:   "Test full metadata update, reorder, and seeded delete",
+	})
+	if pubRR.Code != http.StatusOK {
+		t.Fatalf("expected 200 on full CRUD publish, got %d: %s", pubRR.Code, pubRR.Body.String())
+	}
+	var pubResp model.PublishPricesResponse
+	if err := json.Unmarshal(pubRR.Body.Bytes(), &pubResp); err != nil {
+		t.Fatalf("unmarshal publish response: %v", err)
+	}
+	if len(pubResp.GoldPrices) != initialCount-1 {
+		t.Fatalf("expected %d karats after deleting seeded k8, got %d", initialCount-1, len(pubResp.GoldPrices))
+	}
+	first := pubResp.GoldPrices[0]
+	if first.ID != "k18" || first.Karat != "18K Premium" || first.PurityLabel != "Kadar 75,5% · Pilihan" ||
+		first.PurityRatio != 0.755 || first.Category != "Logam Mulia" || !first.LockedFromBulk {
+		t.Fatalf("unexpected updated first karat: %+v", first)
+	}
+
+	// Verify public site-data reflects the metadata update, reorder, and deletion.
+	siteRR := doReq(t, r, http.MethodGet, "/api/v1/public/site-data", nil)
+	if siteRR.Code != http.StatusOK {
+		t.Fatalf("public site-data failed: %d", siteRR.Code)
+	}
+	var siteData model.PublicSiteData
+	if err := json.Unmarshal(siteRR.Body.Bytes(), &siteData); err != nil {
+		t.Fatalf("unmarshal site-data: %v", err)
+	}
+	if len(siteData.GoldPrices) == 0 || siteData.GoldPrices[0].ID != "k18" || siteData.GoldPrices[0].Karat != "18K Premium" {
+		t.Fatalf("expected public site-data first karat to be updated k18, got %+v", siteData.GoldPrices[0])
+	}
+	for _, p := range siteData.GoldPrices {
+		if p.ID == "k8" {
+			t.Fatalf("expected deleted seeded karat k8 to be absent from public site-data")
+		}
+	}
+
+	// 2. Validation checks: empty list and invalid purity ratio.
+	emptyRR := doAuthReq(t, r, cookie, http.MethodPut, "/api/v1/prices/publish", model.PublishPricesRequest{
+		Prices: []model.GoldKaratPrice{},
+		Note:   "Should reject empty prices",
+	})
+	if emptyRR.Code != http.StatusBadRequest {
+		t.Fatalf("expected 400 Bad Request on empty prices, got %d", emptyRR.Code)
+	}
+
+	badPurity := reordered
+	badPurity[0].PurityRatio = 1.5
+	badPurityRR := doAuthReq(t, r, cookie, http.MethodPut, "/api/v1/prices/publish", model.PublishPricesRequest{
+		Prices: badPurity,
+		Note:   "Should reject invalid purity ratio",
+	})
+	if badPurityRR.Code != http.StatusBadRequest {
+		t.Fatalf("expected 400 Bad Request on purityRatio > 1, got %d", badPurityRR.Code)
+	}
+}
+
+func loginBenchCookie(b *testing.B, r http.Handler) *http.Cookie {
+	b.Helper()
+	var buf bytes.Buffer
+	_ = json.NewEncoder(&buf).Encode(model.LoginRequest{
+		Email:    "admin@emaspedia.id",
+		Password: "Admin123!",
+	})
+	req := httptest.NewRequest(http.MethodPost, "/api/v1/auth/login", &buf)
+	req.Header.Set("Content-Type", "application/json")
+	rr := httptest.NewRecorder()
+	r.ServeHTTP(rr, req)
+	if rr.Code != http.StatusOK {
+		b.Fatalf("bench login failed: %d", rr.Code)
+	}
+	for _, c := range rr.Result().Cookies() {
+		if c.Name == "emaspedia_session" {
+			return c
+		}
+	}
+	b.Fatal("missing session cookie")
+	return nil
+}
+
+func BenchmarkBootstrapCached(b *testing.B) {
+	ctx := context.Background()
+	store, err := db.Open(ctx, filepath.Join(b.TempDir(), "bench.db"))
+	if err != nil {
+		b.Fatal(err)
+	}
+	defer store.Close()
+	if err := seed.SeedIfEmpty(ctx, store.WriteDB); err != nil {
+		b.Fatal(err)
+	}
+	if err := seed.SeedAdminUsersIfEmpty(ctx, store.WriteDB, "Admin123!"); err != nil {
+		b.Fatal(err)
+	}
+
+	svc := service.NewDashboardService(
+		repository.NewRepository(store.ReadDB, store.WriteDB),
+		store.WriteDB,
+		cache.NewStore(),
+	)
+	r := handler.NewRouter(svc, filepath.Join("..", "..", "assets"), nil, false, slog.New(slog.NewTextHandler(io.Discard, nil)))
+	cookie := loginBenchCookie(b, r)
+
+	warmReq := httptest.NewRequest(http.MethodGet, "/api/v1/dashboard/bootstrap?range=7d&channel=all", nil)
+	warmReq.AddCookie(cookie)
+	warmRR := httptest.NewRecorder()
+	r.ServeHTTP(warmRR, warmReq)
+	if warmRR.Code != http.StatusOK {
+		b.Fatalf("warmup failed: %d", warmRR.Code)
+	}
+
+	b.ResetTimer()
+	b.ReportAllocs()
+	for i := 0; i < b.N; i++ {
+		req := httptest.NewRequest(http.MethodGet, "/api/v1/dashboard/bootstrap?range=7d&channel=all", nil)
+		req.AddCookie(cookie)
+		rr := httptest.NewRecorder()
+		r.ServeHTTP(rr, req)
+		if rr.Code != http.StatusOK {
+			b.Fatalf("unexpected status: %d", rr.Code)
+		}
+	}
+}
+
+func BenchmarkInsightsCached(b *testing.B) {
+	ctx := context.Background()
+	store, err := db.Open(ctx, filepath.Join(b.TempDir(), "bench.db"))
+	if err != nil {
+		b.Fatal(err)
+	}
+	defer store.Close()
+	if err := seed.SeedIfEmpty(ctx, store.WriteDB); err != nil {
+		b.Fatal(err)
+	}
+	if err := seed.SeedAdminUsersIfEmpty(ctx, store.WriteDB, "Admin123!"); err != nil {
+		b.Fatal(err)
+	}
+
+	svc := service.NewDashboardService(
+		repository.NewRepository(store.ReadDB, store.WriteDB),
+		store.WriteDB,
+		cache.NewStore(),
+	)
+	r := handler.NewRouter(svc, filepath.Join("..", "..", "assets"), nil, false, slog.New(slog.NewTextHandler(io.Discard, nil)))
+	cookie := loginBenchCookie(b, r)
+
+	warmReq := httptest.NewRequest(http.MethodGet, "/api/v1/insights?range=7d&channel=all", nil)
+	warmReq.AddCookie(cookie)
+	warmRR := httptest.NewRecorder()
+	r.ServeHTTP(warmRR, warmReq)
+
+	b.ResetTimer()
+	b.ReportAllocs()
+	for i := 0; i < b.N; i++ {
+		req := httptest.NewRequest(http.MethodGet, "/api/v1/insights?range=7d&channel=all", nil)
+		req.AddCookie(cookie)
+		rr := httptest.NewRecorder()
+		r.ServeHTTP(rr, req)
+		if rr.Code != http.StatusOK {
+			b.Fatalf("unexpected status: %d", rr.Code)
+		}
+	}
+}

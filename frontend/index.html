@@ -1,0 +1,40 @@
+<!doctype html>
+<html lang="id">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <link rel="icon" type="image/png" href="/brand/logo-only.png" />
+    <title>Emaspedia — Dashboard Pengelolaan Emas & Logam Mulia</title>
+    <meta name="description" content="Dashboard interaktif untuk pengelolaan konten website toko emas, analisis insight kunjungan dan klik menu, serta manajemen harga emas berdasarkan karat." />
+    <meta property="og:title" content="Kencana Mas — Dashboard Pengelolaan Toko Emas" />
+    <meta property="og:description" content="Dashboard interaktif untuk pengelolaan konten website toko emas, analisis insight kunjungan dan klik menu, serta manajemen harga emas berdasarkan karat." />
+    <meta property="og:type" content="website" />
+    <meta name="twitter:card" content="summary_large_image" />
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;600&family=Playfair+Display:ital,wght@0,500;0,600;0,700;1,500&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap"
+      rel="stylesheet"
+    />
+    <script>
+      (function () {
+        try {
+          var saved = localStorage.getItem('emaspedia_theme');
+          var theme = saved === 'dark' || saved === 'light'
+            ? saved
+            : (window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light');
+          if (theme === 'dark') {
+            document.documentElement.classList.add('dark');
+          } else {
+            document.documentElement.classList.remove('dark');
+          }
+        } catch (e) {}
+      })();
+    </script>
+  </head>
+  <body class="bg-[#FAFAF9] text-zinc-900 dark:bg-[#0E0D0B] dark:text-[#F6F2EA] antialiased selection:bg-[#B4832C]/20 selection:text-zinc-900 dark:selection:bg-[#D4AF6A]/30 dark:selection:text-[#F6F2EA]">
+    <div id="root"></div>
+    <script type="module" src="/src/main.tsx"></script>
+  </body>
+</html>
+

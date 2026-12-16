@@ -1,0 +1,87 @@
+import { motion } from 'motion/react';
+
+interface SplashScreenProps {
+  statusText?: string;
+}
+
+export function SplashScreen({ statusText = 'Memverifikasi sesi administrator...' }: SplashScreenProps) {
+  return (
+    <motion.div
+      initial={{ opacity: 0 }}
+      animate={{ opacity: 1 }}
+      exit={{ opacity: 0, transition: { duration: 0.35, ease: [0.22, 1, 0.36, 1] } }}
+      className="fixed inset-0 z-50 flex flex-col items-center justify-center bg-[#12110F] text-zinc-100 overflow-hidden select-none px-6"
+      role="status"
+      aria-live="polite"
+      aria-label="Memuat Emaspedia Admin Suite"
+    >
+      {/* Subtle warm radial gold ambiance */}
+      <div
+        aria-hidden="true"
+        className="pointer-events-none absolute inset-0"
+        style={{
+          background:
+            'radial-gradient(circle at 50% 42%, rgba(212, 175, 106, 0.14) 0%, rgba(180, 131, 44, 0.05) 34%, rgba(18, 17, 15, 0) 68%)',
+        }}
+      />
+
+      {/* Architectural hairline frame */}
+      <div
+        aria-hidden="true"
+        className="pointer-events-none absolute inset-5 sm:inset-8 border border-[#D4AF6A]/15 rounded-2xl"
+      />
+
+      <div className="relative z-10 flex flex-col items-center text-center max-w-sm w-full">
+        {/* Brand lockup with gentle entrance + gold sheen sweep */}
+        <motion.div
+          initial={{ opacity: 0, scale: 0.9, y: 10 }}
+          animate={{ opacity: 1, scale: 1, y: 0 }}
+          transition={{ duration: 0.65, ease: [0.22, 1, 0.36, 1] }}
+          className="relative p-2"
+        >
+          <div className="relative overflow-hidden rounded-2xl">
+            <img
+              src="/brand/logo-emaspedia.png"
+              alt="Logo Emaspedia — Buyback Emas & Logam Mulia"
+              className="w-44 h-44 sm:w-52 sm:h-52 object-contain drop-shadow-[0_18px_36px_rgba(180,131,44,0.22)]"
+            />
+            <motion.div
+              aria-hidden="true"
+              initial={{ x: '-130%' }}
+              animate={{ x: '160%' }}
+              transition={{ duration: 1.25, delay: 0.25, ease: [0.22, 1, 0.36, 1] }}
+              className="pointer-events-none absolute inset-y-0 w-1/2 -skew-x-12 bg-gradient-to-r from-transparent via-white/20 to-transparent"
+            />
+          </div>
+        </motion.div>
+
+        <motion.p
+          initial={{ opacity: 0, y: 6 }}
+          animate={{ opacity: 1, y: 0 }}
+          transition={{ duration: 0.45, delay: 0.2 }}
+          className="mt-3 text-[11px] font-medium uppercase tracking-[0.26em] text-[#D4AF6A]"
+        >
+          Admin Control Suite
+        </motion.p>
+
+        {/* Minimal gold shimmer progress bar */}
+        <motion.div
+          initial={{ opacity: 0 }}
+          animate={{ opacity: 1 }}
+          transition={{ duration: 0.35, delay: 0.3 }}
+          className="mt-6 w-52 space-y-2.5"
+        >
+          <div className="h-[2px] w-full bg-zinc-800/90 rounded-full overflow-hidden">
+            <motion.div
+              initial={{ x: '-100%' }}
+              animate={{ x: '100%' }}
+              transition={{ repeat: Infinity, duration: 1.15, ease: 'easeInOut' }}
+              className="h-full w-1/2 rounded-full bg-gradient-to-r from-transparent via-[#D4AF6A] to-transparent"
+            />
+          </div>
+          <p className="text-xs text-zinc-400 tracking-wide">{statusText}</p>
+        </motion.div>
+      </div>
+    </motion.div>
+  );
+}

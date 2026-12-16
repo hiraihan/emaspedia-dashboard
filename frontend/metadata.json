@@ -1,0 +1,6 @@
+{
+  "name": "Kencana Mas — Dashboard Pengelolaan Toko Emas",
+  "description": "Dashboard interaktif untuk pengelolaan konten website toko emas, analisis insight kunjungan dan klik menu, serta manajemen harga emas berdasarkan karat.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
