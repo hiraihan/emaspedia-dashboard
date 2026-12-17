@@ -23,11 +23,13 @@ import (
 
 // DashboardService coordinates business logic, read-through caching, and cache invalidation.
 type DashboardService struct {
-	repo         *repository.Repository
-	writeDB      *sql.DB
-	cache        *cache.Store
-	sessionCache *auth.SessionCache
-	loginLimiter *auth.LoginRateLimiter
+	repo                  *repository.Repository
+	writeDB               *sql.DB
+	cache                 *cache.Store
+	sessionCache          *auth.SessionCache
+	loginLimiter          *auth.LoginRateLimiter
+	sessionSecret         string
+	statelessAuthFallback bool
 }
 
 // NewDashboardService creates a DashboardService.
@@ -39,6 +41,12 @@ func NewDashboardService(repo *repository.Repository, writeDB *sql.DB, store *ca
 		sessionCache: auth.NewSessionCache(60 * time.Second),
 		loginLimiter: auth.NewLoginRateLimiter(5*time.Minute, 10),
 	}
+}
+
+// ConfigureStatelessAuth enables signed session tokens and optional stateless fallback across serverless instances.
+func (s *DashboardService) ConfigureStatelessAuth(secret string, enabled bool) {
+	s.sessionSecret = secret
+	s.statelessAuthFallback = enabled
 }
 
 func (s *DashboardService) Health(ctx context.Context) error {

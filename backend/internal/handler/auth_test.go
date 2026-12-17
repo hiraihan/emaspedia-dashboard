@@ -1,16 +1,23 @@
 package handler_test
 
 import (
+	"context"
 	"encoding/json"
 	"io"
 	"log/slog"
 	"net/http"
+	"path/filepath"
 	"strings"
 	"testing"
 
+	"emaspedia-backend/internal/cache"
 	"emaspedia-backend/internal/config"
+	"emaspedia-backend/internal/db"
 	"emaspedia-backend/internal/handler"
 	"emaspedia-backend/internal/model"
+	"emaspedia-backend/internal/repository"
+	"emaspedia-backend/internal/seed"
+	"emaspedia-backend/internal/service"
 )
 
 func TestAuthProtectionLoginRateLimitAndLogout(t *testing.T) {
@@ -281,5 +288,81 @@ func TestBearerTokenAuthAndGitHubPagesCORS(t *testing.T) {
 	}
 	if got := preflightRR.Header().Get("Access-Control-Allow-Headers"); !strings.Contains(got, "Authorization") {
 		t.Fatalf("expected Allow-Headers to include Authorization, got %q", got)
+	}
+}
+
+func setupStatelessInstance(t *testing.T, secret string) http.Handler {
+	t.Helper()
+	ctx := context.Background()
+	store, err := db.Open(ctx, filepath.Join(t.TempDir(), "instance.db"))
+	if err != nil {
+		t.Fatalf("open db: %v", err)
+	}
+	t.Cleanup(func() { _ = store.Close() })
+
+	if err := seed.SeedIfEmpty(ctx, store.WriteDB); err != nil {
+		t.Fatalf("seed db: %v", err)
+	}
+	if err := seed.SeedAdminUsersIfEmpty(ctx, store.WriteDB, "Admin123!"); err != nil {
+		t.Fatalf("seed admin users: %v", err)
+	}
+
+	svc := service.NewDashboardService(
+		repository.NewRepository(store.ReadDB, store.WriteDB),
+		store.WriteDB,
+		cache.NewStore(),
+	)
+	svc.ConfigureStatelessAuth(secret, true)
+	logger := slog.New(slog.NewTextHandler(io.Discard, nil))
+	return handler.NewRouter(svc, filepath.Join("..", "..", "assets"), []string{"https://hiraihan.github.io"}, true, logger)
+}
+
+func TestStatelessSignedTokenAcrossInstances(t *testing.T) {
+	const sharedSecret = "test-secret"
+	instanceA := setupStatelessInstance(t, sharedSecret)
+	instanceB := setupStatelessInstance(t, sharedSecret)
+
+	// Log in on Instance A
+	loginRR := doReq(t, instanceA, http.MethodPost, "/api/v1/auth/login", model.LoginRequest{
+		Email:    "admin@emaspedia.id",
+		Password: "Admin123!",
+	})
+	if loginRR.Code != http.StatusOK {
+		t.Fatalf("login on instance A failed: %d %s", loginRR.Code, loginRR.Body.String())
+	}
+	var loginResp model.AuthResponse
+	if err := json.Unmarshal(loginRR.Body.Bytes(), &loginResp); err != nil {
+		t.Fatalf("unmarshal login response: %v", err)
+	}
+	if loginResp.Token == "" {
+		t.Fatal("expected non-empty signed token")
+	}
+
+	authHeader := [2]string{"Authorization", "Bearer " + loginResp.Token}
+
+	// Instance B has a completely separate DB without the session row, yet verifies the signed token
+	for _, path := range []string{
+		"/api/v1/auth/me",
+		"/api/v1/dashboard/bootstrap?range=7d&channel=all",
+		"/api/v1/users",
+	} {
+		rr := doReq(t, instanceB, http.MethodGet, path, nil, authHeader)
+		if rr.Code != http.StatusOK {
+			t.Fatalf("expected 200 on instance B %s, got %d (%s)", path, rr.Code, rr.Body.String())
+		}
+	}
+
+	// Tampered token on Instance B must fail with 401
+	tamperedHeader := [2]string{"Authorization", "Bearer " + loginResp.Token + "x"}
+	if rr := doReq(t, instanceB, http.MethodGet, "/api/v1/auth/me", nil, tamperedHeader); rr.Code != http.StatusUnauthorized {
+		t.Fatalf("expected 401 for tampered token on instance B, got %d", rr.Code)
+	}
+
+	// Logout on Instance A revokes the token on Instance A immediately
+	if rr := doReq(t, instanceA, http.MethodPost, "/api/v1/auth/logout", nil, authHeader); rr.Code != http.StatusNoContent {
+		t.Fatalf("expected 204 on instance A logout, got %d", rr.Code)
+	}
+	if rr := doReq(t, instanceA, http.MethodGet, "/api/v1/auth/me", nil, authHeader); rr.Code != http.StatusUnauthorized {
+		t.Fatalf("expected 401 after logout on instance A, got %d", rr.Code)
 	}
 }

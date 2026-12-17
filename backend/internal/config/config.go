@@ -1,18 +1,22 @@
 package config
 
 import (
+	"crypto/sha256"
+	"encoding/hex"
 	"os"
 	"strings"
 )
 
 // Config holds runtime configuration for the Emaspedia API server.
 type Config struct {
-	Port                 string
-	DBPath               string
-	AssetsDir            string
-	CORSOrigins          []string
-	DefaultAdminPassword string
-	CookieSecure         bool
+	Port                  string
+	DBPath                string
+	AssetsDir             string
+	CORSOrigins           []string
+	DefaultAdminPassword  string
+	CookieSecure          bool
+	SessionSecret         string
+	StatelessAuthFallback bool
 }
 
 // Load reads server configuration from environment variables with sensible defaults.
@@ -35,6 +39,17 @@ func Load() Config {
 		cookieSecure = parseBool(rawCookieSecure)
 	}
 
+	sessionSecret := getEnv("SESSION_SECRET", "")
+	if sessionSecret == "" {
+		sum := sha256.Sum256([]byte("emaspedia-session-v1:" + defaultAdminPassword))
+		sessionSecret = hex.EncodeToString(sum[:])
+	}
+
+	statelessAuthFallback := isServerless
+	if rawFallback := strings.TrimSpace(os.Getenv("STATELESS_AUTH_FALLBACK")); rawFallback != "" {
+		statelessAuthFallback = parseBool(rawFallback)
+	}
+
 	var origins []string
 	for _, part := range strings.Split(rawOrigins, ",") {
 		trimmed := strings.TrimSpace(part)
@@ -44,12 +59,14 @@ func Load() Config {
 	}
 
 	return Config{
-		Port:                 port,
-		DBPath:               dbPath,
-		AssetsDir:            assetsDir,
-		CORSOrigins:          origins,
-		DefaultAdminPassword: defaultAdminPassword,
-		CookieSecure:         cookieSecure,
+		Port:                  port,
+		DBPath:                dbPath,
+		AssetsDir:             assetsDir,
+		CORSOrigins:           origins,
+		DefaultAdminPassword:  defaultAdminPassword,
+		CookieSecure:          cookieSecure,
+		SessionSecret:         sessionSecret,
+		StatelessAuthFallback: statelessAuthFallback,
 	}
 }
 

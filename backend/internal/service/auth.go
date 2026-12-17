@@ -49,16 +49,24 @@ func (s *DashboardService) Login(
 
 	s.loginLimiter.Reset(limitKey)
 
-	rawToken, tokenHash, err := auth.GenerateToken()
-	if err != nil {
-		return model.AdminUser{}, "", time.Time{}, fmt.Errorf("generate session token: %w", err)
-	}
-
 	ttl := defaultSessionDuration
 	if req.RememberMe {
 		ttl = rememberSessionDuration
 	}
 	expiresAt := time.Now().Add(ttl)
+
+	var (
+		rawToken  string
+		tokenHash string
+	)
+	if s.sessionSecret != "" {
+		rawToken, tokenHash, err = auth.GenerateSignedToken(user, expiresAt.Unix(), s.sessionSecret)
+	} else {
+		rawToken, tokenHash, err = auth.GenerateToken()
+	}
+	if err != nil {
+		return model.AdminUser{}, "", time.Time{}, fmt.Errorf("generate session token: %w", err)
+	}
 
 	lastLogin, err := s.repo.CreateSession(ctx, user.ID, tokenHash, userAgent, ipAddress, expiresAt.Unix())
 	if err != nil {
@@ -78,16 +86,45 @@ func (s *DashboardService) Authenticate(ctx context.Context, rawToken string) (m
 	tokenHash := auth.HashToken(rawToken)
 	nowUnix := time.Now().Unix()
 
+	if s.sessionCache.IsRevoked(tokenHash, nowUnix) {
+		return model.AdminUser{}, repository.ErrUnauthorized
+	}
+
 	if user, ok := s.sessionCache.Get(tokenHash, nowUnix); ok {
 		return user, nil
 	}
 
 	user, expiresAt, err := s.repo.GetSessionUser(ctx, tokenHash, nowUnix)
-	if err != nil {
+	if err == nil {
+		s.sessionCache.Set(tokenHash, user, expiresAt)
+		return user, nil
+	}
+
+	if !s.statelessAuthFallback || s.sessionSecret == "" {
 		return model.AdminUser{}, err
 	}
-	s.sessionCache.Set(tokenHash, user, expiresAt)
-	return user, nil
+
+	claims, ok := auth.VerifySignedToken(rawToken, s.sessionSecret, nowUnix)
+	if !ok {
+		return model.AdminUser{}, repository.ErrUnauthorized
+	}
+
+	resolvedUser := model.AdminUser{
+		ID:       claims.UserID,
+		Name:     claims.Name,
+		Email:    claims.Email,
+		Role:     claims.Role,
+		IsActive: true,
+	}
+	if dbUser, _, lookupErr := s.repo.GetUserAuthByEmail(ctx, strings.ToLower(claims.Email)); lookupErr == nil {
+		if !dbUser.IsActive {
+			return model.AdminUser{}, repository.ErrUnauthorized
+		}
+		resolvedUser = dbUser
+	}
+
+	s.sessionCache.Set(tokenHash, resolvedUser, claims.ExpiresAt)
+	return resolvedUser, nil
 }
 
 func (s *DashboardService) Logout(ctx context.Context, rawToken string) error {
@@ -95,7 +132,7 @@ func (s *DashboardService) Logout(ctx context.Context, rawToken string) error {
 		return nil
 	}
 	tokenHash := auth.HashToken(rawToken)
-	s.sessionCache.InvalidateToken(tokenHash)
+	s.sessionCache.RevokeToken(tokenHash, time.Now().Add(rememberSessionDuration).Unix())
 	return s.repo.DeleteSessionByTokenHash(ctx, tokenHash)
 }
 

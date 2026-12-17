@@ -2,10 +2,13 @@ package auth
 
 import (
 	"context"
+	"crypto/hmac"
 	"crypto/rand"
 	"crypto/sha256"
 	"encoding/base64"
 	"encoding/hex"
+	"encoding/json"
+	"strings"
 	"sync"
 	"time"
 
@@ -39,6 +42,73 @@ func GenerateToken() (raw string, hash string, err error) {
 	return raw, HashToken(raw), nil
 }
 
+// TokenClaims represents the signed payload embedded in stateless session tokens.
+type TokenClaims struct {
+	UserID    string `json:"uid"`
+	Email     string `json:"email"`
+	Name      string `json:"name"`
+	Role      string `json:"role"`
+	ExpiresAt int64  `json:"exp"`
+	Nonce     string `json:"jti"`
+}
+
+// GenerateSignedToken creates an HMAC-SHA256 signed token carrying user claims and its SHA-256 hash.
+func GenerateSignedToken(user model.AdminUser, expiresAt int64, secret string) (raw string, hash string, err error) {
+	nonceBuf := make([]byte, 16)
+	if _, err := rand.Read(nonceBuf); err != nil {
+		return "", "", err
+	}
+	claims := TokenClaims{
+		UserID:    user.ID,
+		Email:     user.Email,
+		Name:      user.Name,
+		Role:      user.Role,
+		ExpiresAt: expiresAt,
+		Nonce:     base64.RawURLEncoding.EncodeToString(nonceBuf),
+	}
+	claimsJSON, err := json.Marshal(claims)
+	if err != nil {
+		return "", "", err
+	}
+	payload := base64.RawURLEncoding.EncodeToString(claimsJSON)
+	sig := signPayload(payload, secret)
+	raw = payload + "." + sig
+	return raw, HashToken(raw), nil
+}
+
+// VerifySignedToken validates an HMAC-SHA256 signed token and checks expiration.
+func VerifySignedToken(rawToken, secret string, nowUnix int64) (TokenClaims, bool) {
+	if secret == "" {
+		return TokenClaims{}, false
+	}
+	parts := strings.Split(rawToken, ".")
+	if len(parts) != 2 || parts[0] == "" || parts[1] == "" {
+		return TokenClaims{}, false
+	}
+	expectedSig := signPayload(parts[0], secret)
+	if !hmac.Equal([]byte(parts[1]), []byte(expectedSig)) {
+		return TokenClaims{}, false
+	}
+	claimsJSON, err := base64.RawURLEncoding.DecodeString(parts[0])
+	if err != nil {
+		return TokenClaims{}, false
+	}
+	var claims TokenClaims
+	if err := json.Unmarshal(claimsJSON, &claims); err != nil {
+		return TokenClaims{}, false
+	}
+	if claims.UserID == "" || claims.Email == "" || claims.ExpiresAt <= nowUnix {
+		return TokenClaims{}, false
+	}
+	return claims, true
+}
+
+func signPayload(payload, secret string) string {
+	mac := hmac.New(sha256.New, []byte(secret))
+	_, _ = mac.Write([]byte(payload))
+	return base64.RawURLEncoding.EncodeToString(mac.Sum(nil))
+}
+
 // HashToken returns the SHA-256 hex digest of a raw session token.
 func HashToken(raw string) string {
 	sum := sha256.Sum256([]byte(raw))
@@ -70,6 +140,7 @@ type SessionCache struct {
 	mu      sync.RWMutex
 	entries map[string]cachedSession
 	byUser  map[string]map[string]struct{}
+	revoked map[string]int64
 	ttl     time.Duration
 }
 
@@ -81,6 +152,7 @@ func NewSessionCache(ttl time.Duration) *SessionCache {
 	return &SessionCache{
 		entries: make(map[string]cachedSession),
 		byUser:  make(map[string]map[string]struct{}),
+		revoked: make(map[string]int64),
 		ttl:     ttl,
 	}
 }
@@ -141,10 +213,44 @@ func (c *SessionCache) InvalidateUser(userID string) {
 	}
 }
 
+func (c *SessionCache) RevokeToken(tokenHash string, expiresAt int64) {
+	c.mu.Lock()
+	defer c.mu.Unlock()
+	if item, ok := c.entries[tokenHash]; ok {
+		if set, exists := c.byUser[item.user.ID]; exists {
+			delete(set, tokenHash)
+			if len(set) == 0 {
+				delete(c.byUser, item.user.ID)
+			}
+		}
+		delete(c.entries, tokenHash)
+	}
+	c.revoked[tokenHash] = expiresAt
+}
+
+func (c *SessionCache) IsRevoked(tokenHash string, nowUnix int64) bool {
+	c.mu.RLock()
+	exp, ok := c.revoked[tokenHash]
+	c.mu.RUnlock()
+	if !ok {
+		return false
+	}
+	if exp <= nowUnix {
+		c.mu.Lock()
+		if curExp, stillThere := c.revoked[tokenHash]; stillThere && curExp <= nowUnix {
+			delete(c.revoked, tokenHash)
+		}
+		c.mu.Unlock()
+		return false
+	}
+	return true
+}
+
 func (c *SessionCache) Clear() {
 	c.mu.Lock()
 	c.entries = make(map[string]cachedSession)
 	c.byUser = make(map[string]map[string]struct{})
+	c.revoked = make(map[string]int64)
 	c.mu.Unlock()
 }
 

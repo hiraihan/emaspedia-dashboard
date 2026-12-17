@@ -49,6 +49,7 @@ func main() {
 	memCache := cache.NewStore()
 	repo := repository.NewRepository(store.ReadDB, store.WriteDB)
 	svc := service.NewDashboardService(repo, store.WriteDB, memCache)
+	svc.ConfigureStatelessAuth(cfg.SessionSecret, cfg.StatelessAuthFallback)
 	router := handler.NewRouter(svc, cfg.AssetsDir, cfg.CORSOrigins, cfg.CookieSecure, logger)
 
 	srv := &http.Server{
