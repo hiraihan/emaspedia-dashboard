@@ -2,10 +2,14 @@ package handler_test
 
 import (
 	"encoding/json"
+	"io"
+	"log/slog"
 	"net/http"
 	"strings"
 	"testing"
 
+	"emaspedia-backend/internal/config"
+	"emaspedia-backend/internal/handler"
 	"emaspedia-backend/internal/model"
 )
 
@@ -199,5 +203,83 @@ func TestUserManagementSafeguardsAndSessionRevocation(t *testing.T) {
 	_ = json.Unmarshal(afterUsersRR.Body.Bytes(), &afterUsers)
 	if len(afterUsers) != 2 {
 		t.Fatalf("expected admin_users to be preserved after reset-seed (got %d)", len(afterUsers))
+	}
+}
+
+func TestBearerTokenAuthAndGitHubPagesCORS(t *testing.T) {
+	r := setupTestServer(t)
+
+	// Login returns non-empty token alongside user
+	loginRR := doReq(t, r, http.MethodPost, "/api/v1/auth/login", model.LoginRequest{
+		Email:    "admin@emaspedia.id",
+		Password: "Admin123!",
+	})
+	if loginRR.Code != http.StatusOK {
+		t.Fatalf("login failed: %d %s", loginRR.Code, loginRR.Body.String())
+	}
+	var loginResp model.AuthResponse
+	if err := json.Unmarshal(loginRR.Body.Bytes(), &loginResp); err != nil {
+		t.Fatalf("unmarshal login response: %v", err)
+	}
+	if loginResp.Token == "" {
+		t.Fatal("expected non-empty token in login response")
+	}
+
+	authHeader := [2]string{"Authorization", "Bearer " + loginResp.Token}
+
+	// Bearer token authenticates /auth/me without cookies
+	meRR := doReq(t, r, http.MethodGet, "/api/v1/auth/me", nil, authHeader)
+	if meRR.Code != http.StatusOK {
+		t.Fatalf("expected 200 on Bearer /auth/me, got %d", meRR.Code)
+	}
+
+	// Bearer token authenticates protected endpoints without cookies
+	usersRR := doReq(t, r, http.MethodGet, "/api/v1/users", nil, authHeader)
+	if usersRR.Code != http.StatusOK {
+		t.Fatalf("expected 200 on Bearer /users, got %d", usersRR.Code)
+	}
+
+	// Bearer token works for logout and invalidates the token
+	logoutRR := doReq(t, r, http.MethodPost, "/api/v1/auth/logout", nil, authHeader)
+	if logoutRR.Code != http.StatusNoContent {
+		t.Fatalf("expected 204 on Bearer logout, got %d", logoutRR.Code)
+	}
+	afterLogoutRR := doReq(t, r, http.MethodGet, "/api/v1/auth/me", nil, authHeader)
+	if afterLogoutRR.Code != http.StatusUnauthorized {
+		t.Fatalf("expected 401 after Bearer logout, got %d", afterLogoutRR.Code)
+	}
+
+	// Default config on Vercel includes /tmp DB path, secure cookies, and GitHub Pages CORS
+	t.Setenv("VERCEL", "1")
+	t.Setenv("DB_PATH", "")
+	t.Setenv("CORS_ORIGINS", "")
+	t.Setenv("COOKIE_SECURE", "")
+	cfg := config.Load()
+	if cfg.DBPath != "/tmp/emaspedia.db" {
+		t.Fatalf("expected /tmp/emaspedia.db on Vercel, got %q", cfg.DBPath)
+	}
+	if !cfg.CookieSecure {
+		t.Fatal("expected CookieSecure=true on Vercel")
+	}
+
+	corsRouter := handler.NewRouter(nil, "", cfg.CORSOrigins, cfg.CookieSecure, slog.New(slog.NewTextHandler(io.Discard, nil)))
+	preflightRR := doReq(
+		t,
+		corsRouter,
+		http.MethodOptions,
+		"/api/v1/auth/login",
+		nil,
+		[2]string{"Origin", "https://hiraihan.github.io"},
+		[2]string{"Access-Control-Request-Method", "POST"},
+		[2]string{"Access-Control-Request-Headers", "Content-Type, Authorization"},
+	)
+	if preflightRR.Code != http.StatusNoContent {
+		t.Fatalf("expected 204 on CORS preflight, got %d", preflightRR.Code)
+	}
+	if got := preflightRR.Header().Get("Access-Control-Allow-Origin"); got != "https://hiraihan.github.io" {
+		t.Fatalf("expected Allow-Origin https://hiraihan.github.io, got %q", got)
+	}
+	if got := preflightRR.Header().Get("Access-Control-Allow-Headers"); !strings.Contains(got, "Authorization") {
+		t.Fatalf("expected Allow-Headers to include Authorization, got %q", got)
 	}
 }

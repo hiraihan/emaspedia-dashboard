@@ -452,7 +452,8 @@ type LoginRequest struct {
 
 // AuthResponse is returned by login and /auth/me endpoints.
 type AuthResponse struct {
-	User AdminUser `json:"user"`
+	User  AdminUser `json:"user"`
+	Token string    `json:"token,omitempty"`
 }
 
 // CreateUserRequest is the payload for POST /api/v1/users.

@@ -4,6 +4,7 @@ import { AlertCircle, ArrowRight, Eye, EyeOff, Lock, Mail, ShieldCheck } from 'l
 import type { AdminUser, LoginPayload } from '../types/dashboard';
 import type { ThemeMode } from '../hooks/useTheme';
 import { login } from '../services/api';
+import { publicAssetUrl } from '../utils/assets';
 import { ThemeToggle } from './ThemeToggle';
 
 interface LoginViewProps {
@@ -57,7 +58,7 @@ export function LoginView({ notice, theme, onToggleTheme, onSuccess }: LoginView
       {/* Left Editorial Brand Panel (Desktop) */}
       <aside className="hidden lg:flex lg:col-span-5 xl:col-span-5 relative overflow-hidden bg-[#12110F] text-zinc-100 flex-col justify-between p-10 xl:p-12 border-r border-transparent dark:border-[#2A241B]">
         <img
-          src="/assets/images/hero_gold_atelier_1797324171065.jpg"
+          src={publicAssetUrl('/assets/images/hero_gold_atelier_1797324171065.jpg')}
           alt=""
           aria-hidden="true"
           className="absolute inset-0 w-full h-full object-cover opacity-25 scale-105"
@@ -69,7 +70,7 @@ export function LoginView({ notice, theme, onToggleTheme, onSuccess }: LoginView
 
         <div className="relative z-10 flex items-center gap-3">
           <img
-            src="/brand/logo-only.png"
+            src={publicAssetUrl('/brand/logo-only.png')}
             alt="Emblem Emaspedia"
             className="w-9 h-9 object-contain"
           />
@@ -91,7 +92,7 @@ export function LoginView({ notice, theme, onToggleTheme, onSuccess }: LoginView
         >
           <div className="inline-flex justify-start">
             <img
-              src="/brand/logo-emaspedia.png"
+              src={publicAssetUrl('/brand/logo-emaspedia.png')}
               alt="Logo Emaspedia — Buyback Emas & Logam Mulia"
               className="w-36 h-36 object-contain drop-shadow-[0_12px_28px_rgba(180,131,44,0.25)]"
             />
@@ -143,7 +144,7 @@ export function LoginView({ notice, theme, onToggleTheme, onSuccess }: LoginView
           {/* Mobile Brand Header */}
           <div className="lg:hidden flex flex-col items-center text-center mb-8 mt-6">
             <img
-              src="/brand/logo-emaspedia.png"
+              src={publicAssetUrl('/brand/logo-emaspedia.png')}
               alt="Logo Emaspedia"
               className="w-28 h-28 object-contain drop-shadow-[0_10px_24px_rgba(180,131,44,0.2)]"
             />
@@ -153,7 +154,7 @@ export function LoginView({ notice, theme, onToggleTheme, onSuccess }: LoginView
             <div className="flex items-center gap-3 pb-6 border-b border-zinc-100 dark:border-[#241F17]">
               <div className="w-11 h-11 rounded-xl bg-[#FBF8F1] dark:bg-[#1F1B14] border border-[#E6D2A8]/70 dark:border-[#D4AF6A]/30 flex items-center justify-center shrink-0">
                 <img
-                  src="/brand/logo-only.png"
+                  src={publicAssetUrl('/brand/logo-only.png')}
                   alt="Emblem Emaspedia"
                   className="w-7 h-7 object-contain"
                 />

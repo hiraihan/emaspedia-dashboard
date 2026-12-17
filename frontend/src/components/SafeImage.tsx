@@ -1,5 +1,6 @@
 import { useState } from 'react';
 import { Gem } from 'lucide-react';
+import { publicAssetUrl } from '../utils/assets';
 
 interface SafeImageProps {
   src: string;
@@ -28,7 +29,7 @@ export function SafeImage({ src, alt, className = '', fallbackLabel }: SafeImage
 
   return (
     <img
-      src={src}
+      src={publicAssetUrl(src)}
       alt={alt}
       referrerPolicy="no-referrer"
       onError={() => setHasError(true)}

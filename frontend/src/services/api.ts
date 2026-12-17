@@ -25,6 +25,38 @@ import type {
 } from '../types/dashboard';
 
 const API_BASE = (import.meta.env.VITE_API_BASE_URL as string | undefined)?.replace(/\/$/, '') ?? '';
+const TOKEN_STORAGE_KEY = 'emaspedia_auth_token';
+
+function getStoredToken(): string {
+  try {
+    return localStorage.getItem(TOKEN_STORAGE_KEY) || sessionStorage.getItem(TOKEN_STORAGE_KEY) || '';
+  } catch {
+    return '';
+  }
+}
+
+function setStoredToken(token: string, rememberMe: boolean): void {
+  clearStoredToken();
+  if (!token) return;
+  try {
+    if (rememberMe) {
+      localStorage.setItem(TOKEN_STORAGE_KEY, token);
+    } else {
+      sessionStorage.setItem(TOKEN_STORAGE_KEY, token);
+    }
+  } catch {
+    // Ignore storage quota / privacy mode errors
+  }
+}
+
+function clearStoredToken(): void {
+  try {
+    localStorage.removeItem(TOKEN_STORAGE_KEY);
+    sessionStorage.removeItem(TOKEN_STORAGE_KEY);
+  } catch {
+    // Ignore storage access errors
+  }
+}
 
 export class ApiError extends Error {
   status: number;
@@ -37,16 +69,21 @@ export class ApiError extends Error {
 }
 
 async function apiRequest<T>(path: string, init?: RequestInit): Promise<T> {
+  const token = getStoredToken();
   const res = await fetch(`${API_BASE}${path}`, {
     ...init,
     credentials: 'include',
     headers: {
+      ...(token ? { Authorization: `Bearer ${token}` } : {}),
       ...(init?.body ? { 'Content-Type': 'application/json' } : {}),
       ...init?.headers,
     },
   });
 
   if (!res.ok) {
+    if (res.status === 401) {
+      clearStoredToken();
+    }
     let message = `Permintaan gagal (${res.status})`;
     try {
       const data = (await res.json()) as { error?: string };
@@ -70,17 +107,25 @@ export function getMe(signal?: AbortSignal): Promise<{ user: AdminUser }> {
   return apiRequest<{ user: AdminUser }>('/api/v1/auth/me', { signal });
 }
 
-export function login(payload: LoginPayload): Promise<{ user: AdminUser }> {
-  return apiRequest<{ user: AdminUser }>('/api/v1/auth/login', {
+export async function login(payload: LoginPayload): Promise<{ user: AdminUser }> {
+  const res = await apiRequest<{ user: AdminUser; token?: string }>('/api/v1/auth/login', {
     method: 'POST',
     body: JSON.stringify(payload),
   });
+  if (res.token) {
+    setStoredToken(res.token, Boolean(payload.rememberMe));
+  }
+  return { user: res.user };
 }
 
-export function logout(): Promise<void> {
-  return apiRequest<void>('/api/v1/auth/logout', {
-    method: 'POST',
-  });
+export async function logout(): Promise<void> {
+  try {
+    await apiRequest<void>('/api/v1/auth/logout', {
+      method: 'POST',
+    });
+  } finally {
+    clearStoredToken();
+  }
 }
 
 export function getUsers(signal?: AbortSignal): Promise<AdminUser[]> {
@@ -153,6 +198,32 @@ export function getInsightsExportUrl(
     qs.set('search', search.trim());
   }
   return `${API_BASE}/api/v1/insights/export?${qs.toString()}`;
+}
+
+export async function downloadInsightsCSV(
+  range: TimeRangeKey,
+  channel: TrafficChannel,
+  search?: string,
+  sort?: 'clicks' | 'growth' | 'duration'
+): Promise<void> {
+  const url = getInsightsExportUrl(range, channel, search, sort);
+  const token = getStoredToken();
+  const res = await fetch(url, {
+    credentials: 'include',
+    headers: token ? { Authorization: `Bearer ${token}` } : undefined,
+  });
+  if (!res.ok) {
+    throw new ApiError(res.status, `Gagal mengekspor CSV (${res.status})`);
+  }
+  const blob = await res.blob();
+  const objectUrl = URL.createObjectURL(blob);
+  const link = document.createElement('a');
+  link.href = objectUrl;
+  link.download = `insight-website-emaspedia-${range}.csv`;
+  document.body.appendChild(link);
+  link.click();
+  document.body.removeChild(link);
+  URL.revokeObjectURL(objectUrl);
 }
 
 export function publishPrices(

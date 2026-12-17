@@ -17,12 +17,23 @@ type Config struct {
 
 // Load reads server configuration from environment variables with sensible defaults.
 func Load() Config {
+	isServerless := os.Getenv("VERCEL") != "" || os.Getenv("VERCEL_ENV") != "" || os.Getenv("AWS_LAMBDA_FUNCTION_NAME") != ""
+
+	defaultDBPath := "./data/emaspedia.db"
+	if isServerless {
+		defaultDBPath = "/tmp/emaspedia.db"
+	}
+
 	port := getEnv("PORT", "8080")
-	dbPath := getEnv("DB_PATH", "./data/emaspedia.db")
+	dbPath := getEnv("DB_PATH", defaultDBPath)
 	assetsDir := getEnv("ASSETS_DIR", "./assets")
-	rawOrigins := getEnv("CORS_ORIGINS", "http://localhost:3000,http://127.0.0.1:3000,http://localhost:5173,http://127.0.0.1:5173,http://localhost:4173,http://127.0.0.1:4173")
+	rawOrigins := getEnv("CORS_ORIGINS", "https://hiraihan.github.io,https://emaspedia-dashboard.vercel.app,http://localhost:3000,http://127.0.0.1:3000,http://localhost:5173,http://127.0.0.1:5173,http://localhost:4173,http://127.0.0.1:4173")
 	defaultAdminPassword := getEnv("DEFAULT_ADMIN_PASSWORD", "Admin123!")
-	cookieSecure := parseBool(os.Getenv("COOKIE_SECURE"))
+
+	cookieSecure := isServerless
+	if rawCookieSecure := strings.TrimSpace(os.Getenv("COOKIE_SECURE")); rawCookieSecure != "" {
+		cookieSecure = parseBool(rawCookieSecure)
+	}
 
 	var origins []string
 	for _, part := range strings.Split(rawOrigins, ",") {

@@ -70,6 +70,7 @@ import {
   trackMenuClick,
 } from './services/api';
 import { formatIDR } from './utils/format';
+import { publicAssetUrl } from './utils/assets';
 import { useTheme } from './hooks/useTheme';
 import { ThemeToggle } from './components/ThemeToggle';
 import { SplashScreen } from './components/SplashScreen';
@@ -656,7 +657,7 @@ export default function App() {
               <div className="h-16 px-5 shrink-0 flex items-center justify-between border-b border-zinc-200 dark:border-[#2A241B]">
                 <div className="flex items-center gap-2.5 min-w-0">
                   <img
-                    src="/brand/logo-only.png"
+                    src={publicAssetUrl('/brand/logo-only.png')}
                     alt="Logo Emaspedia"
                     className="w-8 h-8 object-contain shrink-0"
                   />

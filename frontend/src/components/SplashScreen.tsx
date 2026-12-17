@@ -1,4 +1,5 @@
 import { motion } from 'motion/react';
+import { publicAssetUrl } from '../utils/assets';
 
 interface SplashScreenProps {
   statusText?: string;
@@ -41,7 +42,7 @@ export function SplashScreen({ statusText = 'Memverifikasi sesi administrator...
         >
           <div className="relative overflow-hidden rounded-2xl">
             <img
-              src="/brand/logo-emaspedia.png"
+              src={publicAssetUrl('/brand/logo-emaspedia.png')}
               alt="Logo Emaspedia — Buyback Emas & Logam Mulia"
               className="w-44 h-44 sm:w-52 sm:h-52 object-contain drop-shadow-[0_18px_36px_rgba(180,131,44,0.22)]"
             />

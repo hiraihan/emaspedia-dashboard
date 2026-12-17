@@ -129,14 +129,35 @@ type apiHandler struct {
 	logger       *slog.Logger
 }
 
+func extractSessionToken(r *http.Request) string {
+	authHeader := strings.TrimSpace(r.Header.Get("Authorization"))
+	if len(authHeader) > 7 && strings.EqualFold(authHeader[:7], "Bearer ") {
+		if token := strings.TrimSpace(authHeader[7:]); token != "" {
+			return token
+		}
+	}
+	cookie, err := r.Cookie(auth.SessionCookieName)
+	if err != nil {
+		return ""
+	}
+	return strings.TrimSpace(cookie.Value)
+}
+
+func (h *apiHandler) cookieSameSite() http.SameSite {
+	if h.cookieSecure {
+		return http.SameSiteNoneMode
+	}
+	return http.SameSiteLaxMode
+}
+
 func (h *apiHandler) requireAdmin(next http.Handler) http.Handler {
 	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
-		cookie, err := r.Cookie(auth.SessionCookieName)
-		if err != nil || strings.TrimSpace(cookie.Value) == "" {
+		token := extractSessionToken(r)
+		if token == "" {
 			writeError(w, http.StatusUnauthorized, "Sesi tidak valid atau telah berakhir")
 			return
 		}
-		user, err := h.svc.Authenticate(r.Context(), cookie.Value)
+		user, err := h.svc.Authenticate(r.Context(), token)
 		if err != nil {
 			writeError(w, http.StatusUnauthorized, "Sesi tidak valid atau telah berakhir")
 			return
@@ -166,19 +187,19 @@ func (h *apiHandler) handleLogin(w http.ResponseWriter, r *http.Request) {
 		Expires:  expiresAt,
 		MaxAge:   int(time.Until(expiresAt).Seconds()),
 		HttpOnly: true,
-		SameSite: http.SameSiteLaxMode,
+		SameSite: h.cookieSameSite(),
 		Secure:   h.cookieSecure,
 	})
-	writeJSON(w, http.StatusOK, model.AuthResponse{User: user})
+	writeJSON(w, http.StatusOK, model.AuthResponse{User: user, Token: rawToken})
 }
 
 func (h *apiHandler) handleMe(w http.ResponseWriter, r *http.Request) {
-	cookie, err := r.Cookie(auth.SessionCookieName)
-	if err != nil || strings.TrimSpace(cookie.Value) == "" {
+	token := extractSessionToken(r)
+	if token == "" {
 		writeError(w, http.StatusUnauthorized, "Belum masuk")
 		return
 	}
-	user, err := h.svc.Authenticate(r.Context(), cookie.Value)
+	user, err := h.svc.Authenticate(r.Context(), token)
 	if err != nil {
 		writeError(w, http.StatusUnauthorized, "Sesi tidak valid atau telah berakhir")
 		return
@@ -187,8 +208,8 @@ func (h *apiHandler) handleMe(w http.ResponseWriter, r *http.Request) {
 }
 
 func (h *apiHandler) handleLogout(w http.ResponseWriter, r *http.Request) {
-	if cookie, err := r.Cookie(auth.SessionCookieName); err == nil && cookie.Value != "" {
-		_ = h.svc.Logout(r.Context(), cookie.Value)
+	if token := extractSessionToken(r); token != "" {
+		_ = h.svc.Logout(r.Context(), token)
 	}
 	http.SetCookie(w, &http.Cookie{
 		Name:     auth.SessionCookieName,
@@ -197,7 +218,7 @@ func (h *apiHandler) handleLogout(w http.ResponseWriter, r *http.Request) {
 		Expires:  time.Unix(0, 0),
 		MaxAge:   -1,
 		HttpOnly: true,
-		SameSite: http.SameSiteLaxMode,
+		SameSite: h.cookieSameSite(),
 		Secure:   h.cookieSecure,
 	})
 	w.WriteHeader(http.StatusNoContent)
@@ -826,7 +847,7 @@ func corsMiddleware(allowedOrigins []string) func(http.Handler) http.Handler {
 					w.Header().Set("Access-Control-Allow-Credentials", "true")
 					w.Header().Set("Vary", "Origin")
 					w.Header().Set("Access-Control-Allow-Methods", "GET, POST, PUT, PATCH, DELETE, OPTIONS")
-					w.Header().Set("Access-Control-Allow-Headers", "Content-Type, If-None-Match")
+					w.Header().Set("Access-Control-Allow-Headers", "Content-Type, If-None-Match, Authorization")
 					w.Header().Set("Access-Control-Expose-Headers", "ETag, Content-Disposition")
 				}
 			}

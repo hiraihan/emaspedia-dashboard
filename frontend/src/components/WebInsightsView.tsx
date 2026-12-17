@@ -26,7 +26,7 @@ import type {
   TimeRangeKey,
   TrafficChannel,
 } from '../types/dashboard';
-import { getInsights, getInsightsExportUrl } from '../services/api';
+import { downloadInsightsCSV, getInsights } from '../services/api';
 import { formatDuration, formatNumberID } from '../utils/format';
 
 interface WebInsightsViewProps {
@@ -121,13 +121,9 @@ export function WebInsightsView({
   };
 
   const handleExportCSV = () => {
-    const url = getInsightsExportUrl(range, channel, searchMenu, sortBy);
-    const link = document.createElement('a');
-    link.href = url;
-    link.download = `insight-website-emaspedia-${range}.csv`;
-    document.body.appendChild(link);
-    link.click();
-    document.body.removeChild(link);
+    void downloadInsightsCSV(range, channel, searchMenu, sortBy).catch(() => {
+      // Export failure is silent/non-fatal in UI
+    });
   };
 
   return (

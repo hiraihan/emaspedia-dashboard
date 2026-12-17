@@ -31,6 +31,7 @@ import type {
   Testimonial,
 } from '../types/dashboard';
 import { formatIDR } from '../utils/format';
+import { publicAssetUrl } from '../utils/assets';
 
 interface LiveStorefrontPreviewProps {
   heroContent: HeroContentConfig;
@@ -112,7 +113,7 @@ export function LiveStorefrontPreview({
   const probeLiveSite = useCallback(async (autoSwitchOnFail: boolean) => {
     setLiveStatus('checking');
     const controller = new AbortController();
-    const timer = window.setTimeout(() => controller.abort(), 1800);
+    const timer = window.setTimeout(() => controller.abort(), 4000);
     try {
       await fetch(DEFAULT_PUBLIC_WEB_URL, {
         mode: 'no-cors',
@@ -385,7 +386,7 @@ export function LiveStorefrontPreview({
             <header className="px-5 lg:px-7 h-[68px] border-b border-white/[0.07] flex items-center justify-between gap-3 bg-[#0B0B0B]/95">
               <div className="inline-flex items-center gap-2.5 shrink-0 whitespace-nowrap">
                 <img
-                  src="/brand/logo-only.png"
+                  src={publicAssetUrl('/brand/logo-only.png')}
                   alt="Logo Emaspedia"
                   className="w-9 h-9 object-contain shrink-0"
                 />
@@ -454,7 +455,7 @@ export function LiveStorefrontPreview({
             {/* Authentic Full-Bleed Storefront Hero */}
             <section className="relative overflow-hidden bg-[#0B0B0B]">
               <img
-                src="/brand/storefront.webp"
+                src={publicAssetUrl('/brand/storefront.webp')}
                 alt="Cabang Emaspedia"
                 className="absolute inset-0 h-full w-full object-cover object-center opacity-75"
               />

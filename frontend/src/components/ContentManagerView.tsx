@@ -5,6 +5,7 @@ import type {
   MenuClickItem,
   SiteSettings,
 } from '../types/dashboard';
+import { publicAssetUrl } from '../utils/assets';
 import { formatNumberID } from '../utils/format';
 
 interface ContentManagerViewProps {
@@ -407,7 +408,7 @@ export function ContentManagerView({
 
             <div className="relative bg-[#0B0B0B] text-white p-6 space-y-4 overflow-hidden">
               <img
-                src="/brand/storefront.webp"
+                src={publicAssetUrl('/brand/storefront.webp')}
                 alt="Latar depan cabang Emaspedia"
                 className="absolute inset-0 h-full w-full object-cover opacity-55"
               />
