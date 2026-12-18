@@ -272,7 +272,8 @@ export type InquiryStatus = 'baru' | 'dibaca' | 'dibalas';
 export interface ContactInquiry {
   id: string;
   name: string;
-  email: string;
+  whatsapp: string;
+  email?: string;
   subject: string;
   message: string;
   status: InquiryStatus;

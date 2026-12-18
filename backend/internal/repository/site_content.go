@@ -535,7 +535,7 @@ func (r *Repository) DeleteTestimonial(ctx context.Context, id string) error {
 
 func (r *Repository) GetContactInquiries(ctx context.Context) ([]model.ContactInquiry, error) {
 	rows, err := r.readDB.QueryContext(ctx, `
-		SELECT id, name, email, subject, message, status, admin_note, created_at_label
+		SELECT id, name, whatsapp, email, subject, message, status, admin_note, created_at_label
 		FROM contact_inquiries
 		ORDER BY created_at DESC
 	`)
@@ -548,7 +548,7 @@ func (r *Repository) GetContactInquiries(ctx context.Context) ([]model.ContactIn
 	for rows.Next() {
 		var q model.ContactInquiry
 		if err := rows.Scan(
-			&q.ID, &q.Name, &q.Email, &q.Subject, &q.Message, &q.Status, &q.AdminNote, &q.CreatedAt,
+			&q.ID, &q.Name, &q.Whatsapp, &q.Email, &q.Subject, &q.Message, &q.Status, &q.AdminNote, &q.CreatedAt,
 		); err != nil {
 			return nil, fmt.Errorf("scan contact_inquiry: %w", err)
 		}
@@ -566,8 +566,27 @@ func (r *Repository) CountUnreadInquiries(ctx context.Context) (int, error) {
 	return count, nil
 }
 
+func isValidWhatsappNumber(raw string) bool {
+	trimmed := strings.TrimSpace(raw)
+	if trimmed == "" {
+		return false
+	}
+	digitCount := 0
+	for _, r := range trimmed {
+		switch {
+		case unicode.IsDigit(r):
+			digitCount++
+		case r == ' ' || r == '+' || r == '-' || r == '(' || r == ')':
+		default:
+			return false
+		}
+	}
+	return digitCount >= 9 && digitCount <= 15
+}
+
 func (r *Repository) CreateContactInquiry(ctx context.Context, req model.CreatePublicContactRequest) (model.ContactInquiry, error) {
 	name := strings.TrimSpace(req.Name)
+	whatsapp := strings.TrimSpace(req.Whatsapp)
 	email := strings.TrimSpace(req.Email)
 	subject := strings.TrimSpace(req.Subject)
 	message := strings.TrimSpace(req.Message)
@@ -575,8 +594,8 @@ func (r *Repository) CreateContactInquiry(ctx context.Context, req model.CreateP
 	if len([]rune(name)) < 2 {
 		return model.ContactInquiry{}, fmt.Errorf("%w: nama minimal 2 karakter", ErrInvalidInput)
 	}
-	if !strings.Contains(email, "@") || !strings.Contains(email, ".") {
-		return model.ContactInquiry{}, fmt.Errorf("%w: alamat email tidak valid", ErrInvalidInput)
+	if !isValidWhatsappNumber(whatsapp) {
+		return model.ContactInquiry{}, fmt.Errorf("%w: nomor WhatsApp tidak valid (minimal 9 digit angka)", ErrInvalidInput)
 	}
 	if len([]rune(subject)) < 3 {
 		return model.ContactInquiry{}, fmt.Errorf("%w: subjek minimal 3 karakter", ErrInvalidInput)
@@ -592,9 +611,9 @@ func (r *Repository) CreateContactInquiry(ctx context.Context, req model.CreateP
 
 	_, err := r.writeDB.ExecContext(ctx, `
 		INSERT INTO contact_inquiries (
-			id, name, email, subject, message, status, admin_note, created_at_label, created_at
-		) VALUES (?, ?, ?, ?, ?, 'baru', '', ?, ?)`,
-		id, name, email, subject, message, nowStr, nowMs,
+			id, name, whatsapp, email, subject, message, status, admin_note, created_at_label, created_at
+		) VALUES (?, ?, ?, ?, ?, ?, 'baru', '', ?, ?)`,
+		id, name, whatsapp, email, subject, message, nowStr, nowMs,
 	)
 	if err != nil {
 		return model.ContactInquiry{}, fmt.Errorf("insert contact_inquiry: %w", err)
@@ -603,6 +622,7 @@ func (r *Repository) CreateContactInquiry(ctx context.Context, req model.CreateP
 	return model.ContactInquiry{
 		ID:        id,
 		Name:      name,
+		Whatsapp:  whatsapp,
 		Email:     email,
 		Subject:   subject,
 		Message:   message,
@@ -615,11 +635,11 @@ func (r *Repository) CreateContactInquiry(ctx context.Context, req model.CreateP
 func (r *Repository) PatchContactInquiry(ctx context.Context, id string, req model.PatchInquiryRequest) (model.ContactInquiry, error) {
 	var cur model.ContactInquiry
 	err := r.readDB.QueryRowContext(ctx, `
-		SELECT id, name, email, subject, message, status, admin_note, created_at_label
+		SELECT id, name, whatsapp, email, subject, message, status, admin_note, created_at_label
 		FROM contact_inquiries
 		WHERE id = ?`, id,
 	).Scan(
-		&cur.ID, &cur.Name, &cur.Email, &cur.Subject, &cur.Message, &cur.Status, &cur.AdminNote, &cur.CreatedAt,
+		&cur.ID, &cur.Name, &cur.Whatsapp, &cur.Email, &cur.Subject, &cur.Message, &cur.Status, &cur.AdminNote, &cur.CreatedAt,
 	)
 	if errors.Is(err, sql.ErrNoRows) {
 		return model.ContactInquiry{}, ErrNotFound

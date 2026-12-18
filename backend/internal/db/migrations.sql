@@ -220,7 +220,8 @@ CREATE INDEX IF NOT EXISTS idx_testimonials_sort ON testimonials(sort_order);
 CREATE TABLE IF NOT EXISTS contact_inquiries (
     id TEXT PRIMARY KEY,
     name TEXT NOT NULL,
-    email TEXT NOT NULL,
+    whatsapp TEXT NOT NULL DEFAULT '',
+    email TEXT NOT NULL DEFAULT '',
     subject TEXT NOT NULL,
     message TEXT NOT NULL,
     status TEXT NOT NULL DEFAULT 'baru' CHECK (status IN ('baru', 'dibaca', 'dibalas')),

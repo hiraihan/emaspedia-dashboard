@@ -3,7 +3,7 @@
  * SPDX-License-Identifier: Apache-2.0
  */
 
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { AnimatePresence } from 'motion/react';
 import {
   AlertCircle,
@@ -53,6 +53,7 @@ import {
   deleteTestimonial,
   deleteUser,
   getBootstrap,
+  getInquiries,
   getMe,
   getUsers,
   logout,
@@ -192,6 +193,8 @@ export default function App() {
 
   const [adminUsers, setAdminUsers] = useState<AdminUser[]>([]);
   const [isLoadingUsers, setIsLoadingUsers] = useState(false);
+  const [isLoadingInquiries, setIsLoadingInquiries] = useState(false);
+  const lastInquiriesFetchRef = useRef(0);
 
   const handleSessionExpired = useCallback((err: unknown): boolean => {
     if (err instanceof ApiError && err.status === 401) {
@@ -258,6 +261,33 @@ export default function App() {
     [handleSessionExpired]
   );
 
+  const loadInquiries = useCallback(
+    async (options?: { signal?: AbortSignal; silent?: boolean }) => {
+      const silent = options?.silent ?? false;
+      if (!silent) {
+        setIsLoadingInquiries(true);
+      }
+      try {
+        const list = await getInquiries(options?.signal);
+        setContactInquiries(list);
+        lastInquiriesFetchRef.current = Date.now();
+      } catch (err) {
+        if ((err as Error).name === 'AbortError') return;
+        if (handleSessionExpired(err)) return;
+        if (!silent) {
+          setActionError(
+            err instanceof Error ? err.message : 'Gagal memuat pesan masuk website.'
+          );
+        }
+      } finally {
+        if (!silent) {
+          setIsLoadingInquiries(false);
+        }
+      }
+    },
+    [handleSessionExpired]
+  );
+
   // Initial session check during splash screen
   useEffect(() => {
     const controller = new AbortController();
@@ -305,6 +335,38 @@ export default function App() {
       return () => controller.abort();
     }
   }, [authState, activeSection, loadUsers]);
+
+  // Refresh inquiries when opening the inquiries tab
+  useEffect(() => {
+    if (authState === 'authenticated' && activeSection === 'inquiries') {
+      const controller = new AbortController();
+      void loadInquiries({ signal: controller.signal });
+      return () => controller.abort();
+    }
+  }, [authState, activeSection, loadInquiries]);
+
+  // Keep unread inquiry badge and inbox fresh on window focus and periodic polling
+  useEffect(() => {
+    if (authState !== 'authenticated') return;
+
+    const handleFocus = () => {
+      if (Date.now() - lastInquiriesFetchRef.current >= 5_000) {
+        void loadInquiries({ silent: true });
+      }
+    };
+
+    const intervalId = window.setInterval(() => {
+      if (document.visibilityState === 'visible') {
+        void loadInquiries({ silent: true });
+      }
+    }, 30_000);
+
+    window.addEventListener('focus', handleFocus);
+    return () => {
+      window.removeEventListener('focus', handleFocus);
+      window.clearInterval(intervalId);
+    };
+  }, [authState, loadInquiries]);
 
   const handleLoginSuccess = (user: AdminUser) => {
     setCurrentUser(user);
@@ -946,6 +1008,8 @@ export default function App() {
                   {activeSection === 'inquiries' && (
                     <InquiriesManagerView
                       inquiries={contactInquiries}
+                      isRefreshing={isLoadingInquiries}
+                      onRefresh={() => void loadInquiries()}
                       onPatchInquiry={handlePatchInquiry}
                       onDeleteInquiry={handleDeleteInquiry}
                     />

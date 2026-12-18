@@ -611,6 +611,7 @@ func insertContactInquiries(ctx context.Context, tx *sql.Tx) error {
 	inquiries := []struct {
 		id        string
 		name      string
+		whatsapp  string
 		email     string
 		subject   string
 		message   string
@@ -622,7 +623,8 @@ func insertContactInquiries(ctx context.Context, tx *sql.Tx) error {
 		{
 			"inq-1",
 			"Hendra Gunawan",
-			"hendra.gunawan@example.com",
+			"0812-3456-7890",
+			"",
 			"Konsultasi buyback Antam 25 gram seri lama",
 			"Halo tim Emaspedia, saya punya 2 keping Antam retro 25 gram. Apakah bisa langsung dicek XRF di cabang Seturan hari Sabtu pagi?",
 			"baru",
@@ -633,18 +635,20 @@ func insertContactInquiries(ctx context.Context, tx *sql.Tx) error {
 		{
 			"inq-2",
 			"Dewi Anggraini",
-			"dewi.anggraini@example.com",
+			"0857-2910-4421",
+			"",
 			"Tanya jadwal uji kadar perhiasan 18K",
 			"Selamat siang, apakah uji kadar XRF untuk perhiasan kalung dan gelang 18K dikenakan biaya jika belum jadi transaksi?",
 			"dibaca",
-			"Sudah dihubungi via email, menunggu konfirmasi jam kunjungan ke cabang Godean.",
+			"Sudah dihubungi via WhatsApp, menunggu konfirmasi jam kunjungan ke cabang Godean.",
 			"15 Des 2026, 14.20",
 			now - 50000,
 		},
 		{
 			"inq-3",
 			"Budi Santoso",
-			"budi.santoso@example.com",
+			"0896-1122-3344",
+			"",
 			"Pembelian logam mulia 10 gram cabang Magelang",
 			"Mohon info ketersediaan stok logam mulia Antam certicard 10 gram untuk pengambilan di Emaspedia Magelang besok sore.",
 			"dibalas",
@@ -657,9 +661,9 @@ func insertContactInquiries(ctx context.Context, tx *sql.Tx) error {
 	for _, q := range inquiries {
 		if _, err := tx.ExecContext(ctx, `
 			INSERT INTO contact_inquiries (
-				id, name, email, subject, message, status, admin_note, created_at_label, created_at
-			) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)`,
-			q.id, q.name, q.email, q.subject, q.message, q.status, q.adminNote, q.label, q.createdAt,
+				id, name, whatsapp, email, subject, message, status, admin_note, created_at_label, created_at
+			) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+			q.id, q.name, q.whatsapp, q.email, q.subject, q.message, q.status, q.adminNote, q.label, q.createdAt,
 		); err != nil {
 			return fmt.Errorf("insert contact_inquiry %s: %w", q.id, err)
 		}

@@ -46,12 +46,22 @@ func NewRouter(
 	}
 
 	r.Get("/healthz", h.handleHealth)
+	r.Head("/healthz", h.handleHealth)
+	r.Get("/health", h.handleHealth)
+	r.Head("/health", h.handleHealth)
+	r.Get("/healthy", h.handleHealth)
+	r.Head("/healthy", h.handleHealth)
 	r.Get("/assets/images/*", h.handleStaticSubdir("images"))
 	r.Head("/assets/images/*", h.handleStaticSubdir("images"))
 	r.Get("/assets/brand/*", h.handleStaticSubdir("brand"))
 	r.Head("/assets/brand/*", h.handleStaticSubdir("brand"))
 
 	r.Route("/api/v1", func(api chi.Router) {
+		api.Get("/health", h.handleHealth)
+		api.Head("/health", h.handleHealth)
+		api.Get("/healthy", h.handleHealth)
+		api.Head("/healthy", h.handleHealth)
+
 		// Public storefront endpoints (read-only site data, contact form, click telemetry)
 		api.Route("/public", func(pub chi.Router) {
 			pub.Get("/site-data", h.handleGetPublicSiteData)
@@ -278,8 +288,15 @@ func (h *apiHandler) handleHealth(w http.ResponseWriter, r *http.Request) {
 		writeError(w, http.StatusServiceUnavailable, "database unavailable")
 		return
 	}
-	writeJSON(w, http.StatusOK, map[string]string{
-		"status": "ok",
+	if r.Method == http.MethodHead {
+		w.Header().Set("Content-Type", "application/json; charset=utf-8")
+		w.Header().Set("Cache-Control", "no-store")
+		w.WriteHeader(http.StatusOK)
+		return
+	}
+	writeJSON(w, http.StatusOK, map[string]any{
+		"status":  "ok",
+		"healthy": true,
 	})
 }
 

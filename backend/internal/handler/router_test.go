@@ -3,6 +3,7 @@ package handler_test
 import (
 	"bytes"
 	"context"
+	"database/sql"
 	"encoding/json"
 	"io"
 	"log/slog"
@@ -98,9 +99,32 @@ func loginAsAdmin(t *testing.T, r http.Handler, email, password string) *http.Co
 func TestHealthAndBootstrapAndETag(t *testing.T) {
 	r := setupTestServer(t)
 
-	healthRR := doReq(t, r, http.MethodGet, "/healthz", nil)
-	if healthRR.Code != http.StatusOK {
-		t.Fatalf("expected 200 on /healthz, got %d", healthRR.Code)
+	for _, tc := range []struct {
+		method string
+		path   string
+	}{
+		{http.MethodGet, "/healthz"},
+		{http.MethodGet, "/health"},
+		{http.MethodGet, "/healthy"},
+		{http.MethodHead, "/healthy"},
+		{http.MethodGet, "/api/v1/healthy"},
+	} {
+		healthRR := doReq(t, r, tc.method, tc.path, nil)
+		if healthRR.Code != http.StatusOK {
+			t.Fatalf("expected 200 on %s %s, got %d", tc.method, tc.path, healthRR.Code)
+		}
+		if tc.method == http.MethodGet && tc.path == "/healthy" {
+			var body struct {
+				Status  string `json:"status"`
+				Healthy bool   `json:"healthy"`
+			}
+			if err := json.Unmarshal(healthRR.Body.Bytes(), &body); err != nil {
+				t.Fatalf("unmarshal /healthy: %v", err)
+			}
+			if body.Status != "ok" || !body.Healthy {
+				t.Fatalf("unexpected /healthy body: %+v", body)
+			}
+		}
 	}
 
 	cookie := loginAsAdmin(t, r, "admin@emaspedia.id", "Admin123!")
@@ -449,17 +473,30 @@ func TestPublicEndpointsAndEmaspediaContentCRUD(t *testing.T) {
 	}
 
 	// 3. Public contact form creates inquiry visible to admin
+	badContactRR := doReq(t, r, http.MethodPost, "/api/v1/public/contact", model.CreatePublicContactRequest{
+		Name:     "Tari Maharani",
+		Whatsapp: "abc123",
+		Subject:  "Konsultasi Buyback 10 Gram",
+		Message:  "Saya ingin menanyakan harga buyback Antam 2026 10 gram hari ini.",
+	})
+	if badContactRR.Code != http.StatusBadRequest {
+		t.Fatalf("expected 400 on invalid whatsapp contact, got %d: %s", badContactRR.Code, badContactRR.Body.String())
+	}
+
 	contactRR := doReq(t, r, http.MethodPost, "/api/v1/public/contact", model.CreatePublicContactRequest{
-		Name:    "Tari Maharani",
-		Email:   "tari@example.com",
-		Subject: "Konsultasi Buyback 10 Gram",
-		Message: "Saya ingin menanyakan harga buyback Antam 2026 10 gram hari ini.",
+		Name:     "Tari Maharani",
+		Whatsapp: "0812-9988-7766",
+		Subject:  "Konsultasi Buyback 10 Gram",
+		Message:  "Saya ingin menanyakan harga buyback Antam 2026 10 gram hari ini.",
 	})
 	if contactRR.Code != http.StatusCreated {
 		t.Fatalf("expected 201 on public contact, got %d: %s", contactRR.Code, contactRR.Body.String())
 	}
 	var createdInq model.ContactInquiry
 	_ = json.Unmarshal(contactRR.Body.Bytes(), &createdInq)
+	if createdInq.Whatsapp != "0812-9988-7766" {
+		t.Fatalf("expected created inquiry whatsapp 0812-9988-7766, got %q", createdInq.Whatsapp)
+	}
 
 	cookie := loginAsAdmin(t, r, "admin@emaspedia.id", "Admin123!")
 
@@ -482,8 +519,8 @@ func TestPublicEndpointsAndEmaspediaContentCRUD(t *testing.T) {
 	}
 	var inqs []model.ContactInquiry
 	_ = json.Unmarshal(inqListRR.Body.Bytes(), &inqs)
-	if len(inqs) != 4 || inqs[0].ID != createdInq.ID {
-		t.Fatalf("expected new inquiry first in list (len=%d)", len(inqs))
+	if len(inqs) != 4 || inqs[0].ID != createdInq.ID || inqs[0].Whatsapp != "0812-9988-7766" {
+		t.Fatalf("expected new inquiry first in list with whatsapp (len=%d, got=%+v)", len(inqs), inqs)
 	}
 
 	newStatus := "dibalas"
@@ -689,6 +726,66 @@ func TestGoldPriceFullCRUD(t *testing.T) {
 	})
 	if badPurityRR.Code != http.StatusBadRequest {
 		t.Fatalf("expected 400 Bad Request on purityRatio > 1, got %d", badPurityRR.Code)
+	}
+}
+
+func TestLegacyContactInquiriesSchemaUpgrade(t *testing.T) {
+	ctx := context.Background()
+	dbPath := filepath.Join(t.TempDir(), "legacy.db")
+
+	legacyDB, err := sql.Open("sqlite", dbPath)
+	if err != nil {
+		t.Fatalf("open legacy sqlite: %v", err)
+	}
+	_, err = legacyDB.ExecContext(ctx, `
+		CREATE TABLE contact_inquiries (
+			id TEXT PRIMARY KEY,
+			name TEXT NOT NULL,
+			email TEXT NOT NULL,
+			subject TEXT NOT NULL,
+			message TEXT NOT NULL,
+			status TEXT NOT NULL DEFAULT 'baru' CHECK (status IN ('baru', 'dibaca', 'dibalas')),
+			admin_note TEXT NOT NULL DEFAULT '',
+			created_at_label TEXT NOT NULL,
+			created_at INTEGER NOT NULL
+		);
+		INSERT INTO contact_inquiries (id, name, email, subject, message, status, admin_note, created_at_label, created_at)
+		VALUES ('inq-old', 'Pelanggan Lama', 'lama@example.com', 'Tanya Harga', 'Apakah cabang Seturan buka hari Minggu?', 'baru', '', '10 Des 2026, 09.00', 1000);
+	`)
+	if err != nil {
+		t.Fatalf("create legacy table: %v", err)
+	}
+	_ = legacyDB.Close()
+
+	store, err := db.Open(ctx, dbPath)
+	if err != nil {
+		t.Fatalf("db.Open failed on legacy DB: %v", err)
+	}
+	defer store.Close()
+
+	repo := repository.NewRepository(store.ReadDB, store.WriteDB)
+	created, err := repo.CreateContactInquiry(ctx, model.CreatePublicContactRequest{
+		Name:     "Siti Rahma",
+		Whatsapp: "0813-2244-5566",
+		Subject:  "Konsultasi Buyback",
+		Message:  "Saya ingin konsultasi buyback logam mulia 5 gram.",
+	})
+	if err != nil {
+		t.Fatalf("CreateContactInquiry on upgraded DB failed: %v", err)
+	}
+	if created.Whatsapp != "0813-2244-5566" {
+		t.Fatalf("expected whatsapp 0813-2244-5566, got %q", created.Whatsapp)
+	}
+
+	inqs, err := repo.GetContactInquiries(ctx)
+	if err != nil {
+		t.Fatalf("GetContactInquiries failed: %v", err)
+	}
+	if len(inqs) != 2 {
+		t.Fatalf("expected 2 inquiries after upgrade, got %d", len(inqs))
+	}
+	if inqs[1].Email != "lama@example.com" {
+		t.Fatalf("expected legacy inquiry email preserved, got %q", inqs[1].Email)
 	}
 }
 

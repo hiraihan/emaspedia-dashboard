@@ -3,6 +3,8 @@ import {
   Check,
   Inbox,
   Mail,
+  MessageCircle,
+  RefreshCw,
   Search,
   Trash2,
 } from 'lucide-react';
@@ -14,8 +16,18 @@ import type {
 
 interface InquiriesManagerViewProps {
   inquiries: ContactInquiry[];
+  isRefreshing?: boolean;
+  onRefresh?: () => void;
   onPatchInquiry: (id: string, payload: PatchInquiryPayload) => Promise<ContactInquiry>;
   onDeleteInquiry: (id: string) => Promise<void>;
+}
+
+function buildWhatsappReplyUrl(rawPhone: string, name: string, subject: string): string | null {
+  const digits = rawPhone.replace(/\D/g, '');
+  if (!digits) return null;
+  const normalized = digits.startsWith('0') ? `62${digits.slice(1)}` : digits;
+  const text = `Halo ${name}, terima kasih telah menghubungi Emaspedia terkait "${subject}".`;
+  return `https://wa.me/${normalized}?text=${encodeURIComponent(text)}`;
 }
 
 const STATUS_META: Record<InquiryStatus, { label: string; badgeClass: string }> = {
@@ -38,6 +50,8 @@ const STATUS_META: Record<InquiryStatus, { label: string; badgeClass: string }> 
 
 export function InquiriesManagerView({
   inquiries,
+  isRefreshing = false,
+  onRefresh,
   onPatchInquiry,
   onDeleteInquiry,
 }: InquiriesManagerViewProps) {
@@ -64,7 +78,8 @@ export function InquiriesManagerView({
       if (!q) return true;
       return (
         item.name.toLowerCase().includes(q) ||
-        item.email.toLowerCase().includes(q) ||
+        (item.whatsapp ?? '').toLowerCase().includes(q) ||
+        (item.email ?? '').toLowerCase().includes(q) ||
         item.subject.toLowerCase().includes(q) ||
         item.message.toLowerCase().includes(q)
       );
@@ -126,6 +141,17 @@ export function InquiriesManagerView({
         </div>
 
         <div className="flex flex-wrap items-center gap-3">
+          {onRefresh && (
+            <button
+              type="button"
+              onClick={onRefresh}
+              disabled={isRefreshing}
+              className="inline-flex items-center gap-1.5 h-9 px-3 text-xs font-medium rounded-lg border border-zinc-200 dark:border-[#2E271D] bg-white dark:bg-[#1D1A15] text-zinc-700 dark:text-[#D6CEC0] hover:bg-zinc-50 dark:hover:bg-[#262119] transition-colors disabled:opacity-50"
+            >
+              <RefreshCw className={`w-3.5 h-3.5 ${isRefreshing ? 'animate-spin' : ''}`} />
+              Muat Ulang
+            </button>
+          )}
           <div className="inline-flex items-center p-1 bg-zinc-100 dark:bg-[#1D1A15] border border-zinc-200 dark:border-[#2E271D] rounded-lg">
             {(['all', 'baru', 'dibaca', 'dibalas'] as const).map((key) => (
               <button
@@ -166,7 +192,7 @@ export function InquiriesManagerView({
                 type="text"
                 value={searchQuery}
                 onChange={(e) => setSearchQuery(e.target.value)}
-                placeholder="Cari pengirim, email, atau subjek..."
+                placeholder="Cari pengirim, nomor WhatsApp, atau subjek..."
                 aria-label="Cari pesan masuk"
                 className="h-9 pl-8 pr-3 w-full text-xs bg-zinc-50 dark:bg-[#1D1A15] border border-zinc-200 dark:border-[#2E271D] rounded-lg text-zinc-900 dark:text-[#F6F2EA] placeholder:text-zinc-400 dark:placeholder:text-[#787063] focus:outline-none focus:border-[#B4832C] dark:focus:border-[#D4AF6A]"
               />
@@ -210,9 +236,10 @@ export function InquiriesManagerView({
                       <p className="text-xs text-zinc-500 dark:text-[#8E8475] mt-1 line-clamp-1">
                         {item.message}
                       </p>
-                      <p className="text-[11px] font-mono text-zinc-400 dark:text-[#6C6356] mt-1.5">
-                        {item.createdAt}
-                      </p>
+                      <div className="flex items-center justify-between gap-2 mt-1.5 text-[11px] font-mono text-zinc-400 dark:text-[#6C6356]">
+                        <span className="truncate">{item.whatsapp || item.email || '-'}</span>
+                        <span className="shrink-0">{item.createdAt}</span>
+                      </div>
                     </button>
                   </li>
                 );
@@ -248,28 +275,78 @@ export function InquiriesManagerView({
                   </h2>
                   <p className="text-xs text-zinc-600 dark:text-[#A89F91] mt-1">
                     Dari <span className="font-medium text-zinc-900 dark:text-[#F6F2EA]">{selected.name}</span> ·{' '}
-                    <a
-                      href={`mailto:${selected.email}`}
-                      className="font-mono text-[#966A1E] dark:text-[#E5C478] hover:underline"
-                    >
-                      {selected.email}
-                    </a>
+                    {(() => {
+                      const waUrl = selected.whatsapp
+                        ? buildWhatsappReplyUrl(selected.whatsapp, selected.name, selected.subject)
+                        : null;
+                      if (waUrl) {
+                        return (
+                          <a
+                            href={waUrl}
+                            target="_blank"
+                            rel="noopener noreferrer"
+                            className="font-mono text-[#966A1E] dark:text-[#E5C478] hover:underline"
+                          >
+                            {selected.whatsapp}
+                          </a>
+                        );
+                      }
+                      if (selected.email) {
+                        return (
+                          <a
+                            href={`mailto:${selected.email}`}
+                            className="font-mono text-[#966A1E] dark:text-[#E5C478] hover:underline"
+                          >
+                            {selected.email}
+                          </a>
+                        );
+                      }
+                      return <span className="font-mono">-</span>;
+                    })()}
                   </p>
                 </div>
 
                 <div className="flex items-center gap-2 shrink-0">
-                  <a
-                    href={`mailto:${selected.email}?subject=${encodeURIComponent(`Re: ${selected.subject}`)}`}
-                    onClick={() => {
-                      if (selected.status === 'baru') {
-                        void handleStatusChange(selected.id, 'dibalas');
-                      }
-                    }}
-                    className="inline-flex items-center gap-1.5 h-8 px-3 text-xs font-medium rounded-lg text-white bg-zinc-900 hover:bg-zinc-800 dark:bg-gradient-to-b dark:from-[#E5C67E] dark:to-[#B88933] dark:text-[#14110B] dark:font-semibold"
-                  >
-                    <Mail className="w-3.5 h-3.5" />
-                    Balas Email
-                  </a>
+                  {(() => {
+                    const waUrl = selected.whatsapp
+                      ? buildWhatsappReplyUrl(selected.whatsapp, selected.name, selected.subject)
+                      : null;
+                    if (waUrl) {
+                      return (
+                        <a
+                          href={waUrl}
+                          target="_blank"
+                          rel="noopener noreferrer"
+                          onClick={() => {
+                            if (selected.status === 'baru') {
+                              void handleStatusChange(selected.id, 'dibalas');
+                            }
+                          }}
+                          className="inline-flex items-center gap-1.5 h-8 px-3 text-xs font-medium rounded-lg text-white bg-zinc-900 hover:bg-zinc-800 dark:bg-gradient-to-b dark:from-[#E5C67E] dark:to-[#B88933] dark:text-[#14110B] dark:font-semibold"
+                        >
+                          <MessageCircle className="w-3.5 h-3.5" />
+                          Balas WhatsApp
+                        </a>
+                      );
+                    }
+                    if (selected.email) {
+                      return (
+                        <a
+                          href={`mailto:${selected.email}?subject=${encodeURIComponent(`Re: ${selected.subject}`)}`}
+                          onClick={() => {
+                            if (selected.status === 'baru') {
+                              void handleStatusChange(selected.id, 'dibalas');
+                            }
+                          }}
+                          className="inline-flex items-center gap-1.5 h-8 px-3 text-xs font-medium rounded-lg text-white bg-zinc-900 hover:bg-zinc-800 dark:bg-gradient-to-b dark:from-[#E5C67E] dark:to-[#B88933] dark:text-[#14110B] dark:font-semibold"
+                        >
+                          <Mail className="w-3.5 h-3.5" />
+                          Balas Email
+                        </a>
+                      );
+                    }
+                    return null;
+                  })()}
                   <button
                     type="button"
                     onClick={() => void handleDelete(selected.id)}

@@ -72,6 +72,7 @@ async function apiRequest<T>(path: string, init?: RequestInit): Promise<T> {
   const token = getStoredToken();
   const res = await fetch(`${API_BASE}${path}`, {
     ...init,
+    cache: 'no-store',
     credentials: 'include',
     headers: {
       ...(token ? { Authorization: `Bearer ${token}` } : {}),
@@ -364,6 +365,10 @@ export function deleteTestimonial(id: string): Promise<void> {
   return apiRequest<void>(`/api/v1/testimonials/${encodeURIComponent(id)}`, {
     method: 'DELETE',
   });
+}
+
+export function getInquiries(signal?: AbortSignal): Promise<ContactInquiry[]> {
+  return apiRequest<ContactInquiry[]>('/api/v1/inquiries', { signal });
 }
 
 export function patchInquiry(

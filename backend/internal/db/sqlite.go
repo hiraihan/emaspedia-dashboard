@@ -56,6 +56,11 @@ func Open(ctx context.Context, dbPath string) (*Store, error) {
 		return nil, fmt.Errorf("apply migrations: %w", err)
 	}
 
+	if err := ensureSchemaUpgrades(ctx, writeDB); err != nil {
+		_ = writeDB.Close()
+		return nil, fmt.Errorf("upgrade schema: %w", err)
+	}
+
 	readDSN := buildDSN(dbPath, true)
 	readDB, err := sql.Open("sqlite", readDSN)
 	if err != nil {
@@ -96,6 +101,42 @@ func (s *Store) Close() error {
 		}
 	}
 	return firstErr
+}
+
+func ensureSchemaUpgrades(ctx context.Context, db *sql.DB) error {
+	rows, err := db.QueryContext(ctx, `PRAGMA table_info(contact_inquiries)`)
+	if err != nil {
+		return fmt.Errorf("inspect contact_inquiries columns: %w", err)
+	}
+	defer rows.Close()
+
+	hasWhatsapp := false
+	for rows.Next() {
+		var (
+			cid        int
+			name       string
+			colType    string
+			notNull    int
+			defaultVal sql.NullString
+			pk         int
+		)
+		if err := rows.Scan(&cid, &name, &colType, &notNull, &defaultVal, &pk); err != nil {
+			return fmt.Errorf("scan table_info: %w", err)
+		}
+		if name == "whatsapp" {
+			hasWhatsapp = true
+		}
+	}
+	if err := rows.Err(); err != nil {
+		return err
+	}
+
+	if !hasWhatsapp {
+		if _, err := db.ExecContext(ctx, `ALTER TABLE contact_inquiries ADD COLUMN whatsapp TEXT NOT NULL DEFAULT ''`); err != nil {
+			return fmt.Errorf("add whatsapp column to contact_inquiries: %w", err)
+		}
+	}
+	return nil
 }
 
 func buildDSN(dbPath string, readOnly bool) string {

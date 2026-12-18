@@ -333,7 +333,8 @@ type TestimonialSummary struct {
 type ContactInquiry struct {
 	ID        string `json:"id"`
 	Name      string `json:"name"`
-	Email     string `json:"email"`
+	Whatsapp  string `json:"whatsapp"`
+	Email     string `json:"email,omitempty"`
 	Subject   string `json:"subject"`
 	Message   string `json:"message"`
 	Status    string `json:"status"`
@@ -343,10 +344,11 @@ type ContactInquiry struct {
 
 // CreatePublicContactRequest is the payload for POST /api/v1/public/contact.
 type CreatePublicContactRequest struct {
-	Name    string `json:"name"`
-	Email   string `json:"email"`
-	Subject string `json:"subject"`
-	Message string `json:"message"`
+	Name     string `json:"name"`
+	Whatsapp string `json:"whatsapp"`
+	Email    string `json:"email,omitempty"`
+	Subject  string `json:"subject"`
+	Message  string `json:"message"`
 }
 
 // PatchInquiryRequest is the payload for PATCH /api/v1/inquiries/{id}.
