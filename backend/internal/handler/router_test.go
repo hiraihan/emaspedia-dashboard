@@ -248,6 +248,34 @@ func TestInsightsFilteringAndCSVExport(t *testing.T) {
 		t.Fatalf("unexpected menu-harga actual metrics: %+v", hargaMenu)
 	}
 
+	// 3. Additional menu clicks across multiple menus must each increment independently
+	for _, ev := range []model.TrackAnalyticsEventRequest{
+		{EventType: "menu_click", VisitorID: "vis-1", SessionID: "ses-1", Path: "/kalkulator", MenuID: "menu-kalkulator", MenuLabel: "Kalkulator Emas", Channel: "organic", DeviceType: "mobile"},
+		{EventType: "menu_click", VisitorID: "vis-1", SessionID: "ses-1", Path: "/kontak", MenuID: "menu-kontak", MenuLabel: "Kontak", Channel: "organic", DeviceType: "mobile"},
+	} {
+		if tr := doReq(t, r, http.MethodPost, "/api/v1/public/events/track", ev); tr.Code != http.StatusCreated {
+			t.Fatalf("track %s failed: %d", ev.MenuID, tr.Code)
+		}
+	}
+	multiRR := doAuthReq(t, r, cookie, http.MethodGet, "/api/v1/insights?range=7d&channel=organic", nil)
+	var multi model.InsightsResponse
+	_ = json.Unmarshal(multiRR.Body.Bytes(), &multi)
+	if multi.Totals.TotalClicks != 3 {
+		t.Fatalf("expected totalClicks 3 across 3 menus, got %d", multi.Totals.TotalClicks)
+	}
+	seenMenus := make(map[string]int)
+	for _, m := range multi.Menus {
+		if m.ID == "menu-harga" || m.ID == "menu-kalkulator" || m.ID == "menu-kontak" {
+			seenMenus[m.ID] = m.ScaledClicks
+			if m.ScaledClicks != 1 || m.LiveBonus != 1 {
+				t.Fatalf("expected %s scaledClicks=1 and liveBonus=1, got scaled=%d bonus=%d", m.ID, m.ScaledClicks, m.LiveBonus)
+			}
+		}
+	}
+	if len(seenMenus) != 3 {
+		t.Fatalf("expected all 3 clicked menus in insights, got %+v", seenMenus)
+	}
+
 	csvRR := doAuthReq(t, r, cookie, http.MethodGet, "/api/v1/insights/export?range=7d&channel=all", nil)
 	if csvRR.Code != http.StatusOK {
 		t.Fatalf("expected 200 on export, got %d", csvRR.Code)

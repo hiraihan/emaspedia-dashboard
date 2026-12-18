@@ -92,8 +92,8 @@ export function WebInsightsView({
   }, [fetchLatestInsights, refreshKey]);
 
   useEffect(() => {
-    const handleFocus = () => {
-      if (Date.now() - lastFetchedAtRef.current >= 5_000) {
+    const refreshIfVisible = () => {
+      if (document.visibilityState === 'visible' && Date.now() - lastFetchedAtRef.current >= 1_000) {
         void fetchLatestInsights({ silent: true });
       }
     };
@@ -102,9 +102,11 @@ export function WebInsightsView({
         void fetchLatestInsights({ silent: true });
       }
     }, 30_000);
-    window.addEventListener('focus', handleFocus);
+    window.addEventListener('focus', refreshIfVisible);
+    document.addEventListener('visibilitychange', refreshIfVisible);
     return () => {
-      window.removeEventListener('focus', handleFocus);
+      window.removeEventListener('focus', refreshIfVisible);
+      document.removeEventListener('visibilitychange', refreshIfVisible);
       window.clearInterval(intervalId);
     };
   }, [fetchLatestInsights]);

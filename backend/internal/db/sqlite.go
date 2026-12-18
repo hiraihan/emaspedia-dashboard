@@ -53,8 +53,8 @@ func OpenWithTurso(ctx context.Context, dbPath, tursoURL, tursoToken string) (*S
 		}
 		remoteDB := sql.OpenDB(connector)
 		remoteDB.SetMaxOpenConns(10)
-		remoteDB.SetMaxIdleConns(5)
-		remoteDB.SetConnMaxLifetime(5 * time.Minute)
+		remoteDB.SetMaxIdleConns(0)
+		remoteDB.SetConnMaxLifetime(time.Minute)
 
 		if err := remoteDB.PingContext(ctx); err != nil {
 			_ = remoteDB.Close()

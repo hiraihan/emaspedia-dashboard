@@ -345,12 +345,12 @@ export default function App() {
     }
   }, [authState, activeSection, loadInquiries]);
 
-  // Keep unread inquiry badge and inbox fresh on window focus and periodic polling
+  // Keep unread inquiry badge and inbox fresh on window focus, tab switch, and periodic polling
   useEffect(() => {
     if (authState !== 'authenticated') return;
 
-    const handleFocus = () => {
-      if (Date.now() - lastInquiriesFetchRef.current >= 5_000) {
+    const refreshIfVisible = () => {
+      if (document.visibilityState === 'visible' && Date.now() - lastInquiriesFetchRef.current >= 1_000) {
         void loadInquiries({ silent: true });
       }
     };
@@ -361,9 +361,11 @@ export default function App() {
       }
     }, 30_000);
 
-    window.addEventListener('focus', handleFocus);
+    window.addEventListener('focus', refreshIfVisible);
+    document.addEventListener('visibilitychange', refreshIfVisible);
     return () => {
-      window.removeEventListener('focus', handleFocus);
+      window.removeEventListener('focus', refreshIfVisible);
+      document.removeEventListener('visibilitychange', refreshIfVisible);
       window.clearInterval(intervalId);
     };
   }, [authState, loadInquiries]);

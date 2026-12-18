@@ -761,14 +761,19 @@ func (s *DashboardService) computeInsights(ctx context.Context, rangeKey, channe
 		}
 	}
 
-	buckets, prevStartMs, curStartMs, curEndMs := buildInsightBuckets(selectedRange.Key, time.Now())
+	now := time.Now()
+	loc := model.WIBLocation()
+	nowWIB := now.In(loc)
+	todayStartMs := time.Date(nowWIB.Year(), nowWIB.Month(), nowWIB.Day(), 0, 0, 0, 0, loc).UnixMilli()
+
+	buckets, prevStartMs, curStartMs, curEndMs := buildInsightBuckets(selectedRange.Key, now)
 
 	events, err := s.repo.GetAnalyticsEventsBetween(ctx, prevStartMs, curEndMs, selectedChannel.Key)
 	if err != nil {
 		return model.InsightsResponse{}, err
 	}
 
-	liveEvents, liveCountsByMenu, _, err := s.repo.GetLiveEventsAndCounts(ctx, 30)
+	liveEvents, _, _, err := s.repo.GetLiveEventsAndCounts(ctx, 30)
 	if err != nil {
 		return model.InsightsResponse{}, err
 	}
@@ -788,6 +793,7 @@ func (s *DashboardService) computeInsights(ctx context.Context, rangeKey, channe
 
 	menuCurClicks := make(map[string]int)
 	menuPrevClicks := make(map[string]int)
+	todayMenuClicks := make(map[string]int)
 	menuDurationSum := make(map[string]int)
 	menuDurationCount := make(map[string]int)
 	menuMobileEvents := make(map[string]int)
@@ -813,6 +819,9 @@ func (s *DashboardService) computeInsights(ctx context.Context, rangeKey, channe
 			switch ev.EventType {
 			case "menu_click":
 				menuCurClicks[ev.MenuID]++
+				if ev.CreatedAtMs >= todayStartMs {
+					todayMenuClicks[ev.MenuID]++
+				}
 				menuDeviceTotal[ev.MenuID]++
 				if ev.DeviceType == "mobile" {
 					menuMobileEvents[ev.MenuID]++
@@ -923,7 +932,7 @@ func (s *DashboardService) computeInsights(ctx context.Context, rangeKey, channe
 			MenuClickItem: m,
 			ScaledClicks:  curClicks,
 			GrowthPct:     computePercentDelta(curClicks, prevClicks),
-			LiveBonus:     liveCountsByMenu[m.ID],
+			LiveBonus:     todayMenuClicks[m.ID],
 		})
 	}
 
