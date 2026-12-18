@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import {
   Area,
   AreaChart,
@@ -15,6 +15,7 @@ import {
   ArrowUpRight,
   Download,
   ExternalLink,
+  RefreshCw,
   Search,
   Smartphone,
   Monitor,
@@ -55,30 +56,58 @@ export function WebInsightsView({
   const [selectedMenuId, setSelectedMenuId] = useState<string>(
     initialInsights.menus[0]?.id ?? 'menu-harga'
   );
+  const lastFetchedAtRef = useRef(0);
 
   useEffect(() => {
     setInsights(initialInsights);
   }, [initialInsights]);
 
-  useEffect(() => {
-    const controller = new AbortController();
-    setIsFetching(true);
-    getInsights({ range, channel }, controller.signal)
-      .then((res) => {
+  const fetchLatestInsights = useCallback(
+    async (options?: { signal?: AbortSignal; silent?: boolean }) => {
+      const silent = options?.silent ?? false;
+      if (!silent) {
+        setIsFetching(true);
+      }
+      try {
+        const res = await getInsights({ range, channel }, options?.signal);
         setInsights(res);
-      })
-      .catch((err) => {
+        lastFetchedAtRef.current = Date.now();
+      } catch (err) {
         if ((err as Error).name !== 'AbortError') {
           console.error('Failed to fetch insights:', err);
         }
-      })
-      .finally(() => {
-        if (!controller.signal.aborted) {
+      } finally {
+        if (!silent && !options?.signal?.aborted) {
           setIsFetching(false);
         }
-      });
+      }
+    },
+    [range, channel]
+  );
+
+  useEffect(() => {
+    const controller = new AbortController();
+    void fetchLatestInsights({ signal: controller.signal });
     return () => controller.abort();
-  }, [range, channel, refreshKey]);
+  }, [fetchLatestInsights, refreshKey]);
+
+  useEffect(() => {
+    const handleFocus = () => {
+      if (Date.now() - lastFetchedAtRef.current >= 5_000) {
+        void fetchLatestInsights({ silent: true });
+      }
+    };
+    const intervalId = window.setInterval(() => {
+      if (document.visibilityState === 'visible') {
+        void fetchLatestInsights({ silent: true });
+      }
+    }, 30_000);
+    window.addEventListener('focus', handleFocus);
+    return () => {
+      window.removeEventListener('focus', handleFocus);
+      window.clearInterval(intervalId);
+    };
+  }, [fetchLatestInsights]);
 
   const computedMenus = useMemo(() => {
     const q = searchMenu.trim().toLowerCase();
@@ -101,7 +130,7 @@ export function WebInsightsView({
   const selectedMenu =
     computedMenus.find((m) => m.id === selectedMenuId) ?? computedMenus[0] ?? null;
 
-  const displayedLiveEvents = liveEvents.length > 0 ? liveEvents : insights.liveEvents;
+  const displayedLiveEvents = insights.liveEvents.length > 0 ? insights.liveEvents : liveEvents;
   const chartData = insights.series;
   const totals = insights.totals;
 
@@ -178,6 +207,16 @@ export function WebInsightsView({
 
           <button
             type="button"
+            onClick={() => void fetchLatestInsights()}
+            disabled={isFetching}
+            className="inline-flex items-center gap-1.5 h-9 px-3 text-xs font-medium text-zinc-700 dark:text-[#D6CEC0] bg-white dark:bg-[#1D1A15] border border-zinc-200 dark:border-[#2E271D] rounded-lg hover:bg-zinc-50 dark:hover:bg-[#262119] transition-colors whitespace-nowrap shrink-0 disabled:opacity-50"
+          >
+            <RefreshCw className={`w-3.5 h-3.5 ${isFetching ? 'animate-spin' : ''}`} />
+            Muat Ulang
+          </button>
+
+          <button
+            type="button"
             onClick={handleExportCSV}
             className="inline-flex items-center gap-1.5 h-9 px-3.5 text-xs font-medium text-zinc-700 dark:text-[#E5C478] bg-white dark:bg-[#1D1A15] border border-zinc-200 dark:border-[#D4AF6A]/30 rounded-lg hover:bg-zinc-50 dark:hover:bg-[#262118] hover:text-zinc-900 dark:hover:text-[#F6F2EA] transition-colors whitespace-nowrap shrink-0"
           >
@@ -200,10 +239,22 @@ export function WebInsightsView({
             {formatNumberID(totals.visitors)}
           </p>
           <div className="mt-2 flex items-center gap-1.5 text-xs">
-            <span className="inline-flex items-center gap-0.5 font-medium text-emerald-700 dark:text-emerald-400 tabular-nums">
-              <ArrowUpRight className="w-3.5 h-3.5" />
-              +{totals.visitorsDeltaPct.toFixed(1).replace('.', ',')}%
-            </span>
+            {totals.visitorsDeltaPct > 0 ? (
+              <span className="inline-flex items-center gap-0.5 font-medium text-emerald-700 dark:text-emerald-400 tabular-nums">
+                <ArrowUpRight className="w-3.5 h-3.5" />
+                +{totals.visitorsDeltaPct.toFixed(1).replace('.', ',')}%
+              </span>
+            ) : totals.visitorsDeltaPct < 0 ? (
+              <span className="inline-flex items-center gap-0.5 font-medium text-red-600 dark:text-red-400 tabular-nums">
+                <ArrowDownRight className="w-3.5 h-3.5" />
+                {totals.visitorsDeltaPct.toFixed(1).replace('.', ',')}%
+              </span>
+            ) : (
+              <span className="inline-flex items-center gap-0.5 font-medium text-zinc-500 dark:text-[#8E8475] tabular-nums">
+                <Minus className="w-3.5 h-3.5" />
+                0,0%
+              </span>
+            )}
             <span className="text-zinc-400 dark:text-[#4A4134]" aria-hidden="true">·</span>
             <span className="text-zinc-500 dark:text-[#8E8475]">vs periode sebelumnya</span>
           </div>
@@ -599,26 +650,38 @@ export function WebInsightsView({
 
               {/* Mobile vs Desktop breakdown */}
               <div className="space-y-2.5 pt-2 border-t border-zinc-100 dark:border-[#241F17]">
-                <div className="flex items-center justify-between text-xs text-zinc-600 dark:text-[#A89F91]">
-                  <span className="inline-flex items-center gap-1.5">
-                    <Smartphone className="w-3.5 h-3.5 text-zinc-500 dark:text-[#D4AF6A]" />
-                    Seluler ({selectedMenu.mobileSharePct}%)
-                  </span>
-                  <span className="inline-flex items-center gap-1.5">
-                    <Monitor className="w-3.5 h-3.5 text-zinc-500 dark:text-[#8E8475]" />
-                    Desktop ({100 - selectedMenu.mobileSharePct}%)
-                  </span>
-                </div>
-                <div className="h-2 w-full bg-zinc-100 dark:bg-[#262017] rounded-full overflow-hidden flex">
-                  <div
-                    className="h-full bg-zinc-900 dark:bg-[#D4AF6A]"
-                    style={{ width: `${selectedMenu.mobileSharePct}%` }}
-                  />
-                  <div
-                    className="h-full bg-[#D4AF6A] dark:bg-[#493E2F]"
-                    style={{ width: `${100 - selectedMenu.mobileSharePct}%` }}
-                  />
-                </div>
+                {selectedMenu.scaledClicks === 0 && selectedMenu.mobileSharePct === 0 ? (
+                  <>
+                    <div className="flex items-center justify-between text-xs text-zinc-500 dark:text-[#8E8475]">
+                      <span>Distribusi Perangkat</span>
+                      <span>Belum ada data perangkat</span>
+                    </div>
+                    <div className="h-2 w-full bg-zinc-100 dark:bg-[#262017] rounded-full overflow-hidden" />
+                  </>
+                ) : (
+                  <>
+                    <div className="flex items-center justify-between text-xs text-zinc-600 dark:text-[#A89F91]">
+                      <span className="inline-flex items-center gap-1.5">
+                        <Smartphone className="w-3.5 h-3.5 text-zinc-500 dark:text-[#D4AF6A]" />
+                        Seluler ({selectedMenu.mobileSharePct}%)
+                      </span>
+                      <span className="inline-flex items-center gap-1.5">
+                        <Monitor className="w-3.5 h-3.5 text-zinc-500 dark:text-[#8E8475]" />
+                        Desktop ({100 - selectedMenu.mobileSharePct}%)
+                      </span>
+                    </div>
+                    <div className="h-2 w-full bg-zinc-100 dark:bg-[#262017] rounded-full overflow-hidden flex">
+                      <div
+                        className="h-full bg-zinc-900 dark:bg-[#D4AF6A]"
+                        style={{ width: `${selectedMenu.mobileSharePct}%` }}
+                      />
+                      <div
+                        className="h-full bg-[#D4AF6A] dark:bg-[#493E2F]"
+                        style={{ width: `${100 - selectedMenu.mobileSharePct}%` }}
+                      />
+                    </div>
+                  </>
+                )}
               </div>
 
               <div className="pt-2 border-t border-zinc-100 dark:border-[#241F17]">
@@ -636,7 +699,7 @@ export function WebInsightsView({
           <div className="p-6 space-y-3">
             <div className="flex items-center justify-between gap-2">
               <h4 className="text-sm font-semibold text-zinc-900 dark:text-[#F6F2EA]">
-                Log Klik Pratinjau Live
+                Aktivitas Pengunjung Live
               </h4>
               <button
                 type="button"
@@ -650,7 +713,7 @@ export function WebInsightsView({
 
             {displayedLiveEvents.length === 0 ? (
               <p className="text-xs text-zinc-500 dark:text-[#A89F91] leading-relaxed">
-                Klik menu apa pun di halaman{' '}
+                Belum ada aktivitas pengunjung tercatat. Kunjungi website Emaspedia atau gunakan{' '}
                 <button
                   type="button"
                   onClick={onOpenPreview}
@@ -658,7 +721,7 @@ export function WebInsightsView({
                 >
                   Pratinjau Website
                 </button>{' '}
-                untuk melihat perhitungan klik menu bertambah secara langsung di sini.
+                untuk melihat aktivitas aktual masuk secara langsung di sini.
               </p>
             ) : (
               <ul className="divide-y divide-zinc-100 dark:divide-[#221D16] text-xs">

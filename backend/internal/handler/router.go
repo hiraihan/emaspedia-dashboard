@@ -67,6 +67,7 @@ func NewRouter(
 			pub.Get("/site-data", h.handleGetPublicSiteData)
 			pub.Post("/contact", h.handleCreatePublicContact)
 			pub.Post("/events/menu-click", h.handleTrackPublicMenuClick)
+			pub.Post("/events/track", h.handleTrackPublicAnalyticsEvent)
 		})
 
 		// Public authentication endpoints
@@ -297,6 +298,7 @@ func (h *apiHandler) handleHealth(w http.ResponseWriter, r *http.Request) {
 	writeJSON(w, http.StatusOK, map[string]any{
 		"status":  "ok",
 		"healthy": true,
+		"storage": h.svc.StorageMode(),
 	})
 }
 
@@ -718,6 +720,20 @@ func (h *apiHandler) handleTrackPublicMenuClick(w http.ResponseWriter, r *http.R
 		return
 	}
 	ev, err := h.svc.TrackPublicMenuClick(r.Context(), req)
+	if err != nil {
+		h.handleServiceError(w, err)
+		return
+	}
+	writeJSON(w, http.StatusCreated, ev)
+}
+
+func (h *apiHandler) handleTrackPublicAnalyticsEvent(w http.ResponseWriter, r *http.Request) {
+	var req model.TrackAnalyticsEventRequest
+	if err := decodeJSON(r, &req); err != nil {
+		writeError(w, http.StatusBadRequest, err.Error())
+		return
+	}
+	ev, err := h.svc.TrackPublicAnalyticsEvent(r.Context(), req)
 	if err != nil {
 		h.handleServiceError(w, err)
 		return

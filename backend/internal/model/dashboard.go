@@ -12,6 +12,18 @@ var indonesianShortMonths = [12]string{
 	"Jul", "Agu", "Sep", "Okt", "Nov", "Des",
 }
 
+// WIBLocation returns the fixed UTC+7 timezone used for Emaspedia operational timestamps.
+func WIBLocation() *time.Location {
+	return wibLocation
+}
+
+// FormatIDShortDate formats a date in Indonesian short day-month format, e.g. "18 Des".
+func FormatIDShortDate(t time.Time) string {
+	locTime := t.In(wibLocation)
+	month := indonesianShortMonths[locTime.Month()-1]
+	return fmt.Sprintf("%02d %s", locTime.Day(), month)
+}
+
 // FormatIDTimestamp formats a timestamp in Indonesian short format, e.g. "15 Des 2026, 09:00".
 func FormatIDTimestamp(t time.Time) string {
 	locTime := t.In(wibLocation)
@@ -426,6 +438,32 @@ type TrackMenuClickRequest struct {
 // TrackProductClickRequest is the payload for POST /api/v1/events/product-click.
 type TrackProductClickRequest struct {
 	ProductID string `json:"productId"`
+}
+
+// TrackAnalyticsEventRequest is the payload for POST /api/v1/public/events/track.
+type TrackAnalyticsEventRequest struct {
+	EventType   string `json:"eventType"`
+	VisitorID   string `json:"visitorId"`
+	SessionID   string `json:"sessionId"`
+	Path        string `json:"path"`
+	MenuID      string `json:"menuId"`
+	MenuLabel   string `json:"menuLabel"`
+	Channel     string `json:"channel"`
+	DeviceType  string `json:"deviceType"`
+	DurationSec int    `json:"durationSec"`
+}
+
+// AnalyticsEventRow represents one raw event row queried for insights aggregation.
+type AnalyticsEventRow struct {
+	EventType   string
+	VisitorID   string
+	Path        string
+	MenuID      string
+	MenuLabel   string
+	Channel     string
+	DeviceType  string
+	DurationSec int
+	CreatedAtMs int64
 }
 
 // APIError is a uniform JSON error envelope.

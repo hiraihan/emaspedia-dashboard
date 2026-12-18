@@ -26,7 +26,7 @@ func main() {
 	ctx, stop := signal.NotifyContext(context.Background(), syscall.SIGINT, syscall.SIGTERM)
 	defer stop()
 
-	store, err := db.Open(ctx, cfg.DBPath)
+	store, err := db.OpenWithTurso(ctx, cfg.DBPath, cfg.TursoDatabaseURL, cfg.TursoAuthToken)
 	if err != nil {
 		logger.Error("failed to initialize database", "error", err)
 		os.Exit(1)
@@ -47,8 +47,12 @@ func main() {
 	}
 
 	memCache := cache.NewStore()
+	if cfg.DisableInMemoryCache {
+		memCache = cache.NewBypassStore()
+	}
 	repo := repository.NewRepository(store.ReadDB, store.WriteDB)
 	svc := service.NewDashboardService(repo, store.WriteDB, memCache)
+	svc.SetStorageMode(store.StorageMode())
 	svc.ConfigureStatelessAuth(cfg.SessionSecret, cfg.StatelessAuthFallback)
 	router := handler.NewRouter(svc, cfg.AssetsDir, cfg.CORSOrigins, cfg.CookieSecure, logger)
 
@@ -62,6 +66,7 @@ func main() {
 	go func() {
 		logger.Info("emaspedia api server listening",
 			"port", cfg.Port,
+			"storage_mode", store.StorageMode(),
 			"db_path", cfg.DBPath,
 			"assets_dir", cfg.AssetsDir,
 		)

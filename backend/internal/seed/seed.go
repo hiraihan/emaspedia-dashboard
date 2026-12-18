@@ -126,16 +126,6 @@ func SeedIfEmpty(ctx context.Context, writeDB *sql.DB) error {
 		}
 	}
 
-	var inquiryCount int
-	if err := tx.QueryRowContext(ctx, "SELECT COUNT(*) FROM contact_inquiries").Scan(&inquiryCount); err != nil {
-		return fmt.Errorf("check contact_inquiries count: %w", err)
-	}
-	if inquiryCount == 0 {
-		if err := insertContactInquiries(ctx, tx); err != nil {
-			return err
-		}
-	}
-
 	if err := tx.Commit(); err != nil {
 		return fmt.Errorf("commit incremental seed tx: %w", err)
 	}
@@ -152,6 +142,7 @@ func ResetAndSeed(ctx context.Context, writeDB *sql.DB) error {
 
 	clearTables := []string{
 		"catalog_products",
+		"analytics_events",
 		"live_events",
 		"price_history",
 		"gold_prices",
@@ -201,9 +192,6 @@ func ResetAndSeed(ctx context.Context, writeDB *sql.DB) error {
 		return err
 	}
 	if err := insertTestimonials(ctx, tx); err != nil {
-		return err
-	}
-	if err := insertContactInquiries(ctx, tx); err != nil {
 		return err
 	}
 
@@ -382,13 +370,13 @@ func insertNavigationMenus(ctx context.Context, tx *sql.Tx) error {
 		topSubAction string
 		order        int
 	}{
-		{"menu-beranda", "Beranda", "/", "Utama", 6120, 5540, 112, 76, 1, "Lihat Ticker & Ringkasan Harga 24K", 1},
-		{"menu-harga", "Harga Emas", "/harga-emas", "Utama", 9420, 7980, 164, 79, 1, "Cek Tabel Harga Beli & Buyback per Gram", 2},
-		{"menu-kalkulator", "Kalkulator Emas", "/kalkulator", "Konversi", 5280, 4490, 198, 83, 1, "Simulasi Buyback Logam Mulia & Perhiasan", 3},
-		{"menu-testimoni", "Testimoni", "/testimoni", "Informasi", 2460, 2190, 124, 74, 1, "Baca Ulasan Pelanggan Terverifikasi", 4},
-		{"menu-cabang", "Lokasi Cabang", "/lokasi-cabang", "Konversi", 3890, 3410, 138, 86, 1, "Buka Google Maps & WhatsApp Cabang", 5},
-		{"menu-tentang", "Tentang Kami", "/tentang", "Informasi", 1840, 1720, 146, 68, 1, "Pelajari Proses Uji Kadar XRF", 6},
-		{"menu-kontak", "Kontak", "/kontak", "Konversi", 2750, 2380, 94, 84, 1, "Kirim Formulir & Konsultasi WhatsApp", 7},
+		{"menu-beranda", "Beranda", "/", "Utama", 0, 0, 0, 0, 1, "Lihat Ticker & Ringkasan Harga 24K", 1},
+		{"menu-harga", "Harga Emas", "/harga-emas", "Utama", 0, 0, 0, 0, 1, "Cek Tabel Harga Beli & Buyback per Gram", 2},
+		{"menu-kalkulator", "Kalkulator Emas", "/kalkulator", "Konversi", 0, 0, 0, 0, 1, "Simulasi Buyback Logam Mulia & Perhiasan", 3},
+		{"menu-testimoni", "Testimoni", "/testimoni", "Informasi", 0, 0, 0, 0, 1, "Baca Ulasan Pelanggan Terverifikasi", 4},
+		{"menu-cabang", "Lokasi Cabang", "/lokasi-cabang", "Konversi", 0, 0, 0, 0, 1, "Buka Google Maps & WhatsApp Cabang", 5},
+		{"menu-tentang", "Tentang Kami", "/tentang", "Informasi", 0, 0, 0, 0, 1, "Pelajari Proses Uji Kadar XRF", 6},
+		{"menu-kontak", "Kontak", "/kontak", "Konversi", 0, 0, 0, 0, 1, "Kirim Formulir & Konsultasi WhatsApp", 7},
 	}
 
 	for _, m := range menus {
@@ -429,7 +417,7 @@ func insertSiteSettings(ctx context.Context, tx *sql.Tx) error {
 		"https://maps.app.goo.gl/pgEvxEXUZeGoVT52A?g_st=ac",
 		"https://instagram.com/emaspedia",
 		"https://tiktok.com/@emaspedia",
-		"https://facebook.com/emaspedia",
+		"https://www.facebook.com/emaspediaCom",
 		"16 Des 2026, 09.15",
 	)
 	if err != nil {
@@ -606,71 +594,6 @@ func insertTestimonials(ctx context.Context, tx *sql.Tx) error {
 	return nil
 }
 
-func insertContactInquiries(ctx context.Context, tx *sql.Tx) error {
-	now := time.Now().UnixMilli()
-	inquiries := []struct {
-		id        string
-		name      string
-		whatsapp  string
-		email     string
-		subject   string
-		message   string
-		status    string
-		adminNote string
-		label     string
-		createdAt int64
-	}{
-		{
-			"inq-1",
-			"Hendra Gunawan",
-			"0812-3456-7890",
-			"",
-			"Konsultasi buyback Antam 25 gram seri lama",
-			"Halo tim Emaspedia, saya punya 2 keping Antam retro 25 gram. Apakah bisa langsung dicek XRF di cabang Seturan hari Sabtu pagi?",
-			"baru",
-			"",
-			"16 Des 2026, 08.40",
-			now - 1000,
-		},
-		{
-			"inq-2",
-			"Dewi Anggraini",
-			"0857-2910-4421",
-			"",
-			"Tanya jadwal uji kadar perhiasan 18K",
-			"Selamat siang, apakah uji kadar XRF untuk perhiasan kalung dan gelang 18K dikenakan biaya jika belum jadi transaksi?",
-			"dibaca",
-			"Sudah dihubungi via WhatsApp, menunggu konfirmasi jam kunjungan ke cabang Godean.",
-			"15 Des 2026, 14.20",
-			now - 50000,
-		},
-		{
-			"inq-3",
-			"Budi Santoso",
-			"0896-1122-3344",
-			"",
-			"Pembelian logam mulia 10 gram cabang Magelang",
-			"Mohon info ketersediaan stok logam mulia Antam certicard 10 gram untuk pengambilan di Emaspedia Magelang besok sore.",
-			"dibalas",
-			"Diteruskan ke admin cabang Magelang (0897-7508-989) dan sudah dikonfirmasi.",
-			"14 Des 2026, 11.05",
-			now - 100000,
-		},
-	}
-
-	for _, q := range inquiries {
-		if _, err := tx.ExecContext(ctx, `
-			INSERT INTO contact_inquiries (
-				id, name, whatsapp, email, subject, message, status, admin_note, created_at_label, created_at
-			) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
-			q.id, q.name, q.whatsapp, q.email, q.subject, q.message, q.status, q.adminNote, q.label, q.createdAt,
-		); err != nil {
-			return fmt.Errorf("insert contact_inquiry %s: %w", q.id, err)
-		}
-	}
-	return nil
-}
-
 func insertTrafficMetaAndPoints(ctx context.Context, tx *sql.Tx) error {
 	ranges := []struct {
 		key       string
@@ -679,10 +602,10 @@ func insertTrafficMetaAndPoints(ctx context.Context, tx *sql.Tx) error {
 		prevDelta float64
 		order     int
 	}{
-		{"today", "Hari Ini", 0.12, 11.4, 1},
-		{"7d", "7 Hari", 1.0, 14.2, 2},
-		{"30d", "30 Hari", 3.7, 18.6, 3},
-		{"90d", "90 Hari", 10.4, 22.1, 4},
+		{"today", "Hari Ini", 1.0, 0.0, 1},
+		{"7d", "7 Hari", 1.0, 0.0, 2},
+		{"30d", "30 Hari", 1.0, 0.0, 3},
+		{"90d", "90 Hari", 1.0, 0.0, 4},
 	}
 	for _, r := range ranges {
 		if _, err := tx.ExecContext(ctx, `
@@ -701,9 +624,9 @@ func insertTrafficMetaAndPoints(ctx context.Context, tx *sql.Tx) error {
 		order int
 	}{
 		{"all", "Semua Kanal", 1.0, 1},
-		{"organic", "Pencarian Google", 0.48, 2},
-		{"instagram", "Instagram", 0.34, 3},
-		{"whatsapp", "Broadcast WhatsApp", 0.18, 4},
+		{"organic", "Pencarian & Langsung", 1.0, 2},
+		{"instagram", "Instagram", 1.0, 3},
+		{"whatsapp", "WhatsApp", 1.0, 4},
 	}
 	for _, c := range channels {
 		if _, err := tx.ExecContext(ctx, `
@@ -712,53 +635,6 @@ func insertTrafficMetaAndPoints(ctx context.Context, tx *sql.Tx) error {
 			c.key, c.label, c.ratio, c.order,
 		); err != nil {
 			return fmt.Errorf("insert traffic_channel_meta %s: %w", c.key, err)
-		}
-	}
-
-	points := []struct {
-		rangeKey string
-		label    string
-		visitors int
-		clicks   int
-		checks   int
-		wa       int
-		order    int
-	}{
-		// today
-		{"today", "08:00", 92, 218, 74, 11, 1},
-		{"today", "10:00", 164, 412, 138, 24, 2},
-		{"today", "12:00", 215, 530, 189, 31, 3},
-		{"today", "14:00", 198, 486, 162, 27, 4},
-		{"today", "16:00", 242, 618, 214, 36, 5},
-		{"today", "18:00", 186, 445, 147, 22, 6},
-		{"today", "20:00", 149, 362, 118, 17, 7},
-		// 7d
-		{"7d", "Sen", 1180, 2940, 980, 142, 1},
-		{"7d", "Sel", 1310, 3290, 1120, 168, 2},
-		{"7d", "Rab", 1245, 3080, 1040, 151, 3},
-		{"7d", "Kam", 1490, 3820, 1340, 194, 4},
-		{"7d", "Jum", 1640, 4210, 1495, 218, 5},
-		{"7d", "Sab", 1890, 4920, 1710, 264, 6},
-		{"7d", "Min", 1520, 3860, 1290, 189, 7},
-		// 30d
-		{"30d", "Mg 1", 8420, 21340, 7240, 1012, 1},
-		{"30d", "Mg 2", 9180, 23480, 8050, 1148, 2},
-		{"30d", "Mg 3", 9860, 25120, 8690, 1265, 3},
-		{"30d", "Mg 4", 10740, 27910, 9640, 1420, 4},
-		// 90d
-		{"90d", "Okt", 32400, 81200, 27800, 3890, 1},
-		{"90d", "Nov", 35900, 91600, 31450, 4410, 2},
-		{"90d", "Des", 38200, 97850, 33620, 4845, 3},
-	}
-
-	for _, pt := range points {
-		if _, err := tx.ExecContext(ctx, `
-			INSERT INTO traffic_points (
-				range_key, label, visitors, menu_clicks, price_checks, whatsapp_leads, sort_order
-			) VALUES (?, ?, ?, ?, ?, ?, ?)`,
-			pt.rangeKey, pt.label, pt.visitors, pt.clicks, pt.checks, pt.wa, pt.order,
-		); err != nil {
-			return fmt.Errorf("insert traffic_point %s/%s: %w", pt.rangeKey, pt.label, err)
 		}
 	}
 	return nil

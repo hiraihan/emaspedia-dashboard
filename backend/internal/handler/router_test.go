@@ -117,11 +117,12 @@ func TestHealthAndBootstrapAndETag(t *testing.T) {
 			var body struct {
 				Status  string `json:"status"`
 				Healthy bool   `json:"healthy"`
+				Storage string `json:"storage"`
 			}
 			if err := json.Unmarshal(healthRR.Body.Bytes(), &body); err != nil {
 				t.Fatalf("unmarshal /healthy: %v", err)
 			}
-			if body.Status != "ok" || !body.Healthy {
+			if body.Status != "ok" || !body.Healthy || body.Storage == "" {
 				t.Fatalf("unexpected /healthy body: %+v", body)
 			}
 		}
@@ -161,17 +162,20 @@ func TestHealthAndBootstrapAndETag(t *testing.T) {
 	if len(boot.Testimonials) != 6 {
 		t.Fatalf("expected 6 testimonials, got %d", len(boot.Testimonials))
 	}
-	if len(boot.ContactInquiries) != 3 {
-		t.Fatalf("expected 3 contact inquiries, got %d", len(boot.ContactInquiries))
+	if len(boot.ContactInquiries) != 0 {
+		t.Fatalf("expected 0 seeded contact inquiries, got %d", len(boot.ContactInquiries))
 	}
-	if boot.UnreadInquiriesCount != 1 {
-		t.Fatalf("expected 1 unread inquiry, got %d", boot.UnreadInquiriesCount)
+	if boot.UnreadInquiriesCount != 0 {
+		t.Fatalf("expected 0 unread inquiries, got %d", boot.UnreadInquiriesCount)
 	}
 	if len(boot.MediaPresets) != 5 {
 		t.Fatalf("expected 5 media presets, got %d", len(boot.MediaPresets))
 	}
 	if len(boot.Insights.Series) != 7 {
 		t.Fatalf("expected 7 traffic points for 7d range, got %d", len(boot.Insights.Series))
+	}
+	if boot.Insights.Totals.Visitors != 0 {
+		t.Fatalf("expected 0 actual visitors on fresh db, got %d", boot.Insights.Totals.Visitors)
 	}
 
 	rr304 := doAuthReq(t, r, cookie, http.MethodGet, "/api/v1/dashboard/bootstrap?range=7d&channel=all", nil, [2]string{"If-None-Match", etag})
@@ -184,14 +188,15 @@ func TestInsightsFilteringAndCSVExport(t *testing.T) {
 	r := setupTestServer(t)
 	cookie := loginAsAdmin(t, r, "admin@emaspedia.id", "Admin123!")
 
+	// 1. Fresh DB starts cleanly with 0 actual events
 	for _, tc := range []struct {
 		rangeKey string
 		points   int
 	}{
-		{"today", 7},
+		{"today", 8},
 		{"7d", 7},
-		{"30d", 4},
-		{"90d", 3},
+		{"30d", 6},
+		{"90d", 6},
 	} {
 		rr := doAuthReq(t, r, cookie, http.MethodGet, "/api/v1/insights?range="+tc.rangeKey+"&channel=organic", nil)
 		if rr.Code != http.StatusOK {
@@ -204,9 +209,43 @@ func TestInsightsFilteringAndCSVExport(t *testing.T) {
 		if len(resp.Series) != tc.points {
 			t.Fatalf("range %s: expected %d series points, got %d", tc.rangeKey, tc.points, len(resp.Series))
 		}
-		if resp.Totals.Visitors <= 0 {
-			t.Fatalf("range %s: expected positive visitors", tc.rangeKey)
+		if resp.Totals.Visitors != 0 || resp.Totals.TotalClicks != 0 {
+			t.Fatalf("range %s: expected 0 visitors/clicks on fresh db, got %+v", tc.rangeKey, resp.Totals)
 		}
+	}
+
+	// 2. Record real storefront telemetry events and verify aggregation
+	for _, ev := range []model.TrackAnalyticsEventRequest{
+		{EventType: "page_view", VisitorID: "vis-1", SessionID: "ses-1", Path: "/harga-emas", Channel: "organic", DeviceType: "mobile"},
+		{EventType: "menu_click", VisitorID: "vis-1", SessionID: "ses-1", Path: "/harga-emas", MenuID: "menu-harga", MenuLabel: "Harga Emas", Channel: "organic", DeviceType: "mobile"},
+		{EventType: "price_check", VisitorID: "vis-1", SessionID: "ses-1", Path: "/harga-emas", MenuID: "menu-harga", MenuLabel: "Cek Halaman Harga Emas", Channel: "organic", DeviceType: "mobile"},
+		{EventType: "whatsapp_click", VisitorID: "vis-1", SessionID: "ses-1", Path: "/harga-emas", MenuID: "menu-harga", MenuLabel: "Konsultasi WhatsApp", Channel: "organic", DeviceType: "mobile"},
+		{EventType: "page_duration", VisitorID: "vis-1", SessionID: "ses-1", Path: "/harga-emas", MenuID: "menu-harga", Channel: "organic", DeviceType: "mobile", DurationSec: 45},
+	} {
+		trackRR := doReq(t, r, http.MethodPost, "/api/v1/public/events/track", ev)
+		if trackRR.Code != http.StatusCreated {
+			t.Fatalf("track event %s failed: %d %s", ev.EventType, trackRR.Code, trackRR.Body.String())
+		}
+	}
+
+	actualRR := doAuthReq(t, r, cookie, http.MethodGet, "/api/v1/insights?range=7d&channel=organic", nil)
+	if actualRR.Code != http.StatusOK {
+		t.Fatalf("actual insights failed: %d", actualRR.Code)
+	}
+	var actual model.InsightsResponse
+	_ = json.Unmarshal(actualRR.Body.Bytes(), &actual)
+	if actual.Totals.Visitors != 1 || actual.Totals.TotalClicks != 1 || actual.Totals.PriceChecks != 1 || actual.Totals.WhatsappLeads != 1 {
+		t.Fatalf("unexpected actual totals: %+v", actual.Totals)
+	}
+	var hargaMenu *model.ComputedMenuClickItem
+	for i := range actual.Menus {
+		if actual.Menus[i].ID == "menu-harga" {
+			hargaMenu = &actual.Menus[i]
+			break
+		}
+	}
+	if hargaMenu == nil || hargaMenu.MobileSharePct != 100 || hargaMenu.AvgDurationSec != 45 {
+		t.Fatalf("unexpected menu-harga actual metrics: %+v", hargaMenu)
 	}
 
 	csvRR := doAuthReq(t, r, cookie, http.MethodGet, "/api/v1/insights/export?range=7d&channel=all", nil)
@@ -519,7 +558,7 @@ func TestPublicEndpointsAndEmaspediaContentCRUD(t *testing.T) {
 	}
 	var inqs []model.ContactInquiry
 	_ = json.Unmarshal(inqListRR.Body.Bytes(), &inqs)
-	if len(inqs) != 4 || inqs[0].ID != createdInq.ID || inqs[0].Whatsapp != "0812-9988-7766" {
+	if len(inqs) != 1 || inqs[0].ID != createdInq.ID || inqs[0].Whatsapp != "0812-9988-7766" {
 		t.Fatalf("expected new inquiry first in list with whatsapp (len=%d, got=%+v)", len(inqs), inqs)
 	}
 

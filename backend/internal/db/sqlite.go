@@ -9,22 +9,75 @@ import (
 	"os"
 	"path/filepath"
 	"runtime"
+	"strings"
+	"time"
 
+	_ "github.com/tursodatabase/libsql-client-go/libsql"
 	_ "modernc.org/sqlite"
 )
 
 //go:embed migrations.sql
 var migrationsSQL string
 
-// Store wraps separate read and write SQLite connection pools tuned for WAL concurrency.
+// Store wraps separate read and write SQLite connection pools tuned for WAL concurrency,
+// or a shared remote Turso (libSQL) pool.
 type Store struct {
-	WriteDB *sql.DB
-	ReadDB  *sql.DB
+	WriteDB     *sql.DB
+	ReadDB      *sql.DB
+	sharedPool  bool
+	storageMode string
 }
 
-// Open initializes the SQLite database file, configures WAL pragmas on both pools,
+// StorageMode returns the active database backend mode (e.g. "turso", "sqlite-local", "sqlite-ephemeral").
+func (s *Store) StorageMode() string {
+	if s == nil || s.storageMode == "" {
+		return "sqlite-local"
+	}
+	return s.storageMode
+}
+
+// Open initializes a local SQLite database file, configures WAL pragmas on both pools,
 // and applies embedded schema migrations idempotently.
 func Open(ctx context.Context, dbPath string) (*Store, error) {
+	return OpenWithTurso(ctx, dbPath, "", "")
+}
+
+// OpenWithTurso connects to remote Turso (libSQL) when tursoURL is non-empty,
+// otherwise falls back to local SQLite at dbPath.
+func OpenWithTurso(ctx context.Context, dbPath, tursoURL, tursoToken string) (*Store, error) {
+	if strings.TrimSpace(tursoURL) != "" {
+		dsn, err := buildTursoDSN(tursoURL, tursoToken)
+		if err != nil {
+			return nil, fmt.Errorf("invalid turso url: %w", err)
+		}
+		remoteDB, err := sql.Open("libsql", dsn)
+		if err != nil {
+			return nil, fmt.Errorf("open turso db: %w", err)
+		}
+		remoteDB.SetMaxOpenConns(10)
+		remoteDB.SetMaxIdleConns(5)
+		remoteDB.SetConnMaxLifetime(5 * time.Minute)
+
+		if err := remoteDB.PingContext(ctx); err != nil {
+			_ = remoteDB.Close()
+			return nil, fmt.Errorf("ping turso db: %w", err)
+		}
+		if err := execMigrations(ctx, remoteDB, migrationsSQL); err != nil {
+			_ = remoteDB.Close()
+			return nil, fmt.Errorf("apply turso migrations: %w", err)
+		}
+		if err := ensureSchemaUpgrades(ctx, remoteDB); err != nil {
+			_ = remoteDB.Close()
+			return nil, fmt.Errorf("upgrade turso schema: %w", err)
+		}
+		return &Store{
+			WriteDB:     remoteDB,
+			ReadDB:      remoteDB,
+			sharedPool:  true,
+			storageMode: "turso",
+		}, nil
+	}
+
 	if dbPath == "" {
 		return nil, fmt.Errorf("dbPath must not be empty")
 	}
@@ -51,7 +104,7 @@ func Open(ctx context.Context, dbPath string) (*Store, error) {
 		return nil, fmt.Errorf("ping write db: %w", err)
 	}
 
-	if _, err := writeDB.ExecContext(ctx, migrationsSQL); err != nil {
+	if err := execMigrations(ctx, writeDB, migrationsSQL); err != nil {
 		_ = writeDB.Close()
 		return nil, fmt.Errorf("apply migrations: %w", err)
 	}
@@ -81,16 +134,22 @@ func Open(ctx context.Context, dbPath string) (*Store, error) {
 		return nil, fmt.Errorf("ping read db: %w", err)
 	}
 
+	mode := "sqlite-local"
+	if strings.HasPrefix(dbPath, "/tmp/") {
+		mode = "sqlite-ephemeral"
+	}
+
 	return &Store{
-		WriteDB: writeDB,
-		ReadDB:  readDB,
+		WriteDB:     writeDB,
+		ReadDB:      readDB,
+		storageMode: mode,
 	}, nil
 }
 
-// Close shuts down both read and write SQLite connection pools.
+// Close shuts down read and write database connection pools.
 func (s *Store) Close() error {
 	var firstErr error
-	if s.ReadDB != nil {
+	if !s.sharedPool && s.ReadDB != nil {
 		if err := s.ReadDB.Close(); err != nil && firstErr == nil {
 			firstErr = err
 		}
@@ -101,6 +160,32 @@ func (s *Store) Close() error {
 		}
 	}
 	return firstErr
+}
+
+func execMigrations(ctx context.Context, db *sql.DB, rawSQL string) error {
+	for _, chunk := range strings.Split(rawSQL, ";") {
+		stmt := strings.TrimSpace(chunk)
+		if stmt == "" {
+			continue
+		}
+		if _, err := db.ExecContext(ctx, stmt); err != nil {
+			return fmt.Errorf("exec %q: %w", stmt, err)
+		}
+	}
+	return nil
+}
+
+func buildTursoDSN(rawURL, authToken string) (string, error) {
+	u, err := url.Parse(strings.TrimSpace(rawURL))
+	if err != nil {
+		return "", err
+	}
+	q := u.Query()
+	if token := strings.TrimSpace(authToken); token != "" && q.Get("authToken") == "" {
+		q.Set("authToken", token)
+	}
+	u.RawQuery = q.Encode()
+	return u.String(), nil
 }
 
 func ensureSchemaUpgrades(ctx context.Context, db *sql.DB) error {

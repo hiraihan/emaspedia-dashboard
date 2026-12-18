@@ -30,6 +30,7 @@ type DashboardService struct {
 	loginLimiter          *auth.LoginRateLimiter
 	sessionSecret         string
 	statelessAuthFallback bool
+	storageMode           string
 }
 
 // NewDashboardService creates a DashboardService.
@@ -40,7 +41,23 @@ func NewDashboardService(repo *repository.Repository, writeDB *sql.DB, store *ca
 		cache:        store,
 		sessionCache: auth.NewSessionCache(60 * time.Second),
 		loginLimiter: auth.NewLoginRateLimiter(5*time.Minute, 10),
+		storageMode:  "sqlite-local",
 	}
+}
+
+// SetStorageMode sets the reported database storage mode (e.g. "turso", "sqlite-local", "sqlite-ephemeral").
+func (s *DashboardService) SetStorageMode(mode string) {
+	if strings.TrimSpace(mode) != "" {
+		s.storageMode = mode
+	}
+}
+
+// StorageMode returns the active database storage mode.
+func (s *DashboardService) StorageMode() string {
+	if s.storageMode == "" {
+		return "sqlite-local"
+	}
+	return s.storageMode
 }
 
 // ConfigureStatelessAuth enables signed session tokens and optional stateless fallback across serverless instances.
@@ -509,8 +526,26 @@ func (s *DashboardService) CreatePublicContact(ctx context.Context, req model.Cr
 	if err != nil {
 		return model.ContactInquiry{}, err
 	}
-	s.cache.Invalidate("inquiries", "bootstrap")
+	_, _, _ = s.repo.RecordAnalyticsEvent(ctx, model.TrackAnalyticsEventRequest{
+		EventType:  "whatsapp_click",
+		VisitorID:  "contact-" + created.ID,
+		Path:       "/kontak",
+		MenuID:     "menu-kontak",
+		MenuLabel:  "Formulir Konsultasi",
+		Channel:    "organic",
+		DeviceType: "desktop",
+	}, "Website Publik")
+	s.cache.Invalidate("inquiries", "insights", "bootstrap")
 	return created, nil
+}
+
+func (s *DashboardService) TrackPublicAnalyticsEvent(ctx context.Context, req model.TrackAnalyticsEventRequest) (model.LiveEventLog, error) {
+	ev, _, err := s.repo.RecordAnalyticsEvent(ctx, req, "Website Publik")
+	if err != nil {
+		return model.LiveEventLog{}, err
+	}
+	s.cache.Invalidate("insights", "bootstrap")
+	return ev, nil
 }
 
 func (s *DashboardService) TrackPublicMenuClick(ctx context.Context, req model.TrackMenuClickRequest) (model.LiveEventLog, error) {
@@ -599,20 +634,105 @@ func (s *DashboardService) ResetSeed(ctx context.Context) ([]byte, string, error
 	return s.GetBootstrapJSON(ctx, "7d", "all")
 }
 
+type insightBucket struct {
+	label   string
+	startMs int64
+	endMs   int64
+}
+
+func buildInsightBuckets(rangeKey string, now time.Time) ([]insightBucket, int64, int64, int64) {
+	loc := model.WIBLocation()
+	nowWIB := now.In(loc)
+	todayStart := time.Date(nowWIB.Year(), nowWIB.Month(), nowWIB.Day(), 0, 0, 0, 0, loc)
+
+	switch rangeKey {
+	case "today":
+		buckets := make([]insightBucket, 0, 8)
+		for i := 0; i < 8; i++ {
+			bStart := todayStart.Add(time.Duration(i*3) * time.Hour)
+			bEnd := bStart.Add(3 * time.Hour)
+			buckets = append(buckets, insightBucket{
+				label:   fmt.Sprintf("%02d:00", bStart.Hour()),
+				startMs: bStart.UnixMilli(),
+				endMs:   bEnd.UnixMilli(),
+			})
+		}
+		curStart := todayStart.UnixMilli()
+		curEnd := todayStart.Add(24 * time.Hour).UnixMilli()
+		prevStart := todayStart.Add(-24 * time.Hour).UnixMilli()
+		return buckets, prevStart, curStart, curEnd
+
+	case "30d":
+		curStartTime := todayStart.AddDate(0, 0, -29)
+		buckets := make([]insightBucket, 0, 6)
+		for i := 0; i < 6; i++ {
+			bStart := curStartTime.AddDate(0, 0, i*5)
+			bEnd := bStart.AddDate(0, 0, 5)
+			buckets = append(buckets, insightBucket{
+				label:   model.FormatIDShortDate(bStart),
+				startMs: bStart.UnixMilli(),
+				endMs:   bEnd.UnixMilli(),
+			})
+		}
+		curStart := curStartTime.UnixMilli()
+		curEnd := todayStart.AddDate(0, 0, 1).UnixMilli()
+		prevStart := curStartTime.AddDate(0, 0, -30).UnixMilli()
+		return buckets, prevStart, curStart, curEnd
+
+	case "90d":
+		curStartTime := todayStart.AddDate(0, 0, -89)
+		buckets := make([]insightBucket, 0, 6)
+		for i := 0; i < 6; i++ {
+			bStart := curStartTime.AddDate(0, 0, i*15)
+			bEnd := bStart.AddDate(0, 0, 15)
+			buckets = append(buckets, insightBucket{
+				label:   model.FormatIDShortDate(bStart),
+				startMs: bStart.UnixMilli(),
+				endMs:   bEnd.UnixMilli(),
+			})
+		}
+		curStart := curStartTime.UnixMilli()
+		curEnd := todayStart.AddDate(0, 0, 1).UnixMilli()
+		prevStart := curStartTime.AddDate(0, 0, -90).UnixMilli()
+		return buckets, prevStart, curStart, curEnd
+
+	default: // "7d"
+		curStartTime := todayStart.AddDate(0, 0, -6)
+		buckets := make([]insightBucket, 0, 7)
+		for i := 0; i < 7; i++ {
+			bStart := curStartTime.AddDate(0, 0, i)
+			bEnd := bStart.AddDate(0, 0, 1)
+			buckets = append(buckets, insightBucket{
+				label:   model.FormatIDShortDate(bStart),
+				startMs: bStart.UnixMilli(),
+				endMs:   bEnd.UnixMilli(),
+			})
+		}
+		curStart := curStartTime.UnixMilli()
+		curEnd := todayStart.AddDate(0, 0, 1).UnixMilli()
+		prevStart := curStartTime.AddDate(0, 0, -7).UnixMilli()
+		return buckets, prevStart, curStart, curEnd
+	}
+}
+
+func computePercentDelta(current, previous int) float64 {
+	if current == 0 && previous == 0 {
+		return 0
+	}
+	if previous == 0 {
+		return 100
+	}
+	return math.Round(((float64(current-previous)/float64(previous))*100.0)*10) / 10
+}
+
 func (s *DashboardService) computeInsights(ctx context.Context, rangeKey, channelKey, search, sortBy string) (model.InsightsResponse, error) {
 	rangeMetas, channelMetas, err := s.repo.GetTrafficMeta(ctx)
 	if err != nil {
 		return model.InsightsResponse{}, err
 	}
 
-	selectedRange := repository.TrafficRangeMeta{Key: "7d", Label: "7 Hari", ScaleFactor: 1.0, PrevDeltaPct: 14.2}
-	rangesOut := make([]model.RangeOptionMeta, 0, len(rangeMetas))
+	selectedRange := repository.TrafficRangeMeta{Key: "7d", Label: "7 Hari", ScaleFactor: 1.0, PrevDeltaPct: 0}
 	for _, rm := range rangeMetas {
-		rangesOut = append(rangesOut, model.RangeOptionMeta{
-			Key:          rm.Key,
-			Label:        rm.Label,
-			PrevDeltaPct: rm.PrevDeltaPct,
-		})
 		if rm.Key == rangeKey {
 			selectedRange = rm
 		}
@@ -630,32 +750,110 @@ func (s *DashboardService) computeInsights(ctx context.Context, rangeKey, channe
 		}
 	}
 
-	rawSeries, err := s.repo.GetTrafficPoints(ctx, selectedRange.Key)
+	buckets, prevStartMs, curStartMs, curEndMs := buildInsightBuckets(selectedRange.Key, time.Now())
+
+	events, err := s.repo.GetAnalyticsEventsBetween(ctx, prevStartMs, curEndMs, selectedChannel.Key)
 	if err != nil {
 		return model.InsightsResponse{}, err
 	}
 
-	liveEvents, liveCountsByMenu, totalLiveCount, err := s.repo.GetLiveEventsAndCounts(ctx, 30)
+	liveEvents, liveCountsByMenu, _, err := s.repo.GetLiveEventsAndCounts(ctx, 30)
 	if err != nil {
 		return model.InsightsResponse{}, err
 	}
 
-	series := make([]model.TrafficPoint, 0, len(rawSeries))
-	var visitorsTotal, clicksTotal, priceChecksTotal, waLeadsTotal int
-	for _, pt := range rawSeries {
-		scaledPt := model.TrafficPoint{
-			Label:         pt.Label,
-			Visitors:      int(math.Round(float64(pt.Visitors) * selectedChannel.Ratio)),
-			MenuClicks:    int(math.Round(float64(pt.MenuClicks) * selectedChannel.Ratio)),
-			PriceChecks:   int(math.Round(float64(pt.PriceChecks) * selectedChannel.Ratio)),
-			WhatsappLeads: int(math.Round(float64(pt.WhatsappLeads) * selectedChannel.Ratio)),
+	bucketVisitors := make([]map[string]struct{}, len(buckets))
+	for i := range bucketVisitors {
+		bucketVisitors[i] = make(map[string]struct{})
+	}
+	series := make([]model.TrafficPoint, len(buckets))
+	for i, b := range buckets {
+		series[i] = model.TrafficPoint{Label: b.label}
+	}
+
+	curVisitorsSet := make(map[string]struct{})
+	prevVisitorsSet := make(map[string]struct{})
+	var clicksTotal, priceChecksTotal, waLeadsTotal int
+
+	menuCurClicks := make(map[string]int)
+	menuPrevClicks := make(map[string]int)
+	menuDurationSum := make(map[string]int)
+	menuDurationCount := make(map[string]int)
+	menuMobileEvents := make(map[string]int)
+	menuDeviceTotal := make(map[string]int)
+
+	for _, ev := range events {
+		if ev.CreatedAtMs < curStartMs {
+			if ev.EventType != "page_duration" && ev.VisitorID != "" {
+				prevVisitorsSet[ev.VisitorID] = struct{}{}
+			}
+			if ev.EventType == "menu_click" && ev.MenuID != "" {
+				menuPrevClicks[ev.MenuID]++
+			}
+			continue
 		}
-		visitorsTotal += scaledPt.Visitors
-		clicksTotal += scaledPt.MenuClicks
-		priceChecksTotal += scaledPt.PriceChecks
-		waLeadsTotal += scaledPt.WhatsappLeads
-		series = append(series, scaledPt)
+
+		// Current period event
+		if ev.EventType != "page_duration" && ev.VisitorID != "" {
+			curVisitorsSet[ev.VisitorID] = struct{}{}
+		}
+
+		if ev.MenuID != "" {
+			switch ev.EventType {
+			case "menu_click":
+				menuCurClicks[ev.MenuID]++
+				menuDeviceTotal[ev.MenuID]++
+				if ev.DeviceType == "mobile" {
+					menuMobileEvents[ev.MenuID]++
+				}
+			case "page_view":
+				menuDeviceTotal[ev.MenuID]++
+				if ev.DeviceType == "mobile" {
+					menuMobileEvents[ev.MenuID]++
+				}
+			case "page_duration":
+				if ev.DurationSec > 0 {
+					menuDurationSum[ev.MenuID] += ev.DurationSec
+					menuDurationCount[ev.MenuID]++
+				}
+			}
+		}
+
+		switch ev.EventType {
+		case "menu_click":
+			clicksTotal++
+		case "price_check":
+			priceChecksTotal++
+		case "whatsapp_click":
+			waLeadsTotal++
+		}
+
+		// Assign to time bucket
+		for idx, b := range buckets {
+			if ev.CreatedAtMs >= b.startMs && ev.CreatedAtMs < b.endMs {
+				if ev.EventType != "page_duration" && ev.VisitorID != "" {
+					bucketVisitors[idx][ev.VisitorID] = struct{}{}
+				}
+				switch ev.EventType {
+				case "menu_click":
+					series[idx].MenuClicks++
+				case "price_check":
+					series[idx].PriceChecks++
+				case "whatsapp_click":
+					series[idx].WhatsappLeads++
+				}
+				break
+			}
+		}
 	}
+
+	for i := range series {
+		series[i].Visitors = len(bucketVisitors[i])
+	}
+
+	visitorsTotal := len(curVisitorsSet)
+	prevVisitorsTotal := len(prevVisitorsSet)
+	visitorsDeltaPct := computePercentDelta(visitorsTotal, prevVisitorsTotal)
 
 	var avgClicksPerVisit, waConvRate float64
 	if visitorsTotal > 0 {
@@ -665,12 +863,25 @@ func (s *DashboardService) computeInsights(ctx context.Context, rangeKey, channe
 
 	totals := model.InsightsTotals{
 		Visitors:          visitorsTotal,
-		VisitorsDeltaPct:  selectedRange.PrevDeltaPct,
-		TotalClicks:       clicksTotal + totalLiveCount,
+		VisitorsDeltaPct:  visitorsDeltaPct,
+		TotalClicks:       clicksTotal,
 		PriceChecks:       priceChecksTotal,
 		WhatsappLeads:     waLeadsTotal,
 		AvgClicksPerVisit: avgClicksPerVisit,
 		WaConvRate:        waConvRate,
+	}
+
+	rangesOut := make([]model.RangeOptionMeta, 0, len(rangeMetas))
+	for _, rm := range rangeMetas {
+		delta := 0.0
+		if rm.Key == selectedRange.Key {
+			delta = visitorsDeltaPct
+		}
+		rangesOut = append(rangesOut, model.RangeOptionMeta{
+			Key:          rm.Key,
+			Label:        rm.Label,
+			PrevDeltaPct: delta,
+		})
 	}
 
 	rawMenus, err := s.repo.GetMenus(ctx)
@@ -681,30 +892,38 @@ func (s *DashboardService) computeInsights(ctx context.Context, rangeKey, channe
 	scaledMenus := make([]model.ComputedMenuClickItem, 0, len(rawMenus))
 	grandTotal := 0
 	for _, m := range rawMenus {
-		liveBonus := liveCountsByMenu[m.ID]
-		baseClicks := int(math.Round(float64(m.Clicks)*selectedRange.ScaleFactor*selectedChannel.Ratio)) + liveBonus
-		prevClicks := int(math.Round(float64(m.PrevClicks) * selectedRange.ScaleFactor * selectedChannel.Ratio))
-		if prevClicks < 1 {
-			prevClicks = 1
+		curClicks := menuCurClicks[m.ID]
+		prevClicks := menuPrevClicks[m.ID]
+		avgDur := 0
+		if cnt := menuDurationCount[m.ID]; cnt > 0 {
+			avgDur = int(math.Round(float64(menuDurationSum[m.ID]) / float64(cnt)))
 		}
-		growthPct := (float64(baseClicks-prevClicks) / float64(prevClicks)) * 100.0
-		grandTotal += baseClicks
+		mobilePct := 0
+		if devTotal := menuDeviceTotal[m.ID]; devTotal > 0 {
+			mobilePct = int(math.Round((float64(menuMobileEvents[m.ID]) / float64(devTotal)) * 100.0))
+		}
+		m.Clicks = curClicks
+		m.PrevClicks = prevClicks
+		m.AvgDurationSec = avgDur
+		m.MobileSharePct = mobilePct
+
+		grandTotal += curClicks
 		scaledMenus = append(scaledMenus, model.ComputedMenuClickItem{
 			MenuClickItem: m,
-			ScaledClicks:  baseClicks,
-			GrowthPct:     growthPct,
-			LiveBonus:     liveBonus,
+			ScaledClicks:  curClicks,
+			GrowthPct:     computePercentDelta(curClicks, prevClicks),
+			LiveBonus:     liveCountsByMenu[m.ID],
 		})
-	}
-
-	if grandTotal < 1 {
-		grandTotal = 1
 	}
 
 	q := strings.ToLower(search)
 	filteredMenus := make([]model.ComputedMenuClickItem, 0, len(scaledMenus))
 	for _, m := range scaledMenus {
-		m.SharePct = (float64(m.ScaledClicks) / float64(grandTotal)) * 100.0
+		if grandTotal > 0 {
+			m.SharePct = (float64(m.ScaledClicks) / float64(grandTotal)) * 100.0
+		} else {
+			m.SharePct = 0
+		}
 		if q != "" {
 			if !strings.Contains(strings.ToLower(m.Label), q) &&
 				!strings.Contains(strings.ToLower(m.Path), q) &&

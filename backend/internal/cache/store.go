@@ -23,6 +23,7 @@ type Store struct {
 	tagIdx  map[string]map[string]struct{}
 	sf      singleflight.Group
 	version atomic.Uint64
+	bypass  bool
 }
 
 // NewStore creates an initialized in-memory cache store.
@@ -35,8 +36,42 @@ func NewStore() *Store {
 	return s
 }
 
+// NewBypassStore creates a pass-through store for serverless/multi-instance deployments
+// so reads always hit the shared database without stale per-instance caching.
+func NewBypassStore() *Store {
+	s := &Store{
+		items:  make(map[string]entry),
+		tagIdx: make(map[string]map[string]struct{}),
+		bypass: true,
+	}
+	s.version.Store(1)
+	return s
+}
+
 // GetOrLoad returns a cached payload and ETag, or computes it once via singleflight.
 func (s *Store) GetOrLoad(key string, tags []string, loader func() ([]byte, error)) ([]byte, string, error) {
+	if s.bypass {
+		type result struct {
+			payload []byte
+			etag    string
+		}
+		v, err, _ := s.sf.Do(key, func() (any, error) {
+			payload, err := loader()
+			if err != nil {
+				return nil, err
+			}
+			return result{
+				payload: payload,
+				etag:    makeETag(0, payload),
+			}, nil
+		})
+		if err != nil {
+			return nil, "", err
+		}
+		res := v.(result)
+		return res.payload, res.etag, nil
+	}
+
 	s.mu.RLock()
 	if item, ok := s.items[key]; ok {
 		s.mu.RUnlock()

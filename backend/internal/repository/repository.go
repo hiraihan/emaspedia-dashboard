@@ -880,9 +880,7 @@ func (r *Repository) GetLiveEventsAndCounts(ctx context.Context, limit int) ([]m
 	return events, counts, totalCount, cRows.Err()
 }
 
-// RecordMenuClick inserts a persistent live_event row.
-// Note: It does not mutate navigation_menus.clicks because GetInsights aggregates liveBonus
-// directly from live_events to prevent double-counting.
+// RecordMenuClick inserts a persistent live_event row and mirrors it into analytics_events.
 func (r *Repository) RecordMenuClick(ctx context.Context, req model.TrackMenuClickRequest) (model.LiveEventLog, error) {
 	menuID := strings.TrimSpace(req.MenuID)
 	menuLabel := strings.TrimSpace(req.MenuLabel)
@@ -895,8 +893,11 @@ func (r *Repository) RecordMenuClick(ctx context.Context, req model.TrackMenuCli
 	}
 
 	now := time.Now()
+	nowNano := now.UnixNano()
+	nowMs := now.UnixMilli()
+	id := fmt.Sprintf("ev-%d-%04d", nowNano, rand.Intn(10000))
 	ev := model.LiveEventLog{
-		ID:        fmt.Sprintf("ev-%d-%04d", now.UnixNano(), rand.Intn(10000)),
+		ID:        id,
 		Time:      model.FormatIDTime(now),
 		MenuID:    menuID,
 		MenuLabel: menuLabel,
@@ -906,12 +907,225 @@ func (r *Repository) RecordMenuClick(ctx context.Context, req model.TrackMenuCli
 	_, err := r.writeDB.ExecContext(ctx, `
 		INSERT INTO live_events (id, time_label, menu_id, menu_label, source, created_at)
 		VALUES (?, ?, ?, ?, ?, ?)`,
-		ev.ID, ev.Time, ev.MenuID, ev.MenuLabel, ev.Source, now.UnixNano(),
+		ev.ID, ev.Time, ev.MenuID, ev.MenuLabel, ev.Source, nowNano,
 	)
 	if err != nil {
 		return model.LiveEventLog{}, fmt.Errorf("insert live_event: %w", err)
 	}
+
+	visitorID := "web-" + id
+	if source == "Pratinjau Live" {
+		visitorID = "preview-" + id
+	}
+	_, _ = r.writeDB.ExecContext(ctx, `
+		INSERT INTO analytics_events (
+			id, event_type, visitor_id, session_id, path, menu_id, menu_label, channel, device_type, duration_sec, source, created_at
+		) VALUES (?, 'menu_click', ?, '', ?, ?, ?, 'organic', 'desktop', 0, ?, ?)`,
+		"an-"+id, visitorID, resolveMenuPath(menuID), menuID, menuLabel, source, nowMs,
+	)
+
 	return ev, nil
+}
+
+// RecordAnalyticsEvent persists an actual storefront analytics event and, when applicable, a live feed item.
+func (r *Repository) RecordAnalyticsEvent(ctx context.Context, req model.TrackAnalyticsEventRequest, source string) (model.LiveEventLog, bool, error) {
+	eventType := strings.TrimSpace(req.EventType)
+	switch eventType {
+	case "page_view", "menu_click", "price_check", "whatsapp_click", "page_duration":
+	default:
+		return model.LiveEventLog{}, false, fmt.Errorf("%w: unsupported eventType %q", ErrInvalidInput, eventType)
+	}
+
+	path := strings.TrimSpace(req.Path)
+	if path == "" {
+		path = "/"
+	}
+	if !strings.HasPrefix(path, "/") {
+		path = "/" + path
+	}
+	if len(path) > 160 {
+		path = path[:160]
+	}
+
+	inferredID, inferredLabel := resolveMenuMetaFromPath(path)
+	menuID := strings.TrimSpace(req.MenuID)
+	if menuID == "" {
+		menuID = inferredID
+	}
+	menuLabel := strings.TrimSpace(req.MenuLabel)
+	if menuLabel == "" {
+		menuLabel = inferredLabel
+	}
+
+	channel := strings.ToLower(strings.TrimSpace(req.Channel))
+	switch channel {
+	case "instagram", "whatsapp":
+	default:
+		channel = "organic"
+	}
+
+	deviceType := strings.ToLower(strings.TrimSpace(req.DeviceType))
+	if deviceType != "mobile" {
+		deviceType = "desktop"
+	}
+
+	durationSec := req.DurationSec
+	if durationSec < 0 {
+		durationSec = 0
+	}
+	if durationSec > 3600 {
+		durationSec = 3600
+	}
+
+	if strings.TrimSpace(source) == "" {
+		source = "Website Publik"
+	}
+
+	now := time.Now()
+	nowMs := now.UnixMilli()
+	nowNano := now.UnixNano()
+	randSuffix := rand.Intn(10000)
+
+	visitorID := strings.TrimSpace(req.VisitorID)
+	if visitorID == "" {
+		visitorID = fmt.Sprintf("anon-%d-%04d", nowMs, randSuffix)
+	}
+	if len(visitorID) > 64 {
+		visitorID = visitorID[:64]
+	}
+	sessionID := strings.TrimSpace(req.SessionID)
+	if len(sessionID) > 64 {
+		sessionID = sessionID[:64]
+	}
+	if len(menuID) > 64 {
+		menuID = menuID[:64]
+	}
+	if len(menuLabel) > 120 {
+		menuLabel = menuLabel[:120]
+	}
+
+	eventID := fmt.Sprintf("an-%d-%04d", nowNano, randSuffix)
+	_, err := r.writeDB.ExecContext(ctx, `
+		INSERT INTO analytics_events (
+			id, event_type, visitor_id, session_id, path, menu_id, menu_label, channel, device_type, duration_sec, source, created_at
+		) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+		eventID, eventType, visitorID, sessionID, path, menuID, menuLabel, channel, deviceType, durationSec, source, nowMs,
+	)
+	if err != nil {
+		return model.LiveEventLog{}, false, fmt.Errorf("insert analytics_event: %w", err)
+	}
+
+	if eventType == "page_duration" {
+		return model.LiveEventLog{}, false, nil
+	}
+
+	liveLabel := menuLabel
+	switch eventType {
+	case "page_view":
+		liveLabel = "Kunjungi " + menuLabel
+	case "price_check":
+		if liveLabel == "" {
+			liveLabel = "Cek Harga Emas"
+		}
+	case "whatsapp_click":
+		if liveLabel == "" {
+			liveLabel = "Klik Konsultasi WhatsApp"
+		}
+	}
+	if len(liveLabel) > 120 {
+		liveLabel = liveLabel[:120]
+	}
+
+	ev := model.LiveEventLog{
+		ID:        fmt.Sprintf("ev-%d-%04d", nowNano, randSuffix),
+		Time:      model.FormatIDTime(now),
+		MenuID:    menuID,
+		MenuLabel: liveLabel,
+		Source:    source,
+	}
+	_, err = r.writeDB.ExecContext(ctx, `
+		INSERT INTO live_events (id, time_label, menu_id, menu_label, source, created_at)
+		VALUES (?, ?, ?, ?, ?, ?)`,
+		ev.ID, ev.Time, ev.MenuID, ev.MenuLabel, ev.Source, nowNano,
+	)
+	if err != nil {
+		return model.LiveEventLog{}, false, fmt.Errorf("insert live_event from analytics: %w", err)
+	}
+	return ev, true, nil
+}
+
+// GetAnalyticsEventsBetween queries recorded analytics events in [startMs, endMs).
+func (r *Repository) GetAnalyticsEventsBetween(ctx context.Context, startMs, endMs int64, channelKey string) ([]model.AnalyticsEventRow, error) {
+	query := `
+		SELECT event_type, visitor_id, path, menu_id, menu_label, channel, device_type, duration_sec, created_at
+		FROM analytics_events
+		WHERE created_at >= ? AND created_at < ?`
+	args := []any{startMs, endMs}
+
+	if channelKey != "" && channelKey != "all" {
+		query += ` AND channel = ?`
+		args = append(args, channelKey)
+	}
+	query += ` ORDER BY created_at ASC`
+
+	rows, err := r.readDB.QueryContext(ctx, query, args...)
+	if err != nil {
+		return nil, fmt.Errorf("query analytics_events: %w", err)
+	}
+	defer rows.Close()
+
+	events := make([]model.AnalyticsEventRow, 0, 64)
+	for rows.Next() {
+		var ev model.AnalyticsEventRow
+		if err := rows.Scan(
+			&ev.EventType, &ev.VisitorID, &ev.Path, &ev.MenuID, &ev.MenuLabel,
+			&ev.Channel, &ev.DeviceType, &ev.DurationSec, &ev.CreatedAtMs,
+		); err != nil {
+			return nil, fmt.Errorf("scan analytics_event: %w", err)
+		}
+		events = append(events, ev)
+	}
+	return events, rows.Err()
+}
+
+func resolveMenuMetaFromPath(path string) (string, string) {
+	switch path {
+	case "/", "":
+		return "menu-beranda", "Beranda"
+	case "/harga-emas":
+		return "menu-harga", "Harga Emas"
+	case "/kalkulator":
+		return "menu-kalkulator", "Kalkulator Emas"
+	case "/testimoni":
+		return "menu-testimoni", "Testimoni"
+	case "/lokasi-cabang":
+		return "menu-cabang", "Lokasi Cabang"
+	case "/tentang":
+		return "menu-tentang", "Tentang Kami"
+	case "/kontak":
+		return "menu-kontak", "Kontak"
+	default:
+		return "menu-beranda", "Beranda"
+	}
+}
+
+func resolveMenuPath(menuID string) string {
+	switch menuID {
+	case "menu-harga":
+		return "/harga-emas"
+	case "menu-kalkulator":
+		return "/kalkulator"
+	case "menu-testimoni":
+		return "/testimoni"
+	case "menu-cabang":
+		return "/lokasi-cabang"
+	case "menu-tentang":
+		return "/tentang"
+	case "menu-kontak":
+		return "/kontak"
+	default:
+		return "/"
+	}
 }
 
 // RecordProductClick atomically increments clicks_count for a catalog product.

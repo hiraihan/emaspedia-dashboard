@@ -231,3 +231,22 @@ CREATE TABLE IF NOT EXISTS contact_inquiries (
 );
 
 CREATE INDEX IF NOT EXISTS idx_inquiries_created ON contact_inquiries(created_at DESC);
+
+CREATE TABLE IF NOT EXISTS analytics_events (
+    id TEXT PRIMARY KEY,
+    event_type TEXT NOT NULL CHECK (event_type IN ('page_view', 'menu_click', 'price_check', 'whatsapp_click', 'page_duration')),
+    visitor_id TEXT NOT NULL,
+    session_id TEXT NOT NULL DEFAULT '',
+    path TEXT NOT NULL DEFAULT '/',
+    menu_id TEXT NOT NULL DEFAULT '',
+    menu_label TEXT NOT NULL DEFAULT '',
+    channel TEXT NOT NULL DEFAULT 'organic' CHECK (channel IN ('organic', 'instagram', 'whatsapp')),
+    device_type TEXT NOT NULL DEFAULT 'desktop' CHECK (device_type IN ('mobile', 'desktop')),
+    duration_sec INTEGER NOT NULL DEFAULT 0,
+    source TEXT NOT NULL DEFAULT 'Website Publik',
+    created_at INTEGER NOT NULL
+);
+
+CREATE INDEX IF NOT EXISTS idx_analytics_created ON analytics_events(created_at DESC);
+CREATE INDEX IF NOT EXISTS idx_analytics_type_created ON analytics_events(event_type, created_at DESC);
+CREATE INDEX IF NOT EXISTS idx_analytics_menu_created ON analytics_events(menu_id, created_at DESC);
