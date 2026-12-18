@@ -5,6 +5,7 @@ import (
 	"database/sql"
 	"encoding/json"
 	"fmt"
+	"strings"
 	"time"
 
 	"golang.org/x/crypto/bcrypt"
@@ -55,14 +56,22 @@ func SeedAdminUsersIfEmpty(ctx context.Context, writeDB *sql.DB, defaultPassword
 		{"admin-2", "Nadia Kusuma", "nadia@emaspedia.id", now - 1000},
 	}
 
-	for _, a := range admins {
+	if len(admins) > 0 {
+		var placeholders strings.Builder
+		args := make([]any, 0, len(admins)*6)
+		for i, a := range admins {
+			if i > 0 {
+				placeholders.WriteString(", ")
+			}
+			placeholders.WriteString("(?, ?, ?, ?, 'admin', 1, '', ?, ?)")
+			args = append(args, a.id, a.name, a.email, hash, a.createdAt, a.createdAt)
+		}
 		if _, err := tx.ExecContext(ctx, `
 			INSERT INTO admin_users (
 				id, name, email, password_hash, role, is_active, last_login_at, created_at, updated_at
-			) VALUES (?, ?, ?, ?, 'admin', 1, '', ?, ?)`,
-			a.id, a.name, a.email, hash, a.createdAt, a.createdAt,
+			) VALUES `+placeholders.String(), args...,
 		); err != nil {
-			return fmt.Errorf("insert admin_user %s: %w", a.email, err)
+			return fmt.Errorf("insert admin_users: %w", err)
 		}
 	}
 
@@ -80,7 +89,7 @@ func SeedIfEmpty(ctx context.Context, writeDB *sql.DB) error {
 		return fmt.Errorf("check gold_prices count: %w", err)
 	}
 	if count == 0 {
-		return ResetAndSeed(ctx, writeDB)
+		return seedFresh(ctx, writeDB)
 	}
 
 	// Detect legacy Kencana Mas seed data and migrate cleanly to Emaspedia.
@@ -89,36 +98,34 @@ func SeedIfEmpty(ctx context.Context, writeDB *sql.DB) error {
 		return ResetAndSeed(ctx, writeDB)
 	}
 
-	// Ensure newly added Emaspedia tables are populated on existing databases.
+	var siteCount, branchCount, testiCount int
+	if err := writeDB.QueryRowContext(ctx, `
+		SELECT
+			(SELECT COUNT(*) FROM site_settings),
+			(SELECT COUNT(*) FROM branches),
+			(SELECT COUNT(*) FROM testimonials)
+	`).Scan(&siteCount, &branchCount, &testiCount); err != nil {
+		return fmt.Errorf("check incremental seed counts: %w", err)
+	}
+	if siteCount > 0 && branchCount > 0 && testiCount > 0 {
+		return nil
+	}
+
 	tx, err := writeDB.BeginTx(ctx, nil)
 	if err != nil {
 		return fmt.Errorf("begin incremental seed tx: %w", err)
 	}
 	defer func() { _ = tx.Rollback() }()
 
-	var siteCount int
-	if err := tx.QueryRowContext(ctx, "SELECT COUNT(*) FROM site_settings").Scan(&siteCount); err != nil {
-		return fmt.Errorf("check site_settings count: %w", err)
-	}
 	if siteCount == 0 {
 		if err := insertSiteSettings(ctx, tx); err != nil {
 			return err
 		}
 	}
-
-	var branchCount int
-	if err := tx.QueryRowContext(ctx, "SELECT COUNT(*) FROM branches").Scan(&branchCount); err != nil {
-		return fmt.Errorf("check branches count: %w", err)
-	}
 	if branchCount == 0 {
 		if err := insertBranches(ctx, tx); err != nil {
 			return err
 		}
-	}
-
-	var testiCount int
-	if err := tx.QueryRowContext(ctx, "SELECT COUNT(*) FROM testimonials").Scan(&testiCount); err != nil {
-		return fmt.Errorf("check testimonials count: %w", err)
 	}
 	if testiCount == 0 {
 		if err := insertTestimonials(ctx, tx); err != nil {
@@ -128,6 +135,22 @@ func SeedIfEmpty(ctx context.Context, writeDB *sql.DB) error {
 
 	if err := tx.Commit(); err != nil {
 		return fmt.Errorf("commit incremental seed tx: %w", err)
+	}
+	return nil
+}
+
+func seedFresh(ctx context.Context, writeDB *sql.DB) error {
+	tx, err := writeDB.BeginTx(ctx, nil)
+	if err != nil {
+		return fmt.Errorf("begin fresh seed tx: %w", err)
+	}
+	defer func() { _ = tx.Rollback() }()
+
+	if err := insertAllSeedData(ctx, tx); err != nil {
+		return err
+	}
+	if err := tx.Commit(); err != nil {
+		return fmt.Errorf("commit fresh seed tx: %w", err)
 	}
 	return nil
 }
@@ -164,6 +187,17 @@ func ResetAndSeed(ctx context.Context, writeDB *sql.DB) error {
 		}
 	}
 
+	if err := insertAllSeedData(ctx, tx); err != nil {
+		return err
+	}
+
+	if err := tx.Commit(); err != nil {
+		return fmt.Errorf("commit seed tx: %w", err)
+	}
+	return nil
+}
+
+func insertAllSeedData(ctx context.Context, tx *sql.Tx) error {
 	if err := insertAdminProfile(ctx, tx); err != nil {
 		return err
 	}
@@ -194,10 +228,6 @@ func ResetAndSeed(ctx context.Context, writeDB *sql.DB) error {
 	if err := insertTestimonials(ctx, tx); err != nil {
 		return err
 	}
-
-	if err := tx.Commit(); err != nil {
-		return fmt.Errorf("commit seed tx: %w", err)
-	}
 	return nil
 }
 
@@ -225,13 +255,20 @@ func insertMediaAssets(ctx context.Context, tx *sql.Tx) error {
 		{"media-necklace18k", "Perhiasan Emas 18K", imgNecklace18, 4},
 		{"media-bangle24k", "Koleksi Emas 24K", imgBangle24k, 5},
 	}
-	for _, a := range assets {
-		if _, err := tx.ExecContext(ctx,
-			`INSERT INTO media_assets (id, label, url, sort_order) VALUES (?, ?, ?, ?)`,
-			a.id, a.label, a.url, a.order,
-		); err != nil {
-			return fmt.Errorf("insert media_asset %s: %w", a.id, err)
+	var placeholders strings.Builder
+	args := make([]any, 0, len(assets)*4)
+	for i, a := range assets {
+		if i > 0 {
+			placeholders.WriteString(", ")
 		}
+		placeholders.WriteString("(?, ?, ?, ?)")
+		args = append(args, a.id, a.label, a.url, a.order)
+	}
+	if _, err := tx.ExecContext(ctx,
+		`INSERT INTO media_assets (id, label, url, sort_order) VALUES `+placeholders.String(),
+		args...,
+	); err != nil {
+		return fmt.Errorf("insert media_assets: %w", err)
 	}
 	return nil
 }
@@ -272,19 +309,27 @@ func insertGoldPrices(ctx context.Context, tx *sql.Tx) error {
 		{"k8", "8K", "Kadar 33,3%", 0.333, "Perhiasan", 455000, 421000, 451000, 1, 0, 17, "16 Des 2026, 09.15"},
 	}
 
-	for _, p := range prices {
-		if _, err := tx.ExecContext(ctx, `
-			INSERT INTO gold_prices (
-				id, karat, purity_label, purity_ratio, category,
-				sell_price, buyback_price, previous_sell_price,
-				show_on_web, locked_from_bulk, is_custom, sort_order, updated_at
-			) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 0, ?, ?)`,
+	var placeholders strings.Builder
+	args := make([]any, 0, len(prices)*12)
+	for i, p := range prices {
+		if i > 0 {
+			placeholders.WriteString(", ")
+		}
+		placeholders.WriteString("(?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 0, ?, ?)")
+		args = append(args,
 			p.id, p.karat, p.purityLabel, p.purityRatio, p.category,
 			p.sellPrice, p.buybackPrice, p.prevSell,
 			p.showOnWeb, p.locked, p.order, p.updatedAt,
-		); err != nil {
-			return fmt.Errorf("insert gold_price %s: %w", p.id, err)
-		}
+		)
+	}
+	if _, err := tx.ExecContext(ctx, `
+		INSERT INTO gold_prices (
+			id, karat, purity_label, purity_ratio, category,
+			sell_price, buyback_price, previous_sell_price,
+			show_on_web, locked_from_bulk, is_custom, sort_order, updated_at
+		) VALUES `+placeholders.String(), args...,
+	); err != nil {
+		return fmt.Errorf("insert gold_prices: %w", err)
 	}
 	return nil
 }
@@ -320,18 +365,26 @@ func insertPriceHistory(ctx context.Context, tx *sql.Tx) error {
 		},
 	}
 
-	for _, e := range entries {
-		if _, err := tx.ExecContext(ctx, `
-			INSERT INTO price_history (
-				id, karat_id, timestamp, admin_name, karat,
-				old_sell_price, new_sell_price, old_buyback_price, new_buyback_price,
-				note, created_at
-			) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+	var placeholders strings.Builder
+	args := make([]any, 0, len(entries)*11)
+	for i, e := range entries {
+		if i > 0 {
+			placeholders.WriteString(", ")
+		}
+		placeholders.WriteString("(?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)")
+		args = append(args,
 			e.id, e.karatID, e.timestamp, e.adminName, e.karat,
 			e.oldSell, e.newSell, e.oldBuyback, e.newBuyback, e.note, e.createdAt,
-		); err != nil {
-			return fmt.Errorf("insert price_history %s: %w", e.id, err)
-		}
+		)
+	}
+	if _, err := tx.ExecContext(ctx, `
+		INSERT INTO price_history (
+			id, karat_id, timestamp, admin_name, karat,
+			old_sell_price, new_sell_price, old_buyback_price, new_buyback_price,
+			note, created_at
+		) VALUES `+placeholders.String(), args...,
+	); err != nil {
+		return fmt.Errorf("insert price_history: %w", err)
 	}
 	return nil
 }
@@ -379,17 +432,25 @@ func insertNavigationMenus(ctx context.Context, tx *sql.Tx) error {
 		{"menu-kontak", "Kontak", "/kontak", "Konversi", 0, 0, 0, 0, 1, "Kirim Formulir & Konsultasi WhatsApp", 7},
 	}
 
-	for _, m := range menus {
-		if _, err := tx.ExecContext(ctx, `
-			INSERT INTO navigation_menus (
-				id, label, path, category, clicks, prev_clicks,
-				avg_duration_sec, mobile_share_pct, visible_on_web, top_sub_action, sort_order
-			) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+	var placeholders strings.Builder
+	args := make([]any, 0, len(menus)*11)
+	for i, m := range menus {
+		if i > 0 {
+			placeholders.WriteString(", ")
+		}
+		placeholders.WriteString("(?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)")
+		args = append(args,
 			m.id, m.label, m.path, m.category, m.clicks, m.prevClicks,
 			m.avgDuration, m.mobileShare, m.visibleOnWeb, m.topSubAction, m.order,
-		); err != nil {
-			return fmt.Errorf("insert navigation_menu %s: %w", m.id, err)
-		}
+		)
+	}
+	if _, err := tx.ExecContext(ctx, `
+		INSERT INTO navigation_menus (
+			id, label, path, category, clicks, prev_clicks,
+			avg_duration_sec, mobile_share_pct, visible_on_web, top_sub_action, sort_order
+		) VALUES `+placeholders.String(), args...,
+	); err != nil {
+		return fmt.Errorf("insert navigation_menus: %w", err)
 	}
 	return nil
 }
@@ -511,23 +572,31 @@ func insertBranches(ctx context.Context, tx *sql.Tx) error {
 	}
 
 	now := time.Now().UnixMilli()
-	for _, b := range branches {
+	var placeholders strings.Builder
+	args := make([]any, 0, len(branches)*15)
+	for i, b := range branches {
 		hoursBytes, err := json.Marshal(b.hours)
 		if err != nil {
 			return fmt.Errorf("marshal branch hours %s: %w", b.id, err)
 		}
-		if _, err := tx.ExecContext(ctx, `
-			INSERT INTO branches (
-				id, name, short_name, city, region, address, address_note,
-				hours_json, whatsapp, whatsapp_href, maps_url, tag,
-				is_flagship, show_on_web, sort_order, created_at
-			) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 1, ?, ?)`,
+		if i > 0 {
+			placeholders.WriteString(", ")
+		}
+		placeholders.WriteString("(?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 1, ?, ?)")
+		args = append(args,
 			b.id, b.name, b.shortName, b.city, b.region, b.address, b.addressNote,
 			string(hoursBytes), b.whatsapp, b.waHref, b.mapsURL, b.tag,
 			b.isFlagship, b.order, now+int64(b.order),
-		); err != nil {
-			return fmt.Errorf("insert branch %s: %w", b.id, err)
-		}
+		)
+	}
+	if _, err := tx.ExecContext(ctx, `
+		INSERT INTO branches (
+			id, name, short_name, city, region, address, address_note,
+			hours_json, whatsapp, whatsapp_href, maps_url, tag,
+			is_flagship, show_on_web, sort_order, created_at
+		) VALUES `+placeholders.String(), args...,
+	); err != nil {
+		return fmt.Errorf("insert branches: %w", err)
 	}
 	return nil
 }
@@ -579,17 +648,25 @@ func insertTestimonials(ctx context.Context, tx *sql.Tx) error {
 	}
 
 	now := time.Now().UnixMilli()
-	for _, t := range items {
-		if _, err := tx.ExecContext(ctx, `
-			INSERT INTO testimonials (
-				id, name, role, city, branch, rating, quote, highlight,
-				date_label, avatar_index, show_on_web, sort_order, created_at
-			) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 1, ?, ?)`,
+	var placeholders strings.Builder
+	args := make([]any, 0, len(items)*12)
+	for i, t := range items {
+		if i > 0 {
+			placeholders.WriteString(", ")
+		}
+		placeholders.WriteString("(?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 1, ?, ?)")
+		args = append(args,
 			t.id, t.name, t.role, t.city, t.branch, t.rating, t.quote, t.highlight,
 			t.dateLabel, t.avatarIndex, t.order, now+int64(t.order),
-		); err != nil {
-			return fmt.Errorf("insert testimonial %s: %w", t.id, err)
-		}
+		)
+	}
+	if _, err := tx.ExecContext(ctx, `
+		INSERT INTO testimonials (
+			id, name, role, city, branch, rating, quote, highlight,
+			date_label, avatar_index, show_on_web, sort_order, created_at
+		) VALUES `+placeholders.String(), args...,
+	); err != nil {
+		return fmt.Errorf("insert testimonials: %w", err)
 	}
 	return nil
 }
@@ -607,14 +684,20 @@ func insertTrafficMetaAndPoints(ctx context.Context, tx *sql.Tx) error {
 		{"30d", "30 Hari", 1.0, 0.0, 3},
 		{"90d", "90 Hari", 1.0, 0.0, 4},
 	}
-	for _, r := range ranges {
-		if _, err := tx.ExecContext(ctx, `
-			INSERT INTO traffic_range_meta (range_key, label, scale_factor, prev_delta_pct, sort_order)
-			VALUES (?, ?, ?, ?, ?)`,
-			r.key, r.label, r.factor, r.prevDelta, r.order,
-		); err != nil {
-			return fmt.Errorf("insert traffic_range_meta %s: %w", r.key, err)
+	var rangePlaceholders strings.Builder
+	rangeArgs := make([]any, 0, len(ranges)*5)
+	for i, r := range ranges {
+		if i > 0 {
+			rangePlaceholders.WriteString(", ")
 		}
+		rangePlaceholders.WriteString("(?, ?, ?, ?, ?)")
+		rangeArgs = append(rangeArgs, r.key, r.label, r.factor, r.prevDelta, r.order)
+	}
+	if _, err := tx.ExecContext(ctx, `
+		INSERT INTO traffic_range_meta (range_key, label, scale_factor, prev_delta_pct, sort_order)
+		VALUES `+rangePlaceholders.String(), rangeArgs...,
+	); err != nil {
+		return fmt.Errorf("insert traffic_range_meta: %w", err)
 	}
 
 	channels := []struct {
@@ -628,14 +711,20 @@ func insertTrafficMetaAndPoints(ctx context.Context, tx *sql.Tx) error {
 		{"instagram", "Instagram", 1.0, 3},
 		{"whatsapp", "WhatsApp", 1.0, 4},
 	}
-	for _, c := range channels {
-		if _, err := tx.ExecContext(ctx, `
-			INSERT INTO traffic_channel_meta (channel_key, label, ratio, sort_order)
-			VALUES (?, ?, ?, ?)`,
-			c.key, c.label, c.ratio, c.order,
-		); err != nil {
-			return fmt.Errorf("insert traffic_channel_meta %s: %w", c.key, err)
+	var chanPlaceholders strings.Builder
+	chanArgs := make([]any, 0, len(channels)*4)
+	for i, c := range channels {
+		if i > 0 {
+			chanPlaceholders.WriteString(", ")
 		}
+		chanPlaceholders.WriteString("(?, ?, ?, ?)")
+		chanArgs = append(chanArgs, c.key, c.label, c.ratio, c.order)
+	}
+	if _, err := tx.ExecContext(ctx, `
+		INSERT INTO traffic_channel_meta (channel_key, label, ratio, sort_order)
+		VALUES `+chanPlaceholders.String(), chanArgs...,
+	); err != nil {
+		return fmt.Errorf("insert traffic_channel_meta: %w", err)
 	}
 	return nil
 }

@@ -3,10 +3,12 @@ package main
 import (
 	"context"
 	"errors"
+	"fmt"
 	"log/slog"
 	"net/http"
 	"os"
 	"os/signal"
+	"strings"
 	"syscall"
 	"time"
 
@@ -26,25 +28,43 @@ func main() {
 	ctx, stop := signal.NotifyContext(context.Background(), syscall.SIGINT, syscall.SIGTERM)
 	defer stop()
 
-	store, err := db.OpenWithTurso(ctx, cfg.DBPath, cfg.TursoDatabaseURL, cfg.TursoAuthToken)
-	if err != nil {
-		logger.Error("failed to initialize database", "error", err)
-		os.Exit(1)
+	var (
+		store    *db.Store
+		err      error
+		tursoErr string
+	)
+	if cfg.TursoDatabaseURL != "" {
+		store, err = db.OpenWithTurso(ctx, cfg.DBPath, cfg.TursoDatabaseURL, cfg.TursoAuthToken)
+		if err != nil {
+			tursoErr = sanitizeSecret(err.Error(), cfg.TursoAuthToken)
+			logger.Error("turso initialization failed, falling back to local sqlite", "error", tursoErr)
+			store = nil
+		} else {
+			if err := initSeed(ctx, store, cfg.DefaultAdminPassword); err != nil {
+				tursoErr = sanitizeSecret(err.Error(), cfg.TursoAuthToken)
+				logger.Error("turso seeding failed, falling back to local sqlite", "error", tursoErr)
+				_ = store.Close()
+				store = nil
+			}
+		}
+	}
+	if store == nil {
+		store, err = db.Open(ctx, cfg.DBPath)
+		if err != nil {
+			logger.Error("failed to initialize database", "error", err)
+			os.Exit(1)
+		}
+		if err := initSeed(ctx, store, cfg.DefaultAdminPassword); err != nil {
+			logger.Error("failed to run initial seed", "error", err)
+			_ = store.Close()
+			os.Exit(1)
+		}
 	}
 	defer func() {
 		if err := store.Close(); err != nil {
 			logger.Error("error closing database", "error", err)
 		}
 	}()
-
-	if err := seed.SeedIfEmpty(ctx, store.WriteDB); err != nil {
-		logger.Error("failed to run initial seed", "error", err)
-		os.Exit(1)
-	}
-	if err := seed.SeedAdminUsersIfEmpty(ctx, store.WriteDB, cfg.DefaultAdminPassword); err != nil {
-		logger.Error("failed to seed admin users", "error", err)
-		os.Exit(1)
-	}
 
 	memCache := cache.NewStore()
 	if cfg.DisableInMemoryCache {
@@ -53,6 +73,9 @@ func main() {
 	repo := repository.NewRepository(store.ReadDB, store.WriteDB)
 	svc := service.NewDashboardService(repo, store.WriteDB, memCache)
 	svc.SetStorageMode(store.StorageMode())
+	if tursoErr != "" {
+		svc.SetStorageError(tursoErr)
+	}
 	svc.ConfigureStatelessAuth(cfg.SessionSecret, cfg.StatelessAuthFallback)
 	router := handler.NewRouter(svc, cfg.AssetsDir, cfg.CORSOrigins, cfg.CookieSecure, logger)
 
@@ -84,4 +107,25 @@ func main() {
 	if err := srv.Shutdown(shutdownCtx); err != nil {
 		logger.Error("graceful shutdown failed", "error", err)
 	}
+}
+
+func initSeed(ctx context.Context, store *db.Store, defaultAdminPassword string) error {
+	if err := seed.SeedIfEmpty(ctx, store.WriteDB); err != nil {
+		return fmt.Errorf("initial seed: %w", err)
+	}
+	if err := seed.SeedAdminUsersIfEmpty(ctx, store.WriteDB, defaultAdminPassword); err != nil {
+		return fmt.Errorf("seed admin users: %w", err)
+	}
+	return nil
+}
+
+func sanitizeSecret(msg, secret string) string {
+	s := strings.TrimSpace(secret)
+	if len(s) >= 2 && ((s[0] == '"' && s[len(s)-1] == '"') || (s[0] == '\'' && s[len(s)-1] == '\'')) {
+		s = strings.TrimSpace(s[1 : len(s)-1])
+	}
+	if s != "" {
+		msg = strings.ReplaceAll(msg, s, "[REDACTED]")
+	}
+	return msg
 }

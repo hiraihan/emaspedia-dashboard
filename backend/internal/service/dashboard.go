@@ -31,6 +31,7 @@ type DashboardService struct {
 	sessionSecret         string
 	statelessAuthFallback bool
 	storageMode           string
+	storageError          string
 }
 
 // NewDashboardService creates a DashboardService.
@@ -58,6 +59,16 @@ func (s *DashboardService) StorageMode() string {
 		return "sqlite-local"
 	}
 	return s.storageMode
+}
+
+// SetStorageError records a sanitized database initialization fallback error, if any.
+func (s *DashboardService) SetStorageError(msg string) {
+	s.storageError = strings.TrimSpace(msg)
+}
+
+// StorageError returns any sanitized storage initialization error recorded at startup.
+func (s *DashboardService) StorageError() string {
+	return s.storageError
 }
 
 // ConfigureStatelessAuth enables signed session tokens and optional stateless fallback across serverless instances.

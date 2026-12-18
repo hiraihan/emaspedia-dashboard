@@ -295,11 +295,15 @@ func (h *apiHandler) handleHealth(w http.ResponseWriter, r *http.Request) {
 		w.WriteHeader(http.StatusOK)
 		return
 	}
-	writeJSON(w, http.StatusOK, map[string]any{
+	payload := map[string]any{
 		"status":  "ok",
 		"healthy": true,
 		"storage": h.svc.StorageMode(),
-	})
+	}
+	if errMsg := h.svc.StorageError(); errMsg != "" {
+		payload["storageError"] = errMsg
+	}
+	writeJSON(w, http.StatusOK, payload)
 }
 
 func (h *apiHandler) handleStaticSubdir(subdir string) http.HandlerFunc {

@@ -3,6 +3,7 @@ package db
 import (
 	"context"
 	"database/sql"
+	"database/sql/driver"
 	_ "embed"
 	"fmt"
 	"net/url"
@@ -12,7 +13,7 @@ import (
 	"strings"
 	"time"
 
-	_ "github.com/tursodatabase/libsql-client-go/libsql"
+	"github.com/tursodatabase/libsql-client-go/libsql"
 	_ "modernc.org/sqlite"
 )
 
@@ -45,15 +46,12 @@ func Open(ctx context.Context, dbPath string) (*Store, error) {
 // OpenWithTurso connects to remote Turso (libSQL) when tursoURL is non-empty,
 // otherwise falls back to local SQLite at dbPath.
 func OpenWithTurso(ctx context.Context, dbPath, tursoURL, tursoToken string) (*Store, error) {
-	if strings.TrimSpace(tursoURL) != "" {
-		dsn, err := buildTursoDSN(tursoURL, tursoToken)
+	if cleanEnvValue(tursoURL) != "" {
+		connector, err := prepareTursoConnector(tursoURL, tursoToken)
 		if err != nil {
-			return nil, fmt.Errorf("invalid turso url: %w", err)
+			return nil, fmt.Errorf("invalid turso configuration: %w", err)
 		}
-		remoteDB, err := sql.Open("libsql", dsn)
-		if err != nil {
-			return nil, fmt.Errorf("open turso db: %w", err)
-		}
+		remoteDB := sql.OpenDB(connector)
 		remoteDB.SetMaxOpenConns(10)
 		remoteDB.SetMaxIdleConns(5)
 		remoteDB.SetConnMaxLifetime(5 * time.Minute)
@@ -62,14 +60,29 @@ func OpenWithTurso(ctx context.Context, dbPath, tursoURL, tursoToken string) (*S
 			_ = remoteDB.Close()
 			return nil, fmt.Errorf("ping turso db: %w", err)
 		}
-		if err := execMigrations(ctx, remoteDB, migrationsSQL); err != nil {
+
+		var hasAnalytics int
+		if err := remoteDB.QueryRowContext(
+			ctx,
+			`SELECT COUNT(*) FROM sqlite_master WHERE type = 'table' AND name = 'analytics_events'`,
+		).Scan(&hasAnalytics); err != nil {
 			_ = remoteDB.Close()
-			return nil, fmt.Errorf("apply turso migrations: %w", err)
+			return nil, fmt.Errorf("check turso schema: %w", err)
 		}
-		if err := ensureSchemaUpgrades(ctx, remoteDB); err != nil {
-			_ = remoteDB.Close()
-			return nil, fmt.Errorf("upgrade turso schema: %w", err)
+
+		if hasAnalytics == 0 {
+			if _, err := remoteDB.ExecContext(ctx, migrationsSQL); err != nil {
+				if fallbackErr := execMigrations(ctx, remoteDB, migrationsSQL); fallbackErr != nil {
+					_ = remoteDB.Close()
+					return nil, fmt.Errorf("apply turso migrations: %w", fallbackErr)
+				}
+			}
+			if err := ensureSchemaUpgrades(ctx, remoteDB); err != nil {
+				_ = remoteDB.Close()
+				return nil, fmt.Errorf("upgrade turso schema: %w", err)
+			}
 		}
+
 		return &Store{
 			WriteDB:     remoteDB,
 			ReadDB:      remoteDB,
@@ -175,17 +188,47 @@ func execMigrations(ctx context.Context, db *sql.DB, rawSQL string) error {
 	return nil
 }
 
-func buildTursoDSN(rawURL, authToken string) (string, error) {
-	u, err := url.Parse(strings.TrimSpace(rawURL))
+func cleanEnvValue(raw string) string {
+	v := strings.TrimSpace(raw)
+	if len(v) >= 2 {
+		if (v[0] == '"' && v[len(v)-1] == '"') || (v[0] == '\'' && v[len(v)-1] == '\'') {
+			v = strings.TrimSpace(v[1 : len(v)-1])
+		}
+	}
+	return v
+}
+
+func prepareTursoConnector(rawURL, rawToken string) (driver.Connector, error) {
+	cleanURL := cleanEnvValue(rawURL)
+	if cleanURL == "" {
+		return nil, fmt.Errorf("turso database url is empty")
+	}
+	if !strings.Contains(cleanURL, "://") {
+		cleanURL = "libsql://" + cleanURL
+	}
+
+	u, err := url.Parse(cleanURL)
 	if err != nil {
-		return "", err
+		return nil, err
 	}
-	q := u.Query()
-	if token := strings.TrimSpace(authToken); token != "" && q.Get("authToken") == "" {
-		q.Set("authToken", token)
+
+	token := cleanEnvValue(rawToken)
+	if token == "" {
+		q := u.Query()
+		for _, key := range []string{"authToken", "auth_token", "jwt"} {
+			if val := cleanEnvValue(q.Get(key)); val != "" {
+				token = val
+				break
+			}
+		}
 	}
-	u.RawQuery = q.Encode()
-	return u.String(), nil
+	u.RawQuery = ""
+
+	var opts []libsql.Option
+	if token != "" {
+		opts = append(opts, libsql.WithAuthToken(token))
+	}
+	return libsql.NewConnector(u.String(), opts...)
 }
 
 func ensureSchemaUpgrades(ctx context.Context, db *sql.DB) error {
