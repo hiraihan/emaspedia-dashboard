@@ -163,7 +163,7 @@ const NAV_GROUPS: { title: string; items: NavItem[] }[] = [
 const ALL_NAV_ITEMS = NAV_GROUPS.flatMap((g) => g.items);
 
 export default function App() {
-  const { theme, isDark, toggleTheme } = useTheme();
+  const { theme, isDark, setTheme } = useTheme();
   const [authState, setAuthState] = useState<AuthState>('splash');
   const [currentUser, setCurrentUser] = useState<AdminUser | null>(null);
   const [authNotice, setAuthNotice] = useState<string | null>(null);
@@ -693,18 +693,18 @@ export default function App() {
           key="login"
           notice={authNotice}
           theme={theme}
-          onToggleTheme={toggleTheme}
+          onSelectTheme={setTheme}
           onSuccess={handleLoginSuccess}
         />
       ) : (
         <div
           key="dashboard"
-          className="min-h-screen flex bg-[#FAFAF9] dark:bg-[#0E0D0B] dark-gold-glow text-zinc-900 dark:text-[#F6F2EA]"
+          className="min-h-screen flex bg-canvas theme-glow text-fg"
         >
           {/* Mobile Sidebar Backdrop */}
           {mobileNavOpen && (
             <div
-              className="fixed inset-0 z-40 bg-zinc-950/40 dark:bg-black/70 lg:hidden"
+              className="fixed inset-0 z-40 bg-backdrop lg:hidden"
               onClick={() => setMobileNavOpen(false)}
               aria-hidden="true"
             />
@@ -712,27 +712,27 @@ export default function App() {
 
           {/* Left Sidebar Navigation (256px) */}
           <aside
-            className={`fixed lg:sticky top-0 left-0 z-50 h-screen w-64 bg-white dark:bg-[#13110E] border-r border-zinc-200 dark:border-[#2A241B] flex flex-col justify-between transition-transform duration-200 lg:translate-x-0 ${
+            className={`fixed lg:sticky top-0 left-0 z-50 h-screen w-64 bg-sidebar border-r border-edge flex flex-col justify-between transition-transform duration-200 lg:translate-x-0 ${
               mobileNavOpen ? 'translate-x-0' : '-translate-x-full'
             }`}
           >
             <div className="flex-1 min-h-0 flex flex-col">
               {/* Brand Wordmark + Emblem */}
-              <div className="h-16 px-5 shrink-0 flex items-center justify-between border-b border-zinc-200 dark:border-[#2A241B]">
+              <div className="h-16 px-5 shrink-0 flex items-center justify-between border-b border-edge">
                 <div className="flex items-center gap-2.5 min-w-0">
                   <img
                     src={publicAssetUrl('/brand/logo-only.png')}
                     alt="Logo Emaspedia"
                     className="w-8 h-8 object-contain shrink-0"
                   />
-                  <span className="font-serif text-xl font-semibold tracking-tight text-zinc-900 dark:text-[#F6F2EA] whitespace-nowrap">
+                  <span className="font-serif text-xl font-semibold tracking-tight text-fg whitespace-nowrap">
                     Emaspedia
                   </span>
                 </div>
                 <button
                   type="button"
                   onClick={() => setMobileNavOpen(false)}
-                  className="lg:hidden p-1 text-zinc-500 dark:text-[#A89F91] hover:text-zinc-900 dark:hover:text-[#F6F2EA]"
+                  className="lg:hidden p-1 text-fg-muted hover:text-fg"
                   aria-label="Tutup navigasi"
                 >
                   <X className="w-5 h-5" />
@@ -744,7 +744,7 @@ export default function App() {
               <nav className="p-4 space-y-5" aria-label="Menu utama dashboard">
                 {NAV_GROUPS.map((group) => (
                   <div key={group.title} className="space-y-1">
-                    <p className="px-3.5 pb-1 text-[10px] font-semibold uppercase tracking-[0.14em] text-zinc-400 dark:text-[#787063]">
+                    <p className="px-3.5 pb-1 text-[10px] font-semibold uppercase tracking-[0.14em] text-fg-faint">
                       {group.title}
                     </p>
                     {group.items.map((item) => {
@@ -757,22 +757,20 @@ export default function App() {
                           onClick={() => selectSection(item.id)}
                           className={`w-full flex items-center justify-between gap-2 px-3.5 py-2 text-sm font-medium rounded-lg transition-colors whitespace-nowrap border ${
                             isActive
-                              ? 'bg-[#FBF8F1] text-[#785315] border-[#E6D2A8]/60 dark:bg-[#D4AF6A]/12 dark:text-[#E8CA82] dark:border-[#D4AF6A]/30'
-                              : 'border-transparent text-zinc-600 dark:text-[#A89F91] hover:text-zinc-900 dark:hover:text-[#F6F2EA] hover:bg-zinc-50 dark:hover:bg-[#1D1A15]'
+                              ? 'bg-surface-active text-accent-ink border-accent-border'
+                              : 'border-transparent text-fg-muted hover:text-fg hover:bg-surface-hover'
                           }`}
                         >
                           <span className="flex items-center gap-3 min-w-0">
                             <Icon
                               className={`w-4 h-4 shrink-0 ${
-                                isActive
-                                  ? 'text-[#966A1E] dark:text-[#E5C478]'
-                                  : 'text-zinc-400 dark:text-[#787063]'
+                                isActive ? 'text-accent' : 'text-fg-faint'
                               }`}
                             />
                             <span className="truncate">{item.label}</span>
                           </span>
                           {item.id === 'inquiries' && unreadInquiriesCount > 0 && (
-                            <span className="inline-flex items-center justify-center min-w-[20px] h-5 px-1.5 text-[10px] font-mono font-semibold rounded-full bg-[#966A1E] text-white dark:bg-[#D4AF6A] dark:text-[#14110B]">
+                            <span className="inline-flex items-center justify-center min-w-[20px] h-5 px-1.5 text-[10px] font-mono font-semibold rounded-full bg-accent-solid text-accent-solid-fg">
                               {unreadInquiriesCount}
                             </span>
                           )}
@@ -784,18 +782,18 @@ export default function App() {
               </nav>
 
               {/* Compact Reference Price Summary */}
-              <div className="mx-4 mt-2 p-3 rounded-xl border border-zinc-200/80 dark:border-[#D4AF6A]/25 bg-zinc-50/70 dark:bg-[#1A1712]">
-                <p className="text-xs text-zinc-500 dark:text-[#A89F91]">
+              <div className="mx-4 mt-2 p-3 rounded-xl border border-edge bg-surface-inset">
+                <p className="text-xs text-fg-muted">
                   Acuan 24K · {base24K?.karat ?? 'Antam 2026'}
                 </p>
-                <p className="mt-1 text-base font-semibold font-mono tabular-nums text-zinc-900 dark:text-[#E5C478]">
+                <p className="mt-1 text-base font-semibold font-mono tabular-nums text-fg dark:text-accent-bright">
                   {base24K ? formatIDR(base24K.sellPrice) : '-'}
-                  <span className="text-xs font-sans font-normal text-zinc-500 dark:text-[#8E8475]"> /gr</span>
+                  <span className="text-xs font-sans font-normal text-fg-muted"> /gr</span>
                 </p>
-                <p className="mt-0.5 text-[11px] font-mono text-zinc-600 dark:text-[#C5BDB0]">
+                <p className="mt-0.5 text-[11px] font-mono text-fg-secondary">
                   Buyback {base24K ? formatIDR(base24K.buybackPrice) : '-'}
                 </p>
-                <p className="mt-0.5 text-[10px] font-mono text-zinc-400 dark:text-[#787063]">
+                <p className="mt-0.5 text-[10px] font-mono text-fg-faint">
                   Diperbarui {base24K?.updatedAt ?? '-'}
                 </p>
               </div>
@@ -803,18 +801,18 @@ export default function App() {
             </div>
 
             {/* Footer Account, Logout & Reset Action */}
-            <div className="p-4 border-t border-zinc-200 dark:border-[#2A241B] space-y-2.5">
+            <div className="p-4 border-t border-edge space-y-2.5">
               <div className="px-2">
                 <div className="flex items-center justify-between gap-2">
-                  <p className="text-xs font-semibold text-zinc-900 dark:text-[#F6F2EA] truncate">
+                  <p className="text-xs font-semibold text-fg truncate">
                     {currentUser?.name ?? 'Administrator'}
                   </p>
-                  <span className="inline-flex items-center gap-1 px-1.5 py-0.5 text-[10px] font-medium bg-[#FBF8F1] dark:bg-[#252015] text-[#785315] dark:text-[#E5C478] border border-[#E6D2A8] dark:border-[#D4AF6A]/35 rounded shrink-0">
+                  <span className="inline-flex items-center gap-1 px-1.5 py-0.5 text-[10px] font-medium bg-accent-soft text-accent-ink border border-accent-border rounded shrink-0">
                     <Shield className="w-2.5 h-2.5" />
                     Admin
                   </span>
                 </div>
-                <p className="text-[11px] font-mono text-zinc-500 dark:text-[#8E8475] truncate mt-0.5">
+                <p className="text-[11px] font-mono text-fg-faint truncate mt-0.5">
                   {currentUser?.email ?? '-'}
                 </p>
               </div>
@@ -823,7 +821,7 @@ export default function App() {
                 type="button"
                 disabled={isResetting || isLoading}
                 onClick={() => void handleResetDemo()}
-                className="w-full inline-flex items-center justify-center gap-1.5 h-8 px-3 text-xs font-medium text-zinc-600 dark:text-[#C5BDB0] hover:text-zinc-900 dark:hover:text-[#F6F2EA] bg-zinc-50 dark:bg-[#1D1A15] hover:bg-zinc-100 dark:hover:bg-[#262119] border border-zinc-200 dark:border-[#2E271D] rounded-lg transition-colors whitespace-nowrap disabled:opacity-50"
+                className="w-full inline-flex items-center justify-center gap-1.5 h-8 px-3 text-xs font-medium text-fg-secondary hover:text-fg bg-surface-input hover:bg-surface-hover border border-edge rounded-lg transition-colors whitespace-nowrap disabled:opacity-50"
               >
                 <RotateCcw className={`w-3.5 h-3.5 ${isResetting ? 'animate-spin' : ''}`} />
                 {isResetting ? 'Mengatur Ulang...' : 'Atur Ulang Data Awal'}
@@ -843,35 +841,35 @@ export default function App() {
           {/* Main Content Column */}
           <div className="flex-1 min-w-0 flex flex-col">
             {/* Top Bar Contract: Breadcrumb on Left, Theme Toggle + Primary Action on Right */}
-            <header className="sticky top-0 z-30 h-16 bg-white/95 dark:bg-[#13110E]/90 backdrop-blur-xs border-b border-zinc-200 dark:border-[#2A241B] px-6 lg:px-8 flex items-center justify-between gap-4">
+            <header className="sticky top-0 z-30 h-16 bg-sidebar/95 backdrop-blur-xs border-b border-edge px-6 lg:px-8 flex items-center justify-between gap-4">
               <div className="flex items-center gap-3 min-w-0">
                 <button
                   type="button"
                   onClick={() => setMobileNavOpen(true)}
-                  className="lg:hidden p-1.5 -ml-1.5 text-zinc-600 dark:text-[#A89F91] hover:text-zinc-900 dark:hover:text-[#F6F2EA] rounded-md"
+                  className="lg:hidden p-1.5 -ml-1.5 text-fg-muted hover:text-fg rounded-md"
                   aria-label="Buka menu navigasi"
                 >
                   <Menu className="w-5 h-5" />
                 </button>
 
                 <div className="flex items-center gap-2 text-sm truncate">
-                  <span className="text-zinc-500 dark:text-[#8E8475] hidden sm:inline">Emaspedia</span>
-                  <span className="text-zinc-300 dark:text-[#3B3327] hidden sm:inline" aria-hidden="true">
+                  <span className="text-fg-muted hidden sm:inline">Emaspedia</span>
+                  <span className="text-edge-strong hidden sm:inline" aria-hidden="true">
                     /
                   </span>
-                  <span className="font-semibold text-zinc-900 dark:text-[#F6F2EA] truncate">
+                  <span className="font-semibold text-fg truncate">
                     {currentNav.breadcrumb}
                   </span>
                 </div>
               </div>
 
               <div className="flex items-center gap-2.5 shrink-0">
-                <ThemeToggle theme={theme} onToggle={toggleTheme} />
+                <ThemeToggle theme={theme} onSelectTheme={setTheme} align="right" />
                 {activeSection === 'prices' ? (
                   <button
                     type="button"
                     onClick={() => setActiveSection('preview')}
-                    className="inline-flex items-center gap-1.5 h-9 px-4 text-xs font-medium rounded-lg transition-all whitespace-nowrap shrink-0 text-white bg-zinc-900 hover:bg-zinc-800 dark:bg-gradient-to-b dark:from-[#E5C67E] dark:to-[#B88933] dark:text-[#14110B] dark:font-semibold dark:hover:from-[#EED394] dark:hover:to-[#C8983E] dark:shadow-[0_2px_12px_rgba(212,175,106,0.2)]"
+                    className="btn-cta inline-flex items-center gap-1.5 h-9 px-4 text-xs font-semibold rounded-lg transition-all whitespace-nowrap shrink-0"
                   >
                     Pratinjau Harga di Web
                   </button>
@@ -879,7 +877,7 @@ export default function App() {
                   <button
                     type="button"
                     onClick={() => setActiveSection('prices')}
-                    className="inline-flex items-center gap-1.5 h-9 px-4 text-xs font-medium rounded-lg transition-all whitespace-nowrap shrink-0 text-white bg-zinc-900 hover:bg-zinc-800 dark:bg-gradient-to-b dark:from-[#E5C67E] dark:to-[#B88933] dark:text-[#14110B] dark:font-semibold dark:hover:from-[#EED394] dark:hover:to-[#C8983E] dark:shadow-[0_2px_12px_rgba(212,175,106,0.2)]"
+                    className="btn-cta inline-flex items-center gap-1.5 h-9 px-4 text-xs font-semibold rounded-lg transition-all whitespace-nowrap shrink-0"
                   >
                     Kelola Harga Emas
                   </button>
@@ -924,29 +922,29 @@ export default function App() {
                   aria-busy="true"
                   aria-label="Memuat dashboard"
                 >
-                  <div className="h-12 w-72 bg-zinc-200/70 dark:bg-[#231F18] rounded-lg" />
+                  <div className="h-12 w-72 bg-edge/70 rounded-lg" />
                   <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-4">
                     {[1, 2, 3, 4].map((i) => (
-                      <div key={i} className="h-28 bg-white dark:bg-[#161411] border border-zinc-200 dark:border-[#2A241B] rounded-xl" />
+                      <div key={i} className="h-28 bg-surface border border-edge rounded-xl" />
                     ))}
                   </div>
-                  <div className="h-80 bg-white dark:bg-[#161411] border border-zinc-200 dark:border-[#2A241B] rounded-xl" />
+                  <div className="h-80 bg-surface border border-edge rounded-xl" />
                 </div>
               ) : loadError || !initialInsights || !heroContent || !siteSettings ? (
-                <div className="bg-white dark:bg-[#161411] border border-zinc-200 dark:border-[#2A241B] rounded-xl p-8 text-center space-y-4">
+                <div className="bg-surface border border-edge rounded-xl p-8 text-center space-y-4">
                   <AlertCircle className="w-8 h-8 text-red-500 dark:text-red-400 mx-auto" />
                   <div>
-                    <h2 className="text-base font-semibold text-zinc-900 dark:text-[#F6F2EA]">
+                    <h2 className="text-base font-semibold text-fg">
                       Tidak dapat terhubung ke API Dashboard
                     </h2>
-                    <p className="text-sm text-zinc-600 dark:text-[#A89F91] mt-1">
+                    <p className="text-sm text-fg-muted mt-1">
                       {loadError ?? 'Pastikan server backend sedang berjalan.'}
                     </p>
                   </div>
                   <button
                     type="button"
                     onClick={() => void loadDashboard()}
-                    className="inline-flex items-center gap-2 h-9 px-4 text-xs font-medium rounded-lg text-white bg-zinc-900 hover:bg-zinc-800 dark:bg-gradient-to-b dark:from-[#E5C67E] dark:to-[#B88933] dark:text-[#14110B] dark:font-semibold"
+                    className="btn-cta inline-flex items-center gap-2 h-9 px-4 text-xs font-semibold rounded-lg transition-all"
                   >
                     <RefreshCw className="w-3.5 h-3.5" />
                     Coba Lagi
@@ -960,6 +958,7 @@ export default function App() {
                       liveEvents={liveEvents}
                       refreshKey={insightsVersion}
                       isDark={isDark}
+                      theme={theme}
                       onOpenPreview={() => setActiveSection('preview')}
                     />
                   )}
@@ -1040,7 +1039,7 @@ export default function App() {
           {/* Logout Confirmation Modal */}
           {showLogoutModal && (
             <div
-              className="fixed inset-0 z-50 bg-zinc-950/40 dark:bg-black/70 backdrop-blur-[2px] flex items-center justify-center p-4"
+              className="fixed inset-0 z-50 bg-backdrop backdrop-blur-[2px] flex items-center justify-center p-4"
               role="dialog"
               aria-modal="true"
               aria-labelledby="logout-confirm-title"
@@ -1049,15 +1048,15 @@ export default function App() {
               }}
             >
               <div
-                className="bg-white dark:bg-[#161411] border border-zinc-200 dark:border-[#2C251B] rounded-xl w-full max-w-sm shadow-xl overflow-hidden"
+                className="bg-surface border border-edge rounded-xl w-full max-w-sm shadow-xl overflow-hidden"
                 onClick={(e) => e.stopPropagation()}
               >
-                <div className="px-6 py-4 border-b border-zinc-200 dark:border-[#241F17] flex items-center justify-between">
+                <div className="px-6 py-4 border-b border-edge-subtle flex items-center justify-between">
                   <div className="flex items-center gap-2.5">
                     <div className="w-8 h-8 rounded-lg bg-red-50 dark:bg-red-950/50 border border-red-200/80 dark:border-red-500/35 text-red-700 dark:text-red-300 flex items-center justify-center shrink-0">
                       <LogOut className="w-4 h-4" />
                     </div>
-                    <h3 id="logout-confirm-title" className="text-base font-semibold text-zinc-900 dark:text-[#F6F2EA]">
+                    <h3 id="logout-confirm-title" className="text-base font-semibold text-fg">
                       Keluar dari Sesi Admin?
                     </h3>
                   </div>
@@ -1065,7 +1064,7 @@ export default function App() {
                     type="button"
                     disabled={isLoggingOut}
                     onClick={() => setShowLogoutModal(false)}
-                    className="text-zinc-400 dark:text-[#8E8475] hover:text-zinc-700 dark:hover:text-[#F6F2EA] disabled:opacity-40"
+                    className="text-fg-faint hover:text-fg disabled:opacity-40"
                     aria-label="Tutup konfirmasi keluar"
                   >
                     <X className="w-4 h-4" />
@@ -1073,21 +1072,21 @@ export default function App() {
                 </div>
 
                 <div className="p-6 space-y-2">
-                  <p className="text-sm text-zinc-600 dark:text-[#A89F91] leading-relaxed">
+                  <p className="text-sm text-fg-muted leading-relaxed">
                     Anda akan keluar dari akun{' '}
-                    <span className="font-mono text-xs font-medium text-zinc-900 dark:text-[#E5C478]">
+                    <span className="font-mono text-xs font-medium text-fg dark:text-accent-bright">
                       {currentUser?.email ?? '-'}
                     </span>
                     . Perubahan yang belum dipublikasikan tidak akan tersimpan.
                   </p>
                 </div>
 
-                <div className="px-6 py-4 bg-zinc-50 dark:bg-[#13110E] border-t border-zinc-200 dark:border-[#241F17] flex items-center justify-end gap-2">
+                <div className="px-6 py-4 bg-sidebar border-t border-edge-subtle flex items-center justify-end gap-2">
                   <button
                     type="button"
                     disabled={isLoggingOut}
                     onClick={() => setShowLogoutModal(false)}
-                    className="h-9 px-4 text-xs font-medium text-zinc-700 dark:text-[#C5BDB0] bg-white dark:bg-[#1D1A15] border border-zinc-200 dark:border-[#2E271D] rounded-lg hover:bg-zinc-50 dark:hover:bg-[#262119] disabled:opacity-50"
+                    className="h-9 px-4 text-xs font-medium text-fg-secondary bg-surface-input border border-edge rounded-lg hover:bg-surface-hover disabled:opacity-50"
                   >
                     Batal
                   </button>

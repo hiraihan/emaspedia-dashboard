@@ -151,25 +151,25 @@ export function ContentManagerView({
   return (
     <div className="space-y-8">
       {/* Header */}
-      <div className="flex flex-col lg:flex-row lg:items-end justify-between gap-4 pb-6 border-b border-zinc-200 dark:border-[#2A241B]">
+      <div className="flex flex-col lg:flex-row lg:items-end justify-between gap-4 pb-6 border-b border-edge">
         <div>
-          <h1 className="text-2xl font-semibold tracking-tight text-zinc-900 dark:text-[#F6F2EA]">
+          <h1 className="text-2xl font-semibold tracking-tight text-fg">
             Beranda, Navigasi &amp; Profil Website
           </h1>
-          <p className="mt-1 text-sm text-zinc-600 dark:text-[#A89F91]">
+          <p className="mt-1 text-sm text-fg-muted">
             Atur tampilan halaman depan Emaspedia, susunan 7 menu navigasi website, serta informasi kontak dan media sosial resmi.
           </p>
         </div>
 
         <div className="flex items-center gap-3">
-          <div className="inline-flex items-center p-1 bg-zinc-100 dark:bg-[#1D1A15] border border-zinc-200 dark:border-[#2E271D] rounded-lg">
+          <div className="inline-flex items-center p-1 bg-surface-inset border border-edge rounded-lg">
             <button
               type="button"
               onClick={() => setActiveTab('banner')}
               className={`px-3 py-1.5 text-xs font-medium rounded-md transition-colors whitespace-nowrap shrink-0 ${
                 activeTab === 'banner'
-                  ? 'bg-white dark:bg-[#2A2318] text-zinc-900 dark:text-[#E5C478] shadow-xs dark:border dark:border-[#D4AF6A]/25'
-                  : 'text-zinc-600 dark:text-[#A89F91] hover:text-zinc-900 dark:hover:text-[#F6F2EA]'
+                  ? 'bg-surface-elevated text-accent-ink shadow-xs border border-accent-border'
+                  : 'text-fg-muted hover:text-fg border border-transparent'
               }`}
             >
               Hero &amp; Beranda
@@ -179,8 +179,8 @@ export function ContentManagerView({
               onClick={() => setActiveTab('menus')}
               className={`px-3 py-1.5 text-xs font-medium rounded-md transition-colors whitespace-nowrap shrink-0 ${
                 activeTab === 'menus'
-                  ? 'bg-white dark:bg-[#2A2318] text-zinc-900 dark:text-[#E5C478] shadow-xs dark:border dark:border-[#D4AF6A]/25'
-                  : 'text-zinc-600 dark:text-[#A89F91] hover:text-zinc-900 dark:hover:text-[#F6F2EA]'
+                  ? 'bg-surface-elevated text-accent-ink shadow-xs border border-accent-border'
+                  : 'text-fg-muted hover:text-fg border border-transparent'
               }`}
             >
               Menu Navigasi ({menuClicks.length})
@@ -190,8 +190,8 @@ export function ContentManagerView({
               onClick={() => setActiveTab('site')}
               className={`px-3 py-1.5 text-xs font-medium rounded-md transition-colors whitespace-nowrap shrink-0 ${
                 activeTab === 'site'
-                  ? 'bg-white dark:bg-[#2A2318] text-zinc-900 dark:text-[#E5C478] shadow-xs dark:border dark:border-[#D4AF6A]/25'
-                  : 'text-zinc-600 dark:text-[#A89F91] hover:text-zinc-900 dark:hover:text-[#F6F2EA]'
+                  ? 'bg-surface-elevated text-accent-ink shadow-xs border border-accent-border'
+                  : 'text-fg-muted hover:text-fg border border-transparent'
               }`}
             >
               Profil &amp; Kontak
@@ -203,16 +203,16 @@ export function ContentManagerView({
       {savedToast && (
         <div
           role="status"
-          className="flex items-center justify-between px-4 py-3 bg-[#FBF8F1] dark:bg-[#211C13] border border-[#E6D2A8] dark:border-[#D4AF6A]/35 rounded-lg text-sm text-zinc-900 dark:text-[#F6F2EA]"
+          className="flex items-center justify-between px-4 py-3 bg-accent-soft border border-accent-border rounded-lg text-sm text-fg"
         >
           <span className="inline-flex items-center gap-2 font-medium">
-            <Check className="w-4 h-4 text-[#966A1E] dark:text-[#E5C478]" />
+            <Check className="w-4 h-4 text-accent-ink" />
             {savedToast}
           </span>
           <button
             type="button"
             onClick={onOpenPreview}
-            className="text-xs font-medium text-[#966A1E] dark:text-[#E5C478] underline hover:text-[#785315] dark:hover:text-[#F2D590]"
+            className="text-xs font-medium text-accent-ink underline hover:opacity-80"
           >
             Lihat di Pratinjau Website
           </button>
@@ -224,13 +224,13 @@ export function ContentManagerView({
         <div className="grid grid-cols-1 xl:grid-cols-12 gap-6 items-start">
           <form
             onSubmit={(e) => void handleSaveHero(e)}
-            className="xl:col-span-7 bg-white dark:bg-[#161411] border border-zinc-200 dark:border-[#2A241B] rounded-xl p-6 space-y-5"
+            className="xl:col-span-7 bg-surface border border-edge rounded-xl p-6 space-y-5"
           >
-            <div className="pb-4 border-b border-zinc-100 dark:border-[#241F17]">
-              <h2 className="text-base font-semibold text-zinc-900 dark:text-[#F6F2EA]">
+            <div className="pb-4 border-b border-edge-subtle">
+              <h2 className="text-base font-semibold text-fg">
                 Pengaturan Hero &amp; Pita Informasi
               </h2>
-              <p className="text-xs text-zinc-500 dark:text-[#A89F91] mt-0.5">
+              <p className="text-xs text-fg-muted mt-0.5">
                 Perubahan teks akan langsung diterapkan pada halaman depan website Emaspedia.
               </p>
             </div>
@@ -238,10 +238,10 @@ export function ContentManagerView({
             <div className="space-y-4">
               <div className="flex items-center justify-between gap-4">
                 <div>
-                  <label className="text-sm font-medium text-zinc-900 dark:text-[#F6F2EA]">
+                  <label className="text-sm font-medium text-fg">
                     Pita Pengumuman Atas
                   </label>
-                  <p className="text-xs text-zinc-500 dark:text-[#A89F91]">
+                  <p className="text-xs text-fg-muted">
                     Tampilkan informasi jam pembaruan harga atau pengumuman di atas navigasi website.
                   </p>
                 </div>
@@ -254,13 +254,15 @@ export function ContentManagerView({
                   }
                   className={`relative inline-flex h-5 w-9 shrink-0 items-center rounded-full transition-colors ${
                     heroDraft.announcementEnabled
-                      ? 'bg-zinc-900 dark:bg-[#D4AF6A]'
-                      : 'bg-zinc-200 dark:bg-[#2E271D]'
+                      ? 'bg-accent-solid'
+                      : 'bg-edge'
                   }`}
                 >
                   <span
-                    className={`inline-block h-3.5 w-3.5 transform rounded-full bg-white dark:bg-[#14110B] transition-transform ${
-                      heroDraft.announcementEnabled ? 'translate-x-4.5' : 'translate-x-1'
+                    className={`inline-block h-3.5 w-3.5 transform rounded-full transition-transform ${
+                      heroDraft.announcementEnabled
+                        ? 'translate-x-4.5 bg-accent-solid-fg'
+                        : 'translate-x-1 bg-fg-muted'
                     }`}
                   />
                 </button>
@@ -268,7 +270,7 @@ export function ContentManagerView({
 
               {heroDraft.announcementEnabled && (
                 <div>
-                  <label className="block text-xs font-medium text-zinc-700 dark:text-[#D6CEC0] mb-1.5">
+                  <label className="block text-xs font-medium text-fg-secondary mb-1.5">
                     Teks Pita Pengumuman
                   </label>
                   <input
@@ -277,13 +279,13 @@ export function ContentManagerView({
                     onChange={(e) =>
                       setHeroDraft((h) => ({ ...h, announcementText: e.target.value }))
                     }
-                    className="w-full h-9 px-3 text-sm bg-white dark:bg-[#1D1A15] border border-zinc-200 dark:border-[#30281E] text-zinc-900 dark:text-[#F6F2EA] rounded-lg focus:outline-none focus:border-[#B4832C] dark:focus:border-[#D4AF6A]"
+                    className="w-full h-9 px-3 text-sm bg-surface-input border border-edge text-fg rounded-lg focus:outline-none focus:border-ring-accent"
                   />
                 </div>
               )}
 
               <div>
-                <label className="block text-xs font-medium text-zinc-700 dark:text-[#D6CEC0] mb-1.5">
+                <label className="block text-xs font-medium text-fg-secondary mb-1.5">
                   Judul Utama Hero (Headline)
                 </label>
                 <input
@@ -291,25 +293,25 @@ export function ContentManagerView({
                   required
                   value={heroDraft.headline}
                   onChange={(e) => setHeroDraft((h) => ({ ...h, headline: e.target.value }))}
-                  className="w-full h-10 px-3 text-sm bg-white dark:bg-[#1D1A15] border border-zinc-200 dark:border-[#30281E] text-zinc-900 dark:text-[#F6F2EA] rounded-lg focus:outline-none focus:border-[#B4832C] dark:focus:border-[#D4AF6A]"
+                  className="w-full h-10 px-3 text-sm bg-surface-input border border-edge text-fg rounded-lg focus:outline-none focus:border-ring-accent"
                 />
               </div>
 
               <div>
-                <label className="block text-xs font-medium text-zinc-700 dark:text-[#D6CEC0] mb-1.5">
+                <label className="block text-xs font-medium text-fg-secondary mb-1.5">
                   Deskripsi Pendukung
                 </label>
                 <textarea
                   rows={3}
                   value={heroDraft.subheadline}
                   onChange={(e) => setHeroDraft((h) => ({ ...h, subheadline: e.target.value }))}
-                  className="w-full p-3 text-sm bg-white dark:bg-[#1D1A15] border border-zinc-200 dark:border-[#30281E] text-zinc-900 dark:text-[#F6F2EA] rounded-lg focus:outline-none focus:border-[#B4832C] dark:focus:border-[#D4AF6A]"
+                  className="w-full p-3 text-sm bg-surface-input border border-edge text-fg rounded-lg focus:outline-none focus:border-ring-accent"
                 />
               </div>
 
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                 <div>
-                  <label className="block text-xs font-medium text-zinc-700 dark:text-[#D6CEC0] mb-1.5">
+                  <label className="block text-xs font-medium text-fg-secondary mb-1.5">
                     Tombol Utama (Ke /harga-emas)
                   </label>
                   <input
@@ -318,11 +320,11 @@ export function ContentManagerView({
                     onChange={(e) =>
                       setHeroDraft((h) => ({ ...h, primaryCtaLabel: e.target.value }))
                     }
-                    className="w-full h-9 px-3 text-sm bg-white dark:bg-[#1D1A15] border border-zinc-200 dark:border-[#30281E] text-zinc-900 dark:text-[#F6F2EA] rounded-lg focus:outline-none focus:border-[#B4832C] dark:focus:border-[#D4AF6A]"
+                    className="w-full h-9 px-3 text-sm bg-surface-input border border-edge text-fg rounded-lg focus:outline-none focus:border-ring-accent"
                   />
                 </div>
                 <div>
-                  <label className="block text-xs font-medium text-zinc-700 dark:text-[#D6CEC0] mb-1.5">
+                  <label className="block text-xs font-medium text-fg-secondary mb-1.5">
                     Tombol Sekunder (Ke /kalkulator)
                   </label>
                   <input
@@ -331,17 +333,17 @@ export function ContentManagerView({
                     onChange={(e) =>
                       setHeroDraft((h) => ({ ...h, secondaryCtaLabel: e.target.value }))
                     }
-                    className="w-full h-9 px-3 text-sm bg-white dark:bg-[#1D1A15] border border-zinc-200 dark:border-[#30281E] text-zinc-900 dark:text-[#F6F2EA] rounded-lg focus:outline-none focus:border-[#B4832C] dark:focus:border-[#D4AF6A]"
+                    className="w-full h-9 px-3 text-sm bg-surface-input border border-edge text-fg rounded-lg focus:outline-none focus:border-ring-accent"
                   />
                 </div>
               </div>
 
-              <div className="flex items-center justify-between gap-4 pt-3 border-t border-zinc-100 dark:border-[#241F17]">
+              <div className="flex items-center justify-between gap-4 pt-3 border-t border-edge-subtle">
                 <div>
-                  <label className="text-sm font-medium text-zinc-900 dark:text-[#F6F2EA]">
+                  <label className="text-sm font-medium text-fg">
                     Tampilkan Pita Ticker Harga Berjalan di Beranda
                   </label>
-                  <p className="text-xs text-zinc-500 dark:text-[#A89F91]">
+                  <p className="text-xs text-fg-muted">
                     Menampilkan ringkasan harga emas per berat di bawah section Hero.
                   </p>
                 </div>
@@ -354,31 +356,33 @@ export function ContentManagerView({
                   }
                   className={`relative inline-flex h-5 w-9 shrink-0 items-center rounded-full transition-colors ${
                     heroDraft.showLivePriceStrip
-                      ? 'bg-zinc-900 dark:bg-[#D4AF6A]'
-                      : 'bg-zinc-200 dark:bg-[#2E271D]'
+                      ? 'bg-accent-solid'
+                      : 'bg-edge'
                   }`}
                 >
                   <span
-                    className={`inline-block h-3.5 w-3.5 transform rounded-full bg-white dark:bg-[#14110B] transition-transform ${
-                      heroDraft.showLivePriceStrip ? 'translate-x-4.5' : 'translate-x-1'
+                    className={`inline-block h-3.5 w-3.5 transform rounded-full transition-transform ${
+                      heroDraft.showLivePriceStrip
+                        ? 'translate-x-4.5 bg-accent-solid-fg'
+                        : 'translate-x-1 bg-fg-muted'
                     }`}
                   />
                 </button>
               </div>
             </div>
 
-            <div className="pt-4 border-t border-zinc-100 dark:border-[#241F17] flex items-center justify-end gap-3">
+            <div className="pt-4 border-t border-edge-subtle flex items-center justify-end gap-3">
               <button
                 type="button"
                 onClick={() => setHeroDraft(heroContent)}
-                className="h-9 px-4 text-xs font-medium text-zinc-600 dark:text-[#A89F91] hover:text-zinc-900 dark:hover:text-[#F6F2EA]"
+                className="h-9 px-4 text-xs font-medium text-fg-muted hover:text-fg"
               >
                 Reset
               </button>
               <button
                 type="submit"
                 disabled={isSubmitting}
-                className="h-9 px-4 text-xs font-medium rounded-lg transition-all disabled:opacity-50 text-white bg-zinc-900 hover:bg-zinc-800 dark:bg-gradient-to-b dark:from-[#E5C67E] dark:to-[#B88933] dark:text-[#14110B] dark:font-semibold"
+                className="h-9 px-4 text-xs font-semibold rounded-lg transition-all disabled:opacity-50 btn-cta"
               >
                 {isSubmitting ? 'Menyimpan...' : 'Simpan Perubahan Hero'}
               </button>
@@ -386,15 +390,15 @@ export function ContentManagerView({
           </form>
 
           {/* Compact Visual Preview */}
-          <div className="xl:col-span-5 bg-white dark:bg-[#161411] border border-zinc-200 dark:border-[#2A241B] rounded-xl overflow-hidden">
-            <div className="px-6 py-4 border-b border-zinc-200 dark:border-[#241F17] flex items-center justify-between">
-              <span className="text-sm font-semibold text-zinc-900 dark:text-[#F6F2EA]">
+          <div className="xl:col-span-5 bg-surface border border-edge rounded-xl overflow-hidden">
+            <div className="px-6 py-4 border-b border-edge-subtle flex items-center justify-between">
+              <span className="text-sm font-semibold text-fg">
                 Pratinjau Ringkas Hero Emaspedia
               </span>
               <button
                 type="button"
                 onClick={onOpenPreview}
-                className="text-xs font-medium text-[#966A1E] dark:text-[#E5C478] hover:text-[#785315] dark:hover:text-[#F2D590]"
+                className="text-xs font-medium text-accent-ink hover:opacity-80"
               >
                 Buka Pratinjau Penuh
               </button>
@@ -448,12 +452,12 @@ export function ContentManagerView({
 
       {/* TAB 2: Website Navigation Menus */}
       {activeTab === 'menus' && (
-        <section className="bg-white dark:bg-[#161411] border border-zinc-200 dark:border-[#2A241B] rounded-xl overflow-hidden">
-          <div className="p-6 pb-4 border-b border-zinc-200 dark:border-[#241F17]">
-            <h2 className="text-base font-semibold text-zinc-900 dark:text-[#F6F2EA]">
+        <section className="bg-surface border border-edge rounded-xl overflow-hidden">
+          <div className="p-6 pb-4 border-b border-edge-subtle">
+            <h2 className="text-base font-semibold text-fg">
               Susunan Menu Navigasi Website Emaspedia
             </h2>
-            <p className="text-xs text-zinc-500 dark:text-[#A89F91] mt-0.5">
+            <p className="text-xs text-fg-muted mt-0.5">
               Ubah label, atur urutan tampil, atau sembunyikan menu di Navbar &amp; Footer website sambil membandingkan jumlah kliknya.
             </p>
           </div>
@@ -461,7 +465,7 @@ export function ContentManagerView({
           <div className="overflow-x-auto">
             <table className="w-full text-left border-collapse">
               <thead>
-                <tr className="border-b border-zinc-200 dark:border-[#241F17] bg-zinc-50/70 dark:bg-[#1A1712] text-xs font-medium text-zinc-500 dark:text-[#A89F91]">
+                <tr className="border-b border-edge-subtle bg-surface-table-head text-xs font-medium text-fg-muted">
                   <th className="py-3 pl-6 pr-2 w-20">Urutan</th>
                   <th className="py-3 px-3">Label Menu di Website</th>
                   <th className="py-3 px-3">Rute Website</th>
@@ -470,9 +474,9 @@ export function ContentManagerView({
                   <th className="py-3 pl-3 pr-6 text-right">Tampilkan di Web</th>
                 </tr>
               </thead>
-              <tbody className="divide-y divide-zinc-100 dark:divide-[#221D16] text-sm">
+              <tbody className="divide-y divide-edge-subtle text-sm">
                 {menuClicks.map((menu, idx) => (
-                  <tr key={menu.id} className="hover:bg-zinc-50/60 dark:hover:bg-[#1E1A14]">
+                  <tr key={menu.id} className="hover:bg-surface-hover">
                     <td className="py-3 pl-6 pr-2">
                       <div className="inline-flex items-center gap-1">
                         <button
@@ -480,7 +484,7 @@ export function ContentManagerView({
                           disabled={idx === 0}
                           onClick={() => moveMenu(idx, -1)}
                           aria-label={`Naikkan urutan ${menu.label}`}
-                          className="p-1 text-zinc-400 hover:text-zinc-900 dark:hover:text-[#E5C478] disabled:opacity-30"
+                          className="p-1 text-fg-faint hover:text-accent-ink disabled:opacity-30"
                         >
                           <ArrowUp className="w-3.5 h-3.5" />
                         </button>
@@ -489,7 +493,7 @@ export function ContentManagerView({
                           disabled={idx === menuClicks.length - 1}
                           onClick={() => moveMenu(idx, 1)}
                           aria-label={`Turunkan urutan ${menu.label}`}
-                          className="p-1 text-zinc-400 hover:text-zinc-900 dark:hover:text-[#E5C478] disabled:opacity-30"
+                          className="p-1 text-fg-faint hover:text-accent-ink disabled:opacity-30"
                         >
                           <ArrowDown className="w-3.5 h-3.5" />
                         </button>
@@ -502,16 +506,16 @@ export function ContentManagerView({
                         onChange={(e) => handleMenuLabelChange(menu.id, e.target.value)}
                         onBlur={() => handleMenuLabelBlur(menu.id)}
                         aria-label={`Ubah label menu ${menu.path}`}
-                        className="h-8 px-2.5 w-56 text-sm font-medium text-zinc-900 dark:text-[#F6F2EA] bg-white dark:bg-[#1D1A15] border border-zinc-200 dark:border-[#30281E] rounded-md focus:outline-none focus:border-[#B4832C] dark:focus:border-[#D4AF6A]"
+                        className="h-8 px-2.5 w-56 text-sm font-medium text-fg bg-surface-input border border-edge rounded-md focus:outline-none focus:border-ring-accent"
                       />
                     </td>
-                    <td className="py-3 px-3 font-mono text-xs text-zinc-500 dark:text-[#8E8475]">
+                    <td className="py-3 px-3 font-mono text-xs text-fg-faint">
                       {menu.path}
                     </td>
-                    <td className="py-3 px-3 text-xs text-zinc-600 dark:text-[#A89F91]">
+                    <td className="py-3 px-3 text-xs text-fg-muted">
                       {menu.category}
                     </td>
-                    <td className="py-3 px-3 text-right font-mono tabular-nums text-xs font-medium text-zinc-900 dark:text-[#E5C478]">
+                    <td className="py-3 px-3 text-right font-mono tabular-nums text-xs font-medium text-accent-ink">
                       {formatNumberID(menu.clicks)}
                     </td>
                     <td className="py-3 pl-3 pr-6 text-right">
@@ -523,13 +527,15 @@ export function ContentManagerView({
                         onClick={() => toggleMenuVisibility(menu)}
                         className={`relative inline-flex h-5 w-9 shrink-0 items-center rounded-full transition-colors ${
                           menu.visibleOnWeb
-                            ? 'bg-zinc-900 dark:bg-[#D4AF6A]'
-                            : 'bg-zinc-200 dark:bg-[#2E271D]'
+                            ? 'bg-accent-solid'
+                            : 'bg-edge'
                         }`}
                       >
                         <span
-                          className={`inline-block h-3.5 w-3.5 transform rounded-full bg-white dark:bg-[#14110B] transition-transform ${
-                            menu.visibleOnWeb ? 'translate-x-4.5' : 'translate-x-1'
+                          className={`inline-block h-3.5 w-3.5 transform rounded-full transition-transform ${
+                            menu.visibleOnWeb
+                              ? 'translate-x-4.5 bg-accent-solid-fg'
+                              : 'translate-x-1 bg-fg-muted'
                           }`}
                         />
                       </button>
@@ -546,20 +552,20 @@ export function ContentManagerView({
       {activeTab === 'site' && (
         <form
           onSubmit={(e) => void handleSaveSite(e)}
-          className="bg-white dark:bg-[#161411] border border-zinc-200 dark:border-[#2A241B] rounded-xl p-6 space-y-6"
+          className="bg-surface border border-edge rounded-xl p-6 space-y-6"
         >
-          <div className="pb-4 border-b border-zinc-100 dark:border-[#241F17]">
-            <h2 className="text-base font-semibold text-zinc-900 dark:text-[#F6F2EA]">
+          <div className="pb-4 border-b border-edge-subtle">
+            <h2 className="text-base font-semibold text-fg">
               Profil Brand, Kontak &amp; Media Sosial Emaspedia
             </h2>
-            <p className="text-xs text-zinc-500 dark:text-[#A89F91] mt-0.5">
+            <p className="text-xs text-fg-muted mt-0.5">
               Data ini otomatis digunakan pada Footer, Navbar, Kalkulator WhatsApp, dan halaman Kontak website.
             </p>
           </div>
 
           <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
             <div>
-              <label className="block text-xs font-medium text-zinc-700 dark:text-[#D6CEC0] mb-1">
+              <label className="block text-xs font-medium text-fg-secondary mb-1">
                 Nama Brand
               </label>
               <input
@@ -567,82 +573,82 @@ export function ContentManagerView({
                 required
                 value={siteDraft.brandName}
                 onChange={(e) => setSiteDraft((s) => ({ ...s, brandName: e.target.value }))}
-                className="w-full h-9 px-3 text-sm bg-white dark:bg-[#1D1A15] border border-zinc-200 dark:border-[#30281E] text-zinc-900 dark:text-[#F6F2EA] rounded-lg"
+                className="w-full h-9 px-3 text-sm bg-surface-input border border-edge text-fg rounded-lg focus:outline-none focus:border-ring-accent"
               />
             </div>
             <div>
-              <label className="block text-xs font-medium text-zinc-700 dark:text-[#D6CEC0] mb-1">
+              <label className="block text-xs font-medium text-fg-secondary mb-1">
                 Tagline
               </label>
               <input
                 type="text"
                 value={siteDraft.tagline}
                 onChange={(e) => setSiteDraft((s) => ({ ...s, tagline: e.target.value }))}
-                className="w-full h-9 px-3 text-sm bg-white dark:bg-[#1D1A15] border border-zinc-200 dark:border-[#30281E] text-zinc-900 dark:text-[#F6F2EA] rounded-lg"
+                className="w-full h-9 px-3 text-sm bg-surface-input border border-edge text-fg rounded-lg focus:outline-none focus:border-ring-accent"
               />
             </div>
             <div>
-              <label className="block text-xs font-medium text-zinc-700 dark:text-[#D6CEC0] mb-1">
+              <label className="block text-xs font-medium text-fg-secondary mb-1">
                 Tahun Berdiri
               </label>
               <input
                 type="text"
                 value={siteDraft.established}
                 onChange={(e) => setSiteDraft((s) => ({ ...s, established: e.target.value }))}
-                className="w-full h-9 px-3 text-sm font-mono bg-white dark:bg-[#1D1A15] border border-zinc-200 dark:border-[#30281E] text-zinc-900 dark:text-[#F6F2EA] rounded-lg"
+                className="w-full h-9 px-3 text-sm font-mono bg-surface-input border border-edge text-fg rounded-lg focus:outline-none focus:border-ring-accent"
               />
             </div>
           </div>
 
           <div>
-            <label className="block text-xs font-medium text-zinc-700 dark:text-[#D6CEC0] mb-1">
+            <label className="block text-xs font-medium text-fg-secondary mb-1">
               Deskripsi Singkat Footer
             </label>
             <textarea
               rows={2}
               value={siteDraft.description}
               onChange={(e) => setSiteDraft((s) => ({ ...s, description: e.target.value }))}
-              className="w-full p-3 text-sm bg-white dark:bg-[#1D1A15] border border-zinc-200 dark:border-[#30281E] text-zinc-900 dark:text-[#F6F2EA] rounded-lg"
+              className="w-full p-3 text-sm bg-surface-input border border-edge text-fg rounded-lg focus:outline-none focus:border-ring-accent"
             />
           </div>
 
           <div>
-            <label className="block text-xs font-medium text-zinc-700 dark:text-[#D6CEC0] mb-1">
+            <label className="block text-xs font-medium text-fg-secondary mb-1">
               Alamat Cabang Utama (Seturan)
             </label>
             <input
               type="text"
               value={siteDraft.address}
               onChange={(e) => setSiteDraft((s) => ({ ...s, address: e.target.value }))}
-              className="w-full h-9 px-3 text-sm bg-white dark:bg-[#1D1A15] border border-zinc-200 dark:border-[#30281E] text-zinc-900 dark:text-[#F6F2EA] rounded-lg"
+              className="w-full h-9 px-3 text-sm bg-surface-input border border-edge text-fg rounded-lg focus:outline-none focus:border-ring-accent"
             />
           </div>
 
           <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
             <div>
-              <label className="block text-xs font-medium text-zinc-700 dark:text-[#D6CEC0] mb-1">
+              <label className="block text-xs font-medium text-fg-secondary mb-1">
                 Telepon Tampil
               </label>
               <input
                 type="text"
                 value={siteDraft.phoneDisplay}
                 onChange={(e) => setSiteDraft((s) => ({ ...s, phoneDisplay: e.target.value }))}
-                className="w-full h-9 px-3 text-sm font-mono bg-white dark:bg-[#1D1A15] border border-zinc-200 dark:border-[#30281E] text-zinc-900 dark:text-[#F6F2EA] rounded-lg"
+                className="w-full h-9 px-3 text-sm font-mono bg-surface-input border border-edge text-fg rounded-lg focus:outline-none focus:border-ring-accent"
               />
             </div>
             <div>
-              <label className="block text-xs font-medium text-zinc-700 dark:text-[#D6CEC0] mb-1">
+              <label className="block text-xs font-medium text-fg-secondary mb-1">
                 WhatsApp Pusat (Tampil)
               </label>
               <input
                 type="text"
                 value={siteDraft.whatsappDisplay}
                 onChange={(e) => setSiteDraft((s) => ({ ...s, whatsappDisplay: e.target.value }))}
-                className="w-full h-9 px-3 text-sm font-mono bg-white dark:bg-[#1D1A15] border border-zinc-200 dark:border-[#30281E] text-zinc-900 dark:text-[#F6F2EA] rounded-lg"
+                className="w-full h-9 px-3 text-sm font-mono bg-surface-input border border-edge text-fg rounded-lg focus:outline-none focus:border-ring-accent"
               />
             </div>
             <div>
-              <label className="block text-xs font-medium text-zinc-700 dark:text-[#D6CEC0] mb-1">
+              <label className="block text-xs font-medium text-fg-secondary mb-1">
                 Email Resmi
               </label>
               <input
@@ -650,95 +656,95 @@ export function ContentManagerView({
                 required
                 value={siteDraft.email}
                 onChange={(e) => setSiteDraft((s) => ({ ...s, email: e.target.value }))}
-                className="w-full h-9 px-3 text-sm font-mono bg-white dark:bg-[#1D1A15] border border-zinc-200 dark:border-[#30281E] text-zinc-900 dark:text-[#F6F2EA] rounded-lg"
+                className="w-full h-9 px-3 text-sm font-mono bg-surface-input border border-edge text-fg rounded-lg focus:outline-none focus:border-ring-accent"
               />
             </div>
           </div>
 
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
             <div>
-              <label className="block text-xs font-medium text-zinc-700 dark:text-[#D6CEC0] mb-1">
+              <label className="block text-xs font-medium text-fg-secondary mb-1">
                 Jam Operasional Utama
               </label>
               <input
                 type="text"
                 value={siteDraft.operationalHours}
                 onChange={(e) => setSiteDraft((s) => ({ ...s, operationalHours: e.target.value }))}
-                className="w-full h-9 px-3 text-sm bg-white dark:bg-[#1D1A15] border border-zinc-200 dark:border-[#30281E] text-zinc-900 dark:text-[#F6F2EA] rounded-lg"
+                className="w-full h-9 px-3 text-sm bg-surface-input border border-edge text-fg rounded-lg focus:outline-none focus:border-ring-accent"
               />
             </div>
             <div>
-              <label className="block text-xs font-medium text-zinc-700 dark:text-[#D6CEC0] mb-1">
+              <label className="block text-xs font-medium text-fg-secondary mb-1">
                 Jam Operasional Akhir Pekan
               </label>
               <input
                 type="text"
                 value={siteDraft.showroomHours}
                 onChange={(e) => setSiteDraft((s) => ({ ...s, showroomHours: e.target.value }))}
-                className="w-full h-9 px-3 text-sm bg-white dark:bg-[#1D1A15] border border-zinc-200 dark:border-[#30281E] text-zinc-900 dark:text-[#F6F2EA] rounded-lg"
+                className="w-full h-9 px-3 text-sm bg-surface-input border border-edge text-fg rounded-lg focus:outline-none focus:border-ring-accent"
               />
             </div>
           </div>
 
           <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
             <div>
-              <label className="block text-xs font-medium text-zinc-700 dark:text-[#D6CEC0] mb-1">
+              <label className="block text-xs font-medium text-fg-secondary mb-1">
                 Google Maps Pusat
               </label>
               <input
                 type="url"
                 value={siteDraft.mapsUrl}
                 onChange={(e) => setSiteDraft((s) => ({ ...s, mapsUrl: e.target.value }))}
-                className="w-full h-9 px-3 text-xs bg-white dark:bg-[#1D1A15] border border-zinc-200 dark:border-[#30281E] text-zinc-900 dark:text-[#F6F2EA] rounded-lg"
+                className="w-full h-9 px-3 text-xs bg-surface-input border border-edge text-fg rounded-lg focus:outline-none focus:border-ring-accent"
               />
             </div>
             <div>
-              <label className="block text-xs font-medium text-zinc-700 dark:text-[#D6CEC0] mb-1">
+              <label className="block text-xs font-medium text-fg-secondary mb-1">
                 Instagram URL
               </label>
               <input
                 type="url"
                 value={siteDraft.instagramUrl}
                 onChange={(e) => setSiteDraft((s) => ({ ...s, instagramUrl: e.target.value }))}
-                className="w-full h-9 px-3 text-xs bg-white dark:bg-[#1D1A15] border border-zinc-200 dark:border-[#30281E] text-zinc-900 dark:text-[#F6F2EA] rounded-lg"
+                className="w-full h-9 px-3 text-xs bg-surface-input border border-edge text-fg rounded-lg focus:outline-none focus:border-ring-accent"
               />
             </div>
             <div>
-              <label className="block text-xs font-medium text-zinc-700 dark:text-[#D6CEC0] mb-1">
+              <label className="block text-xs font-medium text-fg-secondary mb-1">
                 TikTok URL
               </label>
               <input
                 type="url"
                 value={siteDraft.tiktokUrl}
                 onChange={(e) => setSiteDraft((s) => ({ ...s, tiktokUrl: e.target.value }))}
-                className="w-full h-9 px-3 text-xs bg-white dark:bg-[#1D1A15] border border-zinc-200 dark:border-[#30281E] text-zinc-900 dark:text-[#F6F2EA] rounded-lg"
+                className="w-full h-9 px-3 text-xs bg-surface-input border border-edge text-fg rounded-lg focus:outline-none focus:border-ring-accent"
               />
             </div>
             <div>
-              <label className="block text-xs font-medium text-zinc-700 dark:text-[#D6CEC0] mb-1">
+              <label className="block text-xs font-medium text-fg-secondary mb-1">
                 Facebook URL
               </label>
               <input
                 type="url"
                 value={siteDraft.facebookUrl}
                 onChange={(e) => setSiteDraft((s) => ({ ...s, facebookUrl: e.target.value }))}
-                className="w-full h-9 px-3 text-xs bg-white dark:bg-[#1D1A15] border border-zinc-200 dark:border-[#30281E] text-zinc-900 dark:text-[#F6F2EA] rounded-lg"
+                className="w-full h-9 px-3 text-xs bg-surface-input border border-edge text-fg rounded-lg focus:outline-none focus:border-ring-accent"
               />
             </div>
           </div>
 
-          <div className="pt-4 border-t border-zinc-100 dark:border-[#241F17] flex justify-end gap-3">
+          <div className="pt-4 border-t border-edge-subtle flex justify-end gap-3">
             <button
               type="button"
               onClick={() => setSiteDraft(siteSettings)}
-              className="h-9 px-4 text-xs font-medium text-zinc-600 dark:text-[#A89F91]"
+              className="h-9 px-4 text-xs font-medium text-fg-muted hover:text-fg"
             >
               Reset
             </button>
             <button
               type="submit"
               disabled={isSubmitting}
-              className="h-9 px-4 text-xs font-medium rounded-lg text-white bg-zinc-900 hover:bg-zinc-800 dark:bg-gradient-to-b dark:from-[#E5C67E] dark:to-[#B88933] dark:text-[#14110B] dark:font-semibold disabled:opacity-50"
+              className="h-9 px-4 text-xs font-semibold rounded-lg btn-cta disabled:opacity-50"
             >
               {isSubmitting ? 'Menyimpan...' : 'Simpan Profil & Kontak'}
             </button>

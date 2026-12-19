@@ -34,12 +34,12 @@ const STATUS_META: Record<InquiryStatus, { label: string; badgeClass: string }> 
   baru: {
     label: 'Baru',
     badgeClass:
-      'bg-[#FBF8F1] dark:bg-[#272014] text-[#966A1E] dark:text-[#E5C478] border-[#E6D2A8] dark:border-[#D4AF6A]/40',
+      'bg-accent-soft text-accent-ink border-accent-border',
   },
   dibaca: {
     label: 'Dibaca',
     badgeClass:
-      'bg-zinc-100 dark:bg-[#1D1A15] text-zinc-700 dark:text-[#C5BDB0] border-zinc-200 dark:border-[#2E271D]',
+      'bg-surface-inset text-fg-secondary border-edge',
   },
   dibalas: {
     label: 'Dibalas',
@@ -130,12 +130,12 @@ export function InquiriesManagerView({
   return (
     <div className="space-y-8">
       {/* Header */}
-      <div className="flex flex-col lg:flex-row lg:items-end justify-between gap-4 pb-6 border-b border-zinc-200 dark:border-[#2A241B]">
+      <div className="flex flex-col lg:flex-row lg:items-end justify-between gap-4 pb-6 border-b border-edge">
         <div>
-          <h1 className="text-2xl font-semibold tracking-tight text-zinc-900 dark:text-[#F6F2EA]">
+          <h1 className="text-2xl font-semibold tracking-tight text-fg">
             Pesan Masuk Website
           </h1>
-          <p className="mt-1 text-sm text-zinc-600 dark:text-[#A89F91]">
+          <p className="mt-1 text-sm text-fg-muted">
             Pesan dan permintaan konsultasi yang dikirim pengunjung melalui formulir halaman Kontak di website Emaspedia.
           </p>
         </div>
@@ -146,13 +146,13 @@ export function InquiriesManagerView({
               type="button"
               onClick={onRefresh}
               disabled={isRefreshing}
-              className="inline-flex items-center gap-1.5 h-9 px-3 text-xs font-medium rounded-lg border border-zinc-200 dark:border-[#2E271D] bg-white dark:bg-[#1D1A15] text-zinc-700 dark:text-[#D6CEC0] hover:bg-zinc-50 dark:hover:bg-[#262119] transition-colors disabled:opacity-50"
+              className="inline-flex items-center gap-1.5 h-9 px-3 text-xs font-medium rounded-lg border border-edge bg-surface-input text-fg-secondary hover:bg-surface-hover transition-colors disabled:opacity-50"
             >
               <RefreshCw className={`w-3.5 h-3.5 ${isRefreshing ? 'animate-spin' : ''}`} />
               Muat Ulang
             </button>
           )}
-          <div className="inline-flex items-center p-1 bg-zinc-100 dark:bg-[#1D1A15] border border-zinc-200 dark:border-[#2E271D] rounded-lg">
+          <div className="inline-flex items-center p-1 bg-surface-inset border border-edge rounded-lg">
             {(['all', 'baru', 'dibaca', 'dibalas'] as const).map((key) => (
               <button
                 key={key}
@@ -160,8 +160,8 @@ export function InquiriesManagerView({
                 onClick={() => setStatusFilter(key)}
                 className={`px-3 py-1.5 text-xs font-medium rounded-md transition-colors whitespace-nowrap ${
                   statusFilter === key
-                    ? 'bg-white dark:bg-[#2A2318] text-zinc-900 dark:text-[#E5C478] shadow-xs dark:border dark:border-[#D4AF6A]/25'
-                    : 'text-zinc-600 dark:text-[#A89F91] hover:text-zinc-900 dark:hover:text-[#F6F2EA]'
+                    ? 'bg-surface-elevated text-accent-ink shadow-xs border border-accent-border'
+                    : 'text-fg-muted hover:text-fg border border-transparent'
                 }`}
               >
                 {key === 'all' ? 'Semua' : STATUS_META[key].label} ({counts[key]})
@@ -174,9 +174,9 @@ export function InquiriesManagerView({
       {toast && (
         <div
           role="status"
-          className="flex items-center gap-2 px-4 py-3 bg-[#FBF8F1] dark:bg-[#211C13] border border-[#E6D2A8] dark:border-[#D4AF6A]/35 rounded-lg text-sm font-medium text-zinc-900 dark:text-[#F6F2EA]"
+          className="flex items-center gap-2 px-4 py-3 bg-accent-soft border border-accent-border rounded-lg text-sm font-medium text-fg"
         >
-          <Check className="w-4 h-4 text-[#966A1E] dark:text-[#E5C478]" />
+          <Check className="w-4 h-4 text-accent-ink" />
           {toast}
         </div>
       )}
@@ -184,28 +184,28 @@ export function InquiriesManagerView({
       {/* Master-Detail Split */}
       <div className="grid grid-cols-1 xl:grid-cols-12 gap-6 items-start">
         {/* Left: Inquiry list */}
-        <div className="xl:col-span-5 bg-white dark:bg-[#161411] border border-zinc-200 dark:border-[#2A241B] rounded-xl overflow-hidden">
-          <div className="p-4 border-b border-zinc-200 dark:border-[#241F17]">
+        <div className="xl:col-span-5 bg-surface border border-edge rounded-xl overflow-hidden">
+          <div className="p-4 border-b border-edge-subtle">
             <div className="relative">
-              <Search className="w-3.5 h-3.5 text-zinc-400 dark:text-[#8E8475] absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" />
+              <Search className="w-3.5 h-3.5 text-fg-faint absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" />
               <input
                 type="text"
                 value={searchQuery}
                 onChange={(e) => setSearchQuery(e.target.value)}
                 placeholder="Cari pengirim, nomor WhatsApp, atau subjek..."
                 aria-label="Cari pesan masuk"
-                className="h-9 pl-8 pr-3 w-full text-xs bg-zinc-50 dark:bg-[#1D1A15] border border-zinc-200 dark:border-[#2E271D] rounded-lg text-zinc-900 dark:text-[#F6F2EA] placeholder:text-zinc-400 dark:placeholder:text-[#787063] focus:outline-none focus:border-[#B4832C] dark:focus:border-[#D4AF6A]"
+                className="h-9 pl-8 pr-3 w-full text-xs bg-surface-input border border-edge rounded-lg text-fg placeholder:text-fg-faint focus:outline-none focus:border-ring-accent"
               />
             </div>
           </div>
 
           {filtered.length === 0 ? (
-            <div className="p-10 text-center text-sm text-zinc-500 dark:text-[#A89F91]">
+            <div className="p-10 text-center text-sm text-fg-muted">
               <Inbox className="w-7 h-7 mx-auto mb-2 opacity-40" />
               Tidak ada pesan dalam filter ini.
             </div>
           ) : (
-            <ul className="divide-y divide-zinc-100 dark:divide-[#221D16]">
+            <ul className="divide-y divide-edge-subtle">
               {filtered.map((item) => {
                 const isSelected = selected?.id === item.id;
                 const meta = STATUS_META[item.status];
@@ -216,12 +216,12 @@ export function InquiriesManagerView({
                       onClick={() => setSelectedId(item.id)}
                       className={`w-full text-left p-4 transition-colors ${
                         isSelected
-                          ? 'bg-[#FBF8F1] dark:bg-[#D4AF6A]/10'
-                          : 'hover:bg-zinc-50 dark:hover:bg-[#1E1A14]'
+                          ? 'bg-surface-active'
+                          : 'hover:bg-surface-hover'
                       }`}
                     >
                       <div className="flex items-center justify-between gap-2">
-                        <span className="text-sm font-semibold text-zinc-900 dark:text-[#F6F2EA] truncate">
+                        <span className="text-sm font-semibold text-fg truncate">
                           {item.name}
                         </span>
                         <span
@@ -230,13 +230,13 @@ export function InquiriesManagerView({
                           {meta.label}
                         </span>
                       </div>
-                      <p className="text-xs font-medium text-zinc-700 dark:text-[#D6CEC0] mt-1 truncate">
+                      <p className="text-xs font-medium text-fg-secondary mt-1 truncate">
                         {item.subject}
                       </p>
-                      <p className="text-xs text-zinc-500 dark:text-[#8E8475] mt-1 line-clamp-1">
+                      <p className="text-xs text-fg-muted mt-1 line-clamp-1">
                         {item.message}
                       </p>
-                      <div className="flex items-center justify-between gap-2 mt-1.5 text-[11px] font-mono text-zinc-400 dark:text-[#6C6356]">
+                      <div className="flex items-center justify-between gap-2 mt-1.5 text-[11px] font-mono text-fg-faint">
                         <span className="truncate">{item.whatsapp || item.email || '-'}</span>
                         <span className="shrink-0">{item.createdAt}</span>
                       </div>
@@ -249,14 +249,14 @@ export function InquiriesManagerView({
         </div>
 
         {/* Right: Selected Inquiry Inspector */}
-        <div className="xl:col-span-7 bg-white dark:bg-[#161411] border border-zinc-200 dark:border-[#2A241B] rounded-xl p-6">
+        <div className="xl:col-span-7 bg-surface border border-edge rounded-xl p-6">
           {!selected ? (
-            <div className="py-16 text-center text-sm text-zinc-500 dark:text-[#A89F91]">
+            <div className="py-16 text-center text-sm text-fg-muted">
               Pilih salah satu pesan di sebelah kiri untuk membaca isi lengkap dan memperbarui status tindak lanjut.
             </div>
           ) : (
             <div className="space-y-6">
-              <div className="flex flex-col sm:flex-row sm:items-start justify-between gap-4 pb-5 border-b border-zinc-100 dark:border-[#241F17]">
+              <div className="flex flex-col sm:flex-row sm:items-start justify-between gap-4 pb-5 border-b border-edge-subtle">
                 <div>
                   <div className="flex items-center gap-2">
                     <span
@@ -266,15 +266,15 @@ export function InquiriesManagerView({
                     >
                       {STATUS_META[selected.status].label}
                     </span>
-                    <span className="text-xs font-mono text-zinc-400 dark:text-[#8E8475]">
+                    <span className="text-xs font-mono text-fg-faint">
                       {selected.createdAt}
                     </span>
                   </div>
-                  <h2 className="mt-2 text-lg font-semibold text-zinc-900 dark:text-[#F6F2EA]">
+                  <h2 className="mt-2 text-lg font-semibold text-fg">
                     {selected.subject}
                   </h2>
-                  <p className="text-xs text-zinc-600 dark:text-[#A89F91] mt-1">
-                    Dari <span className="font-medium text-zinc-900 dark:text-[#F6F2EA]">{selected.name}</span> ·{' '}
+                  <p className="text-xs text-fg-muted mt-1">
+                    Dari <span className="font-medium text-fg">{selected.name}</span> ·{' '}
                     {(() => {
                       const waUrl = selected.whatsapp
                         ? buildWhatsappReplyUrl(selected.whatsapp, selected.name, selected.subject)
@@ -285,7 +285,7 @@ export function InquiriesManagerView({
                             href={waUrl}
                             target="_blank"
                             rel="noopener noreferrer"
-                            className="font-mono text-[#966A1E] dark:text-[#E5C478] hover:underline"
+                            className="font-mono text-accent-ink hover:underline"
                           >
                             {selected.whatsapp}
                           </a>
@@ -295,7 +295,7 @@ export function InquiriesManagerView({
                         return (
                           <a
                             href={`mailto:${selected.email}`}
-                            className="font-mono text-[#966A1E] dark:text-[#E5C478] hover:underline"
+                            className="font-mono text-accent-ink hover:underline"
                           >
                             {selected.email}
                           </a>
@@ -322,7 +322,7 @@ export function InquiriesManagerView({
                               void handleStatusChange(selected.id, 'dibalas');
                             }
                           }}
-                          className="inline-flex items-center gap-1.5 h-8 px-3 text-xs font-medium rounded-lg text-white bg-zinc-900 hover:bg-zinc-800 dark:bg-gradient-to-b dark:from-[#E5C67E] dark:to-[#B88933] dark:text-[#14110B] dark:font-semibold"
+                          className="inline-flex items-center gap-1.5 h-8 px-3 text-xs font-semibold rounded-lg btn-cta"
                         >
                           <MessageCircle className="w-3.5 h-3.5" />
                           Balas WhatsApp
@@ -338,7 +338,7 @@ export function InquiriesManagerView({
                               void handleStatusChange(selected.id, 'dibalas');
                             }
                           }}
-                          className="inline-flex items-center gap-1.5 h-8 px-3 text-xs font-medium rounded-lg text-white bg-zinc-900 hover:bg-zinc-800 dark:bg-gradient-to-b dark:from-[#E5C67E] dark:to-[#B88933] dark:text-[#14110B] dark:font-semibold"
+                          className="inline-flex items-center gap-1.5 h-8 px-3 text-xs font-semibold rounded-lg btn-cta"
                         >
                           <Mail className="w-3.5 h-3.5" />
                           Balas Email
@@ -358,12 +358,12 @@ export function InquiriesManagerView({
                 </div>
               </div>
 
-              <div className="p-4 rounded-lg bg-zinc-50 dark:bg-[#1A1712] border border-zinc-200/70 dark:border-[#241F17] text-sm text-zinc-800 dark:text-[#F6F2EA] leading-relaxed whitespace-pre-wrap">
+              <div className="p-4 rounded-lg bg-surface-inset border border-edge-subtle text-sm text-fg leading-relaxed whitespace-pre-wrap">
                 {selected.message}
               </div>
 
               <div className="space-y-2">
-                <p className="text-xs font-medium text-zinc-600 dark:text-[#A89F91]">
+                <p className="text-xs font-medium text-fg-muted">
                   Ubah Status Penanganan
                 </p>
                 <div className="flex flex-wrap gap-2">
@@ -375,8 +375,8 @@ export function InquiriesManagerView({
                       onClick={() => void handleStatusChange(selected.id, st)}
                       className={`h-8 px-3 text-xs font-medium rounded-lg border transition-colors ${
                         selected.status === st
-                          ? 'bg-zinc-900 dark:bg-[#D4AF6A] text-white dark:text-[#14110B] border-transparent font-semibold'
-                          : 'bg-white dark:bg-[#1D1A15] text-zinc-700 dark:text-[#D6CEC0] border-zinc-200 dark:border-[#2E271D] hover:bg-zinc-50 dark:hover:bg-[#262119]'
+                          ? 'bg-accent-solid text-accent-solid-fg border-transparent font-semibold'
+                          : 'bg-surface-input text-fg-secondary border-edge hover:bg-surface-hover'
                       }`}
                     >
                       {STATUS_META[st].label}
@@ -385,8 +385,8 @@ export function InquiriesManagerView({
                 </div>
               </div>
 
-              <form onSubmit={(e) => void handleSaveNote(e)} className="space-y-3 pt-4 border-t border-zinc-100 dark:border-[#241F17]">
-                <label className="block text-xs font-medium text-zinc-700 dark:text-[#D6CEC0]">
+              <form onSubmit={(e) => void handleSaveNote(e)} className="space-y-3 pt-4 border-t border-edge-subtle">
+                <label className="block text-xs font-medium text-fg-secondary">
                   Catatan Internal Tim Emaspedia
                 </label>
                 <textarea
@@ -394,13 +394,13 @@ export function InquiriesManagerView({
                   value={noteDraft}
                   onChange={(e) => setNoteDraft(e.target.value)}
                   placeholder="Catat hasil tindak lanjut, cabang tujuan, atau nomor WhatsApp yang menghubungi..."
-                  className="w-full p-3 text-sm bg-white dark:bg-[#1D1A15] border border-zinc-200 dark:border-[#30281E] text-zinc-900 dark:text-[#F6F2EA] rounded-lg focus:outline-none focus:border-[#B4832C] dark:focus:border-[#D4AF6A]"
+                  className="w-full p-3 text-sm bg-surface-input border border-edge text-fg placeholder:text-fg-faint rounded-lg focus:outline-none focus:border-ring-accent"
                 />
                 <div className="flex justify-end">
                   <button
                     type="submit"
                     disabled={isSaving}
-                    className="h-8 px-3.5 text-xs font-medium rounded-lg text-white bg-zinc-900 hover:bg-zinc-800 dark:bg-gradient-to-b dark:from-[#E5C67E] dark:to-[#B88933] dark:text-[#14110B] dark:font-semibold disabled:opacity-50"
+                    className="h-8 px-3.5 text-xs font-semibold rounded-lg btn-cta disabled:opacity-50"
                   >
                     {isSaving ? 'Menyimpan...' : 'Simpan Catatan'}
                   </button>

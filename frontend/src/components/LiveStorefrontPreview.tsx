@@ -30,7 +30,7 @@ import type {
   SiteSettings,
   Testimonial,
 } from '../types/dashboard';
-import { formatIDR } from '../utils/format';
+import { formatIDR, stripPurityPercent } from '../utils/format';
 import { publicAssetUrl } from '../utils/assets';
 
 interface LiveStorefrontPreviewProps {
@@ -170,25 +170,25 @@ export function LiveStorefrontPreview({
   return (
     <div className="space-y-6">
       {/* Toolbar */}
-      <div className="flex flex-col xl:flex-row xl:items-center justify-between gap-4 pb-5 border-b border-zinc-200 dark:border-[#2A241B]">
+      <div className="flex flex-col xl:flex-row xl:items-center justify-between gap-4 pb-5 border-b border-edge">
         <div>
-          <h1 className="text-2xl font-semibold tracking-tight text-zinc-900 dark:text-[#F6F2EA]">
+          <h1 className="text-2xl font-semibold tracking-tight text-fg">
             Pratinjau Website Emaspedia
           </h1>
-          <p className="mt-1 text-sm text-zinc-600 dark:text-[#A89F91]">
+          <p className="mt-1 text-sm text-fg-muted">
             Lihat tampilan website asli Emaspedia secara langsung atau gunakan pratinjau terintegrasi saat server web publik tidak aktif.
           </p>
         </div>
 
         <div className="flex flex-wrap items-center gap-2.5">
           {lastTracked && (
-            <div className="inline-flex items-center gap-2 text-xs text-zinc-700 dark:text-[#F6F2EA] bg-[#FBF8F1] dark:bg-[#211C13] border border-[#E6D2A8] dark:border-[#D4AF6A]/35 px-3 py-1.5 rounded-lg">
-              <CheckCircle2 className="w-3.5 h-3.5 text-[#966A1E] dark:text-[#E5C478] shrink-0" />
+            <div className="inline-flex items-center gap-2 text-xs text-fg bg-accent-soft border border-accent-border px-3 py-1.5 rounded-lg">
+              <CheckCircle2 className="w-3.5 h-3.5 text-accent-ink shrink-0" />
               <span>{lastTracked}</span>
               <button
                 type="button"
                 onClick={onGoToInsights}
-                className="font-medium text-[#966A1E] dark:text-[#E5C478] underline ml-1 whitespace-nowrap"
+                className="font-medium text-accent-ink underline ml-1 whitespace-nowrap"
               >
                 Cek Insight
               </button>
@@ -196,7 +196,7 @@ export function LiveStorefrontPreview({
           )}
 
           {/* Mode Toggle: Website Asli (Live) vs Pratinjau Terintegrasi */}
-          <div className="inline-flex items-center p-1 bg-zinc-100 dark:bg-[#1D1A15] border border-zinc-200 dark:border-[#2E271D] rounded-lg">
+          <div className="inline-flex items-center p-1 bg-surface-inset border border-edge rounded-lg">
             <button
               type="button"
               onClick={() => {
@@ -205,10 +205,10 @@ export function LiveStorefrontPreview({
                   void probeLiveSite(false);
                 }
               }}
-              className={`inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-medium rounded-md transition-colors whitespace-nowrap ${
+              className={`inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-medium rounded-md border transition-colors whitespace-nowrap ${
                 previewMode === 'live'
-                  ? 'bg-white dark:bg-[#2A2318] text-zinc-900 dark:text-[#E5C478] shadow-xs dark:border dark:border-[#D4AF6A]/25'
-                  : 'text-zinc-600 dark:text-[#A89F91] hover:text-zinc-900 dark:hover:text-[#F6F2EA]'
+                  ? 'bg-surface-elevated text-accent-ink border-accent-border shadow-xs'
+                  : 'text-fg-muted border-transparent hover:text-fg'
               }`}
             >
               <Globe className="w-3.5 h-3.5" />
@@ -217,10 +217,10 @@ export function LiveStorefrontPreview({
             <button
               type="button"
               onClick={() => setPreviewMode('integrated')}
-              className={`inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-medium rounded-md transition-colors whitespace-nowrap ${
+              className={`inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-medium rounded-md border transition-colors whitespace-nowrap ${
                 previewMode === 'integrated'
-                  ? 'bg-white dark:bg-[#2A2318] text-zinc-900 dark:text-[#E5C478] shadow-xs dark:border dark:border-[#D4AF6A]/25'
-                  : 'text-zinc-600 dark:text-[#A89F91] hover:text-zinc-900 dark:hover:text-[#F6F2EA]'
+                  ? 'bg-surface-elevated text-accent-ink border-accent-border shadow-xs'
+                  : 'text-fg-muted border-transparent hover:text-fg'
               }`}
             >
               <Layers className="w-3.5 h-3.5" />
@@ -229,14 +229,14 @@ export function LiveStorefrontPreview({
           </div>
 
           {/* Viewport Toggle */}
-          <div className="inline-flex items-center p-1 bg-zinc-100 dark:bg-[#1D1A15] border border-zinc-200 dark:border-[#2E271D] rounded-lg">
+          <div className="inline-flex items-center p-1 bg-surface-inset border border-edge rounded-lg">
             <button
               type="button"
               onClick={() => setViewport('desktop')}
-              className={`inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-medium rounded-md transition-colors whitespace-nowrap ${
+              className={`inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-medium rounded-md border transition-colors whitespace-nowrap ${
                 viewport === 'desktop'
-                  ? 'bg-white dark:bg-[#2A2318] text-zinc-900 dark:text-[#E5C478] shadow-xs dark:border dark:border-[#D4AF6A]/25'
-                  : 'text-zinc-600 dark:text-[#A89F91] hover:text-zinc-900 dark:hover:text-[#F6F2EA]'
+                  ? 'bg-surface-elevated text-accent-ink border-accent-border shadow-xs'
+                  : 'text-fg-muted border-transparent hover:text-fg'
               }`}
             >
               <Monitor className="w-3.5 h-3.5" />
@@ -245,10 +245,10 @@ export function LiveStorefrontPreview({
             <button
               type="button"
               onClick={() => setViewport('mobile')}
-              className={`inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-medium rounded-md transition-colors whitespace-nowrap ${
+              className={`inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-medium rounded-md border transition-colors whitespace-nowrap ${
                 viewport === 'mobile'
-                  ? 'bg-white dark:bg-[#2A2318] text-zinc-900 dark:text-[#E5C478] shadow-xs dark:border dark:border-[#D4AF6A]/25'
-                  : 'text-zinc-600 dark:text-[#A89F91] hover:text-zinc-900 dark:hover:text-[#F6F2EA]'
+                  ? 'bg-surface-elevated text-accent-ink border-accent-border shadow-xs'
+                  : 'text-fg-muted border-transparent hover:text-fg'
               }`}
             >
               <Smartphone className="w-3.5 h-3.5" />
@@ -260,7 +260,7 @@ export function LiveStorefrontPreview({
             <button
               type="button"
               onClick={handleReloadIframe}
-              className="inline-flex items-center gap-1.5 h-9 px-3 text-xs font-medium text-zinc-700 dark:text-[#E5C478] bg-white dark:bg-[#1D1A15] border border-zinc-200 dark:border-[#D4AF6A]/30 rounded-lg hover:bg-zinc-50 dark:hover:bg-[#262118] transition-colors whitespace-nowrap"
+              className="inline-flex items-center gap-1.5 h-9 px-3 text-xs font-medium text-accent-ink bg-surface-inset border border-accent-border rounded-lg hover:bg-surface-hover transition-colors whitespace-nowrap"
             >
               <RefreshCw className="w-3.5 h-3.5" />
               Muat Ulang
@@ -271,7 +271,7 @@ export function LiveStorefrontPreview({
             href={iframeSrc}
             target="_blank"
             rel="noreferrer"
-            className="inline-flex items-center gap-1.5 h-9 px-3.5 text-xs font-medium rounded-lg text-white bg-zinc-900 hover:bg-zinc-800 dark:bg-gradient-to-b dark:from-[#E5C67E] dark:to-[#B88933] dark:text-[#14110B] dark:font-semibold whitespace-nowrap"
+            className="inline-flex items-center gap-1.5 h-9 px-3.5 text-xs font-semibold rounded-lg btn-cta whitespace-nowrap"
           >
             Buka Website Live
             <ExternalLink className="w-3.5 h-3.5" />
@@ -281,11 +281,11 @@ export function LiveStorefrontPreview({
 
       {/* Offline Fallback Notice when Live Server isn't running */}
       {liveStatus === 'offline' && (
-        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 px-4 py-3 rounded-lg bg-[#FBF8F1] dark:bg-[#211C13] border border-[#E6D2A8] dark:border-[#D4AF6A]/30 text-xs text-zinc-800 dark:text-[#F6F2EA]">
+        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 px-4 py-3 rounded-lg bg-accent-soft border border-accent-border text-xs text-fg">
           <p className="leading-relaxed">
             Server website publik (<span className="font-mono">{DEFAULT_PUBLIC_WEB_URL}</span>) belum aktif, sehingga menampilkan{' '}
             <span className="font-semibold">Pratinjau Terintegrasi</span>. Jalankan{' '}
-            <code className="px-1.5 py-0.5 rounded bg-zinc-200/70 dark:bg-black/40 font-mono">
+            <code className="px-1.5 py-0.5 rounded bg-surface-inset border border-edge font-mono">
               npm run dev
             </code>{' '}
             di folder <span className="font-mono">emaspedia</span> untuk melihat iframe website asli.
@@ -293,7 +293,7 @@ export function LiveStorefrontPreview({
           <button
             type="button"
             onClick={() => void probeLiveSite(false)}
-            className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-md font-medium text-[#966A1E] dark:text-[#E5C478] bg-white dark:bg-[#161411] border border-[#E6D2A8] dark:border-[#D4AF6A]/35 hover:bg-zinc-50 whitespace-nowrap shrink-0"
+            className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-md font-medium text-accent-ink bg-surface border border-accent-border hover:bg-surface-hover transition-colors whitespace-nowrap shrink-0"
           >
             <RefreshCw className="w-3 h-3" />
             Coba Hubungkan Live
@@ -305,8 +305,8 @@ export function LiveStorefrontPreview({
       {previewMode === 'live' && (
         <div className="space-y-3">
           {/* Route Switcher Bar */}
-          <div className="flex flex-wrap items-center gap-2 bg-white dark:bg-[#161411] border border-zinc-200 dark:border-[#2A241B] rounded-xl px-4 py-2.5">
-            <span className="text-[11px] font-mono uppercase tracking-wider text-zinc-400 dark:text-[#8E8475] mr-1">
+          <div className="flex flex-wrap items-center gap-2 bg-surface border border-edge rounded-xl px-4 py-2.5">
+            <span className="text-[11px] font-mono uppercase tracking-wider text-fg-faint mr-1">
               Rute Halaman:
             </span>
             {visibleMenus.map((menu) => {
@@ -316,10 +316,10 @@ export function LiveStorefrontPreview({
                   key={menu.id}
                   type="button"
                   onClick={() => setActivePath(menu.path)}
-                  className={`px-2.5 py-1 text-xs font-medium rounded-md transition-colors whitespace-nowrap ${
+                  className={`px-2.5 py-1 text-xs font-medium rounded-md border transition-colors whitespace-nowrap ${
                     isActive
-                      ? 'bg-[#FBF8F1] text-[#785315] border border-[#E6D2A8] dark:bg-[#D4AF6A]/15 dark:text-[#E5C478] dark:border-[#D4AF6A]/35'
-                      : 'text-zinc-600 dark:text-[#A89F91] hover:bg-zinc-100 dark:hover:bg-[#1D1A15]'
+                      ? 'bg-accent-soft text-accent-ink border-accent-border'
+                      : 'text-fg-muted border-transparent hover:bg-surface-hover hover:text-fg'
                   }`}
                 >
                   {menu.label}
@@ -330,10 +330,10 @@ export function LiveStorefrontPreview({
 
           <div className="flex justify-center">
             <div
-              className={`w-full bg-[#0B0B0B] border border-zinc-200 dark:border-[#2A241B] overflow-hidden transition-all duration-300 shadow-lg ${
+              className={`w-full bg-[#0B0B0B] border overflow-hidden transition-all duration-300 shadow-lg ${
                 viewport === 'mobile'
-                  ? 'max-w-[390px] rounded-[28px] border-[6px] border-zinc-800 dark:border-[#2A241B]'
-                  : 'max-w-full rounded-xl'
+                  ? 'max-w-[390px] rounded-[28px] border-[6px] border-edge-strong'
+                  : 'max-w-full rounded-xl border-edge'
               }`}
             >
               <div className="px-4 py-2 bg-zinc-900 border-b border-white/10 flex items-center justify-between gap-4 text-xs text-zinc-400">
@@ -361,7 +361,7 @@ export function LiveStorefrontPreview({
       {previewMode === 'integrated' && (
         <div className="flex justify-center">
           <div
-            className={`w-full bg-[#0B0B0B] text-white border border-zinc-200 dark:border-[#2A241B] rounded-xl overflow-hidden transition-all duration-300 ${
+            className={`w-full bg-[#0B0B0B] text-white border border-edge rounded-xl overflow-hidden transition-all duration-300 ${
               viewport === 'mobile' ? 'max-w-[390px]' : 'max-w-full'
             }`}
           >
@@ -659,12 +659,17 @@ export function LiveStorefrontPreview({
                   <tbody className="divide-y divide-white/[0.06]">
                     {filteredPrices.map((row) => {
                       const diff = row.sellPrice - row.previousSellPrice;
+                      const cleanPurityLabel = stripPurityPercent(row.purityLabel);
                       return (
                         <tr key={row.id} className="hover:bg-[#D4AF37]/[0.04]">
                           <td className="py-3 px-4">
                             <span className="font-medium text-white">{row.karat}</span>
-                            <span className="text-white/25 mx-1.5">·</span>
-                            <span className="text-[#B8B8B8]/70">{row.purityLabel}</span>
+                            {cleanPurityLabel && (
+                              <>
+                                <span className="text-white/25 mx-1.5">·</span>
+                                <span className="text-[#B8B8B8]/70">{cleanPurityLabel}</span>
+                              </>
+                            )}
                           </td>
                           <td className="py-3 px-4 text-right font-mono tabular-nums text-[#F2D675]">
                             {formatIDR(row.sellPrice)}

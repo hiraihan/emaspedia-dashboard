@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="id">
+<html lang="id" data-theme="light">
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
@@ -19,11 +19,21 @@
     <script>
       (function () {
         try {
+          var valid = {
+            light: false,
+            ivory: false,
+            sage: false,
+            dark: true,
+            emerald: true,
+            sapphire: true,
+            burgundy: true
+          };
           var saved = localStorage.getItem('emaspedia_theme');
-          var theme = saved === 'dark' || saved === 'light'
+          var theme = saved && Object.prototype.hasOwnProperty.call(valid, saved)
             ? saved
             : (window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light');
-          if (theme === 'dark') {
+          document.documentElement.dataset.theme = theme;
+          if (valid[theme]) {
             document.documentElement.classList.add('dark');
           } else {
             document.documentElement.classList.remove('dark');
@@ -32,9 +42,8 @@
       })();
     </script>
   </head>
-  <body class="bg-[#FAFAF9] text-zinc-900 dark:bg-[#0E0D0B] dark:text-[#F6F2EA] antialiased selection:bg-[#B4832C]/20 selection:text-zinc-900 dark:selection:bg-[#D4AF6A]/30 dark:selection:text-[#F6F2EA]">
+  <body class="bg-canvas text-fg antialiased">
     <div id="root"></div>
     <script type="module" src="/src/main.tsx"></script>
   </body>
 </html>
-

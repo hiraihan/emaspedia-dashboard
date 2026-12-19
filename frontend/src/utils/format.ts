@@ -15,3 +15,14 @@ export function formatDuration(seconds: number): string {
   const s = seconds % 60;
   return `${m}m ${s.toString().padStart(2, '0')}d`;
 }
+
+export function stripPurityPercent(label: string): string {
+  return String(label ?? '')
+    .replace(/\(\s*(?:kadar\s*)?\d+(?:[.,]\d+)?\s*%\s*\)/gi, ' ')
+    .replace(/\bkadar\s+\d+(?:[.,]\d+)?\s*%/gi, ' ')
+    .replace(/\d+(?:[.,]\d+)?\s*%/g, ' ')
+    .replace(/([·•–—/|]|(?<=\s)-(?=\s))(?:\s*(?:[·•–—/|]|(?<=\s)-(?=\s)))+/g, '$1')
+    .replace(/^[\s·•\-–—/|]+|[\s·•\-–—/|]+$/g, '')
+    .replace(/\s{2,}/g, ' ')
+    .trim();
+}

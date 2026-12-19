@@ -14,17 +14,548 @@
   --color-gold-700: #785315;
 }
 
+@theme inline {
+  --color-canvas: var(--theme-canvas);
+  --color-sidebar: var(--theme-sidebar);
+  --color-surface: var(--theme-surface);
+  --color-surface-elevated: var(--theme-surface-elevated);
+  --color-surface-inset: var(--theme-surface-inset);
+  --color-surface-input: var(--theme-surface-input);
+  --color-surface-hover: var(--theme-surface-hover);
+  --color-surface-active: var(--theme-surface-active);
+  --color-surface-table-head: var(--theme-surface-table-head);
+
+  --color-edge: var(--theme-edge);
+  --color-edge-subtle: var(--theme-edge-subtle);
+  --color-edge-strong: var(--theme-edge-strong);
+
+  --color-fg: var(--theme-fg);
+  --color-fg-secondary: var(--theme-fg-secondary);
+  --color-fg-muted: var(--theme-fg-muted);
+  --color-fg-faint: var(--theme-fg-faint);
+
+  --color-accent: var(--theme-accent);
+  --color-accent-bright: var(--theme-accent-bright);
+  --color-accent-deep: var(--theme-accent-deep);
+  --color-accent-soft: var(--theme-accent-soft);
+  --color-accent-border: var(--theme-accent-border);
+  --color-accent-ink: var(--theme-accent-ink);
+  --color-accent-solid: var(--theme-accent-solid);
+  --color-accent-solid-hover: var(--theme-accent-solid-hover);
+  --color-accent-solid-fg: var(--theme-accent-solid-fg);
+
+  --color-cta: var(--theme-cta);
+  --color-cta-hover: var(--theme-cta-hover);
+  --color-cta-fg: var(--theme-cta-fg);
+
+  --color-ring-accent: var(--theme-ring-accent);
+  --color-backdrop: var(--theme-backdrop);
+  --color-brand-panel: var(--theme-brand-panel-bg);
+  --color-brand-panel-edge: var(--theme-brand-panel-border);
+  --color-card-top-accent: var(--theme-card-top-accent);
+}
+
+/* ============================================================
+   1. LIGHT — "Terang" (Preserved original alabaster & antique gold)
+   ============================================================ */
+:root,
+html[data-theme="light"] {
+  color-scheme: light;
+
+  --theme-canvas: #FAFAF9;
+  --theme-sidebar: #FFFFFF;
+  --theme-surface: #FFFFFF;
+  --theme-surface-elevated: #FFFFFF;
+  --theme-surface-inset: #F4F4F5;
+  --theme-surface-input: #FFFFFF;
+  --theme-surface-hover: #F4F4F5;
+  --theme-surface-active: #FBF8F1;
+  --theme-surface-table-head: #FAFAFA;
+
+  --theme-edge: #E4E4E7;
+  --theme-edge-subtle: #F4F4F5;
+  --theme-edge-strong: #D4D4D8;
+
+  --theme-fg: #18181B;
+  --theme-fg-secondary: #3F3F46;
+  --theme-fg-muted: #52525B;
+  --theme-fg-faint: #696972;
+
+  --theme-accent: #966A1E;
+  --theme-accent-bright: #B4832C;
+  --theme-accent-deep: #785315;
+  --theme-accent-soft: #FBF8F1;
+  --theme-accent-border: #E6D2A8;
+  --theme-accent-ink: #785315;
+  --theme-accent-solid: #966A1E;
+  --theme-accent-solid-hover: #785315;
+  --theme-accent-solid-fg: #FFFFFF;
+
+  --theme-cta: #18181B;
+  --theme-cta-hover: #27272A;
+  --theme-cta-fg: #FFFFFF;
+  --theme-cta-gradient: linear-gradient(to bottom, #18181B, #18181B);
+  --theme-cta-gradient-hover: linear-gradient(to bottom, #27272A, #27272A);
+  --theme-cta-shadow: none;
+
+  --theme-ring-accent: #B4832C;
+  --theme-backdrop: rgba(9, 9, 11, 0.40);
+  --theme-brand-panel-bg: #12110F;
+  --theme-brand-panel-border: transparent;
+  --theme-brand-panel-accent: #D4AF6A;
+  --theme-brand-panel-from: rgba(18, 17, 15, 0.90);
+  --theme-brand-panel-via: rgba(18, 17, 15, 0.75);
+  --theme-brand-panel-to: rgba(18, 17, 15, 0.95);
+  --theme-card-top-accent: #E4E4E7;
+  --theme-card-shadow: 0 1px 2px 0 rgba(0, 0, 0, 0.05);
+
+  --theme-glow: none;
+  --theme-scrollbar-thumb: #D4D4D8;
+  --theme-scrollbar-hover: #A1A1AA;
+  --theme-selection-bg: rgba(180, 131, 44, 0.20);
+  --theme-selection-fg: #18181B;
+
+  --theme-fallback-from: #F4EBD7;
+  --theme-fallback-via: #F9F6F0;
+  --theme-fallback-to: #EAE5DC;
+
+  --theme-splash-bg: #12110F;
+  --theme-splash-glow: radial-gradient(circle at 50% 42%, rgba(212, 175, 106, 0.14) 0%, rgba(180, 131, 44, 0.05) 34%, rgba(18, 17, 15, 0) 68%);
+  --theme-splash-border: rgba(212, 175, 106, 0.15);
+  --theme-splash-accent: #D4AF6A;
+  --theme-splash-track: rgba(39, 39, 42, 0.90);
+}
+
+/* ============================================================
+   2. DARK — "Gelap Emas" (Preserved original obsidian & champagne gold)
+   ============================================================ */
+html[data-theme="dark"] {
+  color-scheme: dark;
+
+  --theme-canvas: #0E0D0B;
+  --theme-sidebar: #13110E;
+  --theme-surface: #161411;
+  --theme-surface-elevated: #1A1712;
+  --theme-surface-inset: #1A1712;
+  --theme-surface-input: #1D1A15;
+  --theme-surface-hover: #1D1A15;
+  --theme-surface-active: rgba(212, 175, 106, 0.12);
+  --theme-surface-table-head: #1A1712;
+
+  --theme-edge: #2A241B;
+  --theme-edge-subtle: #241F17;
+  --theme-edge-strong: #3B3327;
+
+  --theme-fg: #F6F2EA;
+  --theme-fg-secondary: #D6CEC0;
+  --theme-fg-muted: #A89F91;
+  --theme-fg-faint: #8E8475;
+
+  --theme-accent: #D4AF6A;
+  --theme-accent-bright: #E5C478;
+  --theme-accent-deep: #B4832C;
+  --theme-accent-soft: rgba(212, 175, 106, 0.12);
+  --theme-accent-border: rgba(212, 175, 106, 0.30);
+  --theme-accent-ink: #E8CA82;
+  --theme-accent-solid: #D4AF6A;
+  --theme-accent-solid-hover: #E5C478;
+  --theme-accent-solid-fg: #14110B;
+
+  --theme-cta: #D4AF6A;
+  --theme-cta-hover: #E5C478;
+  --theme-cta-fg: #14110B;
+  --theme-cta-gradient: linear-gradient(to bottom, #E5C67E, #B88933);
+  --theme-cta-gradient-hover: linear-gradient(to bottom, #EED394, #C8983E);
+  --theme-cta-shadow: 0 2px 12px rgba(212, 175, 106, 0.20);
+
+  --theme-ring-accent: #D4AF6A;
+  --theme-backdrop: rgba(0, 0, 0, 0.70);
+  --theme-brand-panel-bg: #12110F;
+  --theme-brand-panel-border: #2A241B;
+  --theme-brand-panel-accent: #D4AF6A;
+  --theme-brand-panel-from: rgba(18, 17, 15, 0.90);
+  --theme-brand-panel-via: rgba(18, 17, 15, 0.75);
+  --theme-brand-panel-to: rgba(18, 17, 15, 0.95);
+  --theme-card-top-accent: rgba(212, 175, 106, 0.45);
+  --theme-card-shadow: 0 18px 50px rgba(0, 0, 0, 0.55);
+
+  --theme-glow: radial-gradient(ellipse 75% 45% at 50% -8%, rgba(212, 175, 106, 0.11) 0%, rgba(180, 131, 44, 0.03) 45%, transparent 72%);
+  --theme-scrollbar-thumb: #362E22;
+  --theme-scrollbar-hover: #B4832C;
+  --theme-selection-bg: rgba(212, 175, 106, 0.30);
+  --theme-selection-fg: #F6F2EA;
+
+  --theme-fallback-from: #262016;
+  --theme-fallback-via: #1B1712;
+  --theme-fallback-to: #14120F;
+
+  --theme-splash-bg: #12110F;
+  --theme-splash-glow: radial-gradient(circle at 50% 42%, rgba(212, 175, 106, 0.14) 0%, rgba(180, 131, 44, 0.05) 34%, rgba(18, 17, 15, 0) 68%);
+  --theme-splash-border: rgba(212, 175, 106, 0.15);
+  --theme-splash-accent: #D4AF6A;
+  --theme-splash-track: rgba(39, 39, 42, 0.90);
+}
+
+/* ============================================================
+   3. IVORY — "Gading Hangat" (Warm linen parchment & burnished bronze)
+   ============================================================ */
+html[data-theme="ivory"] {
+  color-scheme: light;
+
+  --theme-canvas: #F6F1E7;
+  --theme-sidebar: #EFE8DA;
+  --theme-surface: #FCF9F2;
+  --theme-surface-elevated: #FFFDF8;
+  --theme-surface-inset: #EAE1D0;
+  --theme-surface-input: #FFFDFA;
+  --theme-surface-hover: #EFE7D8;
+  --theme-surface-active: #F3E7D4;
+  --theme-surface-table-head: #F3ECE0;
+
+  --theme-edge: #DDD0B8;
+  --theme-edge-subtle: #E7DCC8;
+  --theme-edge-strong: #C9B89A;
+
+  --theme-fg: #241D15;
+  --theme-fg-secondary: #4F4234;
+  --theme-fg-muted: #5E4F3E;
+  --theme-fg-faint: #6D5C49;
+
+  --theme-accent: #8C5A2B;
+  --theme-accent-bright: #A96F37;
+  --theme-accent-deep: #6F451E;
+  --theme-accent-soft: #F3E7D4;
+  --theme-accent-border: #DEC6A2;
+  --theme-accent-ink: #6F451E;
+  --theme-accent-solid: #8C5A2B;
+  --theme-accent-solid-hover: #6F451E;
+  --theme-accent-solid-fg: #FBF6EC;
+
+  --theme-cta: #2C2117;
+  --theme-cta-hover: #3F3021;
+  --theme-cta-fg: #FBF6EC;
+  --theme-cta-gradient: linear-gradient(to bottom, #37291C, #2C2117);
+  --theme-cta-gradient-hover: linear-gradient(to bottom, #493827, #3F3021);
+  --theme-cta-shadow: 0 2px 10px rgba(44, 33, 23, 0.14);
+
+  --theme-ring-accent: #A96F37;
+  --theme-backdrop: rgba(36, 29, 21, 0.42);
+  --theme-brand-panel-bg: #1F1710;
+  --theme-brand-panel-border: #DDD0B8;
+  --theme-brand-panel-accent: #E2BE8E;
+  --theme-brand-panel-from: rgba(31, 23, 16, 0.90);
+  --theme-brand-panel-via: rgba(31, 23, 16, 0.74);
+  --theme-brand-panel-to: rgba(31, 23, 16, 0.96);
+  --theme-card-top-accent: #DEC6A2;
+  --theme-card-shadow: 0 12px 34px rgba(79, 66, 52, 0.08);
+
+  --theme-glow: radial-gradient(ellipse 80% 48% at 50% -10%, rgba(169, 111, 55, 0.08) 0%, rgba(222, 198, 162, 0.06) 45%, transparent 74%);
+  --theme-scrollbar-thumb: #CBBBA0;
+  --theme-scrollbar-hover: #A96F37;
+  --theme-selection-bg: rgba(169, 111, 55, 0.22);
+  --theme-selection-fg: #241D15;
+
+  --theme-fallback-from: #EDE1CC;
+  --theme-fallback-via: #F6EFE2;
+  --theme-fallback-to: #E3D4BC;
+
+  --theme-splash-bg: #1F1710;
+  --theme-splash-glow: radial-gradient(circle at 50% 42%, rgba(226, 190, 142, 0.15) 0%, rgba(140, 90, 43, 0.06) 35%, rgba(31, 23, 16, 0) 68%);
+  --theme-splash-border: rgba(226, 190, 142, 0.18);
+  --theme-splash-accent: #E2BE8E;
+  --theme-splash-track: rgba(79, 66, 52, 0.55);
+}
+
+/* ============================================================
+   4. SAGE — "Zamrud Tenang" (Botanical alabaster-sage & deep jade)
+   ============================================================ */
+html[data-theme="sage"] {
+  color-scheme: light;
+
+  --theme-canvas: #F2F5F2;
+  --theme-sidebar: #E8EEE9;
+  --theme-surface: #FAFDFB;
+  --theme-surface-elevated: #FFFFFF;
+  --theme-surface-inset: #E3EBE5;
+  --theme-surface-input: #FDFEFD;
+  --theme-surface-hover: #E6EFE8;
+  --theme-surface-active: #E3F0EA;
+  --theme-surface-table-head: #EEF3EF;
+
+  --theme-edge: #CBD7CE;
+  --theme-edge-subtle: #D9E3DB;
+  --theme-edge-strong: #B4C5B9;
+
+  --theme-fg: #15241D;
+  --theme-fg-secondary: #354D42;
+  --theme-fg-muted: #435C50;
+  --theme-fg-faint: #50685D;
+
+  --theme-accent: #1F6B50;
+  --theme-accent-bright: #2B8565;
+  --theme-accent-deep: #16523C;
+  --theme-accent-soft: #E3F0EA;
+  --theme-accent-border: #B3D4C5;
+  --theme-accent-ink: #16523C;
+  --theme-accent-solid: #1F6B50;
+  --theme-accent-solid-hover: #16523C;
+  --theme-accent-solid-fg: #F4FAF7;
+
+  --theme-cta: #1A4F3D;
+  --theme-cta-hover: #143F30;
+  --theme-cta-fg: #F4FAF7;
+  --theme-cta-gradient: linear-gradient(to bottom, #21614B, #1A4F3D);
+  --theme-cta-gradient-hover: linear-gradient(to bottom, #1B523F, #143F30);
+  --theme-cta-shadow: 0 2px 10px rgba(26, 79, 61, 0.16);
+
+  --theme-ring-accent: #2B8565;
+  --theme-backdrop: rgba(15, 33, 26, 0.42);
+  --theme-brand-panel-bg: #0E1F18;
+  --theme-brand-panel-border: #CBD7CE;
+  --theme-brand-panel-accent: #82CAAE;
+  --theme-brand-panel-from: rgba(14, 31, 24, 0.91);
+  --theme-brand-panel-via: rgba(14, 31, 24, 0.76);
+  --theme-brand-panel-to: rgba(14, 31, 24, 0.96);
+  --theme-card-top-accent: #B3D4C5;
+  --theme-card-shadow: 0 12px 34px rgba(21, 36, 29, 0.06);
+
+  --theme-glow: radial-gradient(ellipse 80% 48% at 50% -10%, rgba(31, 107, 80, 0.07) 0%, rgba(158, 123, 46, 0.03) 45%, transparent 74%);
+  --theme-scrollbar-thumb: #B8C9BD;
+  --theme-scrollbar-hover: #2B8565;
+  --theme-selection-bg: rgba(31, 107, 80, 0.18);
+  --theme-selection-fg: #15241D;
+
+  --theme-fallback-from: #DCEAE2;
+  --theme-fallback-via: #EDF4F0;
+  --theme-fallback-to: #D5E2DA;
+
+  --theme-splash-bg: #0E1F18;
+  --theme-splash-glow: radial-gradient(circle at 50% 42%, rgba(95, 196, 157, 0.14) 0%, rgba(217, 186, 115, 0.04) 36%, rgba(14, 31, 24, 0) 68%);
+  --theme-splash-border: rgba(130, 202, 174, 0.18);
+  --theme-splash-accent: #82CAAE;
+  --theme-splash-track: rgba(43, 72, 61, 0.65);
+}
+
+/* ============================================================
+   5. EMERALD — "Zamrud Malam" (Deep heritage emerald & champagne gold)
+   ============================================================ */
+html[data-theme="emerald"] {
+  color-scheme: dark;
+
+  --theme-canvas: #0A1411;
+  --theme-sidebar: #0E1A16;
+  --theme-surface: #11201B;
+  --theme-surface-elevated: #152620;
+  --theme-surface-inset: #162922;
+  --theme-surface-input: #13231D;
+  --theme-surface-hover: #1A2F27;
+  --theme-surface-active: rgba(217, 186, 115, 0.12);
+  --theme-surface-table-head: #14251F;
+
+  --theme-edge: #223A31;
+  --theme-edge-subtle: #1C3129;
+  --theme-edge-strong: #2B483D;
+
+  --theme-fg: #EDF5F1;
+  --theme-fg-secondary: #C7DBD2;
+  --theme-fg-muted: #96B2A6;
+  --theme-fg-faint: #809D90;
+
+  --theme-accent: #E3C57E;
+  --theme-accent-bright: #F0D696;
+  --theme-accent-deep: #C9A452;
+  --theme-accent-soft: rgba(217, 186, 115, 0.12);
+  --theme-accent-border: rgba(217, 186, 115, 0.32);
+  --theme-accent-ink: #E9CE8B;
+  --theme-accent-solid: #E3C57E;
+  --theme-accent-solid-hover: #F0D696;
+  --theme-accent-solid-fg: #0B1713;
+
+  --theme-cta: #E3C57E;
+  --theme-cta-hover: #F0D696;
+  --theme-cta-fg: #0B1713;
+  --theme-cta-gradient: linear-gradient(to bottom, #E8CD89, #B9913B);
+  --theme-cta-gradient-hover: linear-gradient(to bottom, #F1DA9D, #C9A148);
+  --theme-cta-shadow: 0 2px 14px rgba(217, 186, 115, 0.22);
+
+  --theme-ring-accent: #E3C57E;
+  --theme-backdrop: rgba(4, 10, 8, 0.72);
+  --theme-brand-panel-bg: #0B1713;
+  --theme-brand-panel-border: #223A31;
+  --theme-brand-panel-accent: #E3C57E;
+  --theme-brand-panel-from: rgba(11, 23, 19, 0.90);
+  --theme-brand-panel-via: rgba(11, 23, 19, 0.74);
+  --theme-brand-panel-to: rgba(11, 23, 19, 0.96);
+  --theme-card-top-accent: rgba(227, 197, 126, 0.45);
+  --theme-card-shadow: 0 18px 50px rgba(0, 0, 0, 0.52);
+
+  --theme-glow: radial-gradient(ellipse 78% 46% at 50% -8%, rgba(95, 196, 157, 0.09) 0%, rgba(227, 197, 126, 0.05) 42%, transparent 72%);
+  --theme-scrollbar-thumb: #264137;
+  --theme-scrollbar-hover: #C9A452;
+  --theme-selection-bg: rgba(217, 186, 115, 0.28);
+  --theme-selection-fg: #EDF5F1;
+
+  --theme-fallback-from: #1A3129;
+  --theme-fallback-via: #12231D;
+  --theme-fallback-to: #0C1814;
+
+  --theme-splash-bg: #0B1713;
+  --theme-splash-glow: radial-gradient(circle at 50% 42%, rgba(227, 197, 126, 0.14) 0%, rgba(95, 196, 157, 0.06) 36%, rgba(11, 23, 19, 0) 68%);
+  --theme-splash-border: rgba(227, 197, 126, 0.17);
+  --theme-splash-accent: #E3C57E;
+  --theme-splash-track: rgba(34, 58, 49, 0.85);
+}
+
+/* ============================================================
+   6. SAPPHIRE — "Safir Malam" (Midnight sapphire & warm pale gold)
+   ============================================================ */
+html[data-theme="sapphire"] {
+  color-scheme: dark;
+
+  --theme-canvas: #0A0F1A;
+  --theme-sidebar: #0E1524;
+  --theme-surface: #121B2E;
+  --theme-surface-elevated: #162138;
+  --theme-surface-inset: #172238;
+  --theme-surface-input: #141E33;
+  --theme-surface-hover: #1B2842;
+  --theme-surface-active: rgba(224, 185, 114, 0.12);
+  --theme-surface-table-head: #152035;
+
+  --theme-edge: #24334F;
+  --theme-edge-subtle: #1D2A42;
+  --theme-edge-strong: #2F4266;
+
+  --theme-fg: #EDF2FA;
+  --theme-fg-secondary: #C5D2E8;
+  --theme-fg-muted: #96A9CA;
+  --theme-fg-faint: #8197BA;
+
+  --theme-accent: #E4BE77;
+  --theme-accent-bright: #F2D293;
+  --theme-accent-deep: #CFA456;
+  --theme-accent-soft: rgba(224, 185, 114, 0.12);
+  --theme-accent-border: rgba(224, 185, 114, 0.32);
+  --theme-accent-ink: #F0CF8E;
+  --theme-accent-solid: #E4BE77;
+  --theme-accent-solid-hover: #F2D293;
+  --theme-accent-solid-fg: #0C1322;
+
+  --theme-cta: #E4BE77;
+  --theme-cta-hover: #F2D293;
+  --theme-cta-fg: #0C1322;
+  --theme-cta-gradient: linear-gradient(to bottom, #EED092, #BE9346);
+  --theme-cta-gradient-hover: linear-gradient(to bottom, #F5DCAA, #CFA456);
+  --theme-cta-shadow: 0 2px 14px rgba(224, 185, 114, 0.22);
+
+  --theme-ring-accent: #E4BE77;
+  --theme-backdrop: rgba(4, 7, 14, 0.74);
+  --theme-brand-panel-bg: #0B1120;
+  --theme-brand-panel-border: #24334F;
+  --theme-brand-panel-accent: #E4BE77;
+  --theme-brand-panel-from: rgba(11, 17, 32, 0.90);
+  --theme-brand-panel-via: rgba(11, 17, 32, 0.75);
+  --theme-brand-panel-to: rgba(11, 17, 32, 0.96);
+  --theme-card-top-accent: rgba(228, 190, 119, 0.45);
+  --theme-card-shadow: 0 18px 50px rgba(0, 0, 0, 0.56);
+
+  --theme-glow: radial-gradient(ellipse 78% 46% at 50% -8%, rgba(122, 166, 240, 0.10) 0%, rgba(228, 190, 119, 0.04) 42%, transparent 72%);
+  --theme-scrollbar-thumb: #283A5A;
+  --theme-scrollbar-hover: #CFA456;
+  --theme-selection-bg: rgba(224, 185, 114, 0.28);
+  --theme-selection-fg: #EDF2FA;
+
+  --theme-fallback-from: #1C2944;
+  --theme-fallback-via: #131D31;
+  --theme-fallback-to: #0D1423;
+
+  --theme-splash-bg: #0B1120;
+  --theme-splash-glow: radial-gradient(circle at 50% 42%, rgba(228, 190, 119, 0.14) 0%, rgba(122, 166, 240, 0.06) 36%, rgba(11, 17, 32, 0) 68%);
+  --theme-splash-border: rgba(228, 190, 119, 0.17);
+  --theme-splash-accent: #E4BE77;
+  --theme-splash-track: rgba(36, 51, 79, 0.85);
+}
+
+/* ============================================================
+   7. BURGUNDY — "Delima Velvet" (Deep velvet burgundy & rose gold)
+   ============================================================ */
+html[data-theme="burgundy"] {
+  color-scheme: dark;
+
+  --theme-canvas: #140B0F;
+  --theme-sidebar: #1B0F14;
+  --theme-surface: #211319;
+  --theme-surface-elevated: #28171E;
+  --theme-surface-inset: #2B1820;
+  --theme-surface-input: #25151C;
+  --theme-surface-hover: #311C25;
+  --theme-surface-active: rgba(226, 168, 152, 0.13);
+  --theme-surface-table-head: #25161D;
+
+  --theme-edge: #3E2430;
+  --theme-edge-subtle: #321C26;
+  --theme-edge-strong: #4F2E3D;
+
+  --theme-fg: #F7EEF1;
+  --theme-fg-secondary: #DFC7D0;
+  --theme-fg-muted: #B898A5;
+  --theme-fg-faint: #A38491;
+
+  --theme-accent: #E6AFA0;
+  --theme-accent-bright: #F2C5B8;
+  --theme-accent-deep: #CF8F7E;
+  --theme-accent-soft: rgba(226, 168, 152, 0.13);
+  --theme-accent-border: rgba(226, 168, 152, 0.34);
+  --theme-accent-ink: #F0C1B3;
+  --theme-accent-solid: #E6AFA0;
+  --theme-accent-solid-hover: #F2C5B8;
+  --theme-accent-solid-fg: #190C11;
+
+  --theme-cta: #E6AFA0;
+  --theme-cta-hover: #F2C5B8;
+  --theme-cta-fg: #190C11;
+  --theme-cta-gradient: linear-gradient(to bottom, #F0C2B5, #C48374);
+  --theme-cta-gradient-hover: linear-gradient(to bottom, #F6D2C7, #D19283);
+  --theme-cta-shadow: 0 2px 14px rgba(226, 168, 152, 0.22);
+
+  --theme-ring-accent: #E6AFA0;
+  --theme-backdrop: rgba(10, 4, 7, 0.74);
+  --theme-brand-panel-bg: #190C11;
+  --theme-brand-panel-border: #3E2430;
+  --theme-brand-panel-accent: #E6AFA0;
+  --theme-brand-panel-from: rgba(25, 12, 17, 0.90);
+  --theme-brand-panel-via: rgba(25, 12, 17, 0.75);
+  --theme-brand-panel-to: rgba(25, 12, 17, 0.96);
+  --theme-card-top-accent: rgba(230, 175, 160, 0.45);
+  --theme-card-shadow: 0 18px 50px rgba(0, 0, 0, 0.56);
+
+  --theme-glow: radial-gradient(ellipse 78% 46% at 50% -8%, rgba(217, 138, 167, 0.10) 0%, rgba(230, 175, 160, 0.05) 42%, transparent 72%);
+  --theme-scrollbar-thumb: #452835;
+  --theme-scrollbar-hover: #CF8F7E;
+  --theme-selection-bg: rgba(226, 168, 152, 0.28);
+  --theme-selection-fg: #F7EEF1;
+
+  --theme-fallback-from: #351E28;
+  --theme-fallback-via: #26151C;
+  --theme-fallback-to: #190D12;
+
+  --theme-splash-bg: #190C11;
+  --theme-splash-glow: radial-gradient(circle at 50% 42%, rgba(230, 175, 160, 0.14) 0%, rgba(217, 138, 167, 0.06) 36%, rgba(25, 12, 17, 0) 68%);
+  --theme-splash-border: rgba(230, 175, 160, 0.17);
+  --theme-splash-accent: #E6AFA0;
+  --theme-splash-track: rgba(62, 36, 48, 0.85);
+}
+
 @layer base {
   html {
     font-family: var(--font-sans);
-    background-color: #FAFAF9;
-    color: #18181B;
+    background-color: var(--theme-canvas);
+    color: var(--theme-fg);
   }
 
-  html.dark {
-    color-scheme: dark;
-    background-color: #0E0D0B;
-    color: #F6F2EA;
+  body {
+    background-color: var(--theme-canvas);
+    color: var(--theme-fg);
   }
 
   button,
@@ -35,15 +566,30 @@
   .tabular-nums {
     font-variant-numeric: tabular-nums;
   }
+
+  ::selection {
+    background-color: var(--theme-selection-bg);
+    color: var(--theme-selection-fg);
+  }
 }
 
-.dark-gold-glow {
-  background-image: none;
+.dark-gold-glow,
+.theme-glow {
+  background-image: var(--theme-glow);
 }
 
-html.dark .dark-gold-glow {
-  background-image:
-    radial-gradient(ellipse 75% 45% at 50% -8%, rgba(212, 175, 106, 0.11) 0%, rgba(180, 131, 44, 0.03) 45%, transparent 72%);
+.btn-cta {
+  background: var(--theme-cta-gradient);
+  color: var(--theme-cta-fg);
+  box-shadow: var(--theme-cta-shadow);
+}
+
+.btn-cta:hover:not(:disabled) {
+  background: var(--theme-cta-gradient-hover);
+}
+
+.card-elevated {
+  box-shadow: var(--theme-card-shadow);
 }
 
 /* Smooth hairline scrollbars */
@@ -57,20 +603,12 @@ html.dark .dark-gold-glow {
 }
 
 ::-webkit-scrollbar-thumb {
-  background: #D4D4D8;
+  background: var(--theme-scrollbar-thumb);
   border-radius: 3px;
 }
 
 ::-webkit-scrollbar-thumb:hover {
-  background: #A1A1AA;
-}
-
-html.dark ::-webkit-scrollbar-thumb {
-  background: #362E22;
-}
-
-html.dark ::-webkit-scrollbar-thumb:hover {
-  background: #B4832C;
+  background: var(--theme-scrollbar-hover);
 }
 
 @media (prefers-reduced-motion: reduce) {

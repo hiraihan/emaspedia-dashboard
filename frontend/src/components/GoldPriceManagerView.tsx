@@ -18,7 +18,7 @@ import {
   X,
 } from 'lucide-react';
 import type { GoldKaratPrice, PriceHistoryEntry } from '../types/dashboard';
-import { formatIDR } from '../utils/format';
+import { formatIDR, stripPurityPercent } from '../utils/format';
 
 interface GoldPriceManagerViewProps {
   publishedPrices: GoldKaratPrice[];
@@ -36,10 +36,6 @@ interface KaratFormState {
   buybackPrice: number;
   showOnWeb: boolean;
   lockedFromBulk: boolean;
-}
-
-function formatPurityPercent(ratio: number): string {
-  return Number((ratio * 100).toFixed(2)).toString().replace('.', ',');
 }
 
 function buildDefaultCustomKarat(base24K?: GoldKaratPrice): KaratFormState {
@@ -258,8 +254,7 @@ export function GoldPriceManagerView({
     }
 
     const purityRatio = Math.min(1, Math.max(0.001, Number((parsedPct / 100).toFixed(4))));
-    const formattedPct = Number(parsedPct.toFixed(2)).toString().replace('.', ',');
-    const purityLabel = karatForm.purityLabel.trim() || `Kadar ${formattedPct}%`;
+    const purityLabel = karatForm.purityLabel.trim();
     const nowStr = new Intl.DateTimeFormat('id-ID', {
       day: '2-digit',
       month: 'short',
@@ -312,10 +307,11 @@ export function GoldPriceManagerView({
       return;
     }
 
+    const cleanLabel = stripPurityPercent(purityLabel);
     const actionNote =
       modalMode === 'edit'
-        ? `Memperbarui varian ${trimmedKarat} (${purityLabel})`
-        : `Menambahkan varian ${trimmedKarat} (${purityLabel})`;
+        ? `Memperbarui varian ${trimmedKarat}${cleanLabel ? ` (${cleanLabel})` : ''}`
+        : `Menambahkan varian ${trimmedKarat}${cleanLabel ? ` (${cleanLabel})` : ''}`;
 
     setIsSaving(true);
     setModalError(null);
@@ -408,7 +404,7 @@ export function GoldPriceManagerView({
       const q = searchQuery.toLowerCase();
       return (
         row.karat.toLowerCase().includes(q) ||
-        row.purityLabel.toLowerCase().includes(q) ||
+        stripPurityPercent(row.purityLabel).toLowerCase().includes(q) ||
         row.category.toLowerCase().includes(q)
       );
     });
@@ -428,12 +424,12 @@ export function GoldPriceManagerView({
   return (
     <div className="space-y-8">
       {/* Header */}
-      <div className="flex flex-col lg:flex-row lg:items-end justify-between gap-4 pb-6 border-b border-zinc-200 dark:border-[#2A241B]">
+      <div className="flex flex-col lg:flex-row lg:items-end justify-between gap-4 pb-6 border-b border-edge">
         <div>
-          <h1 className="text-2xl font-semibold tracking-tight text-zinc-900 dark:text-[#F6F2EA]">
+          <h1 className="text-2xl font-semibold tracking-tight text-fg">
             Kelola Harga Emas Berdasarkan Karat
           </h1>
-          <p className="mt-1 text-sm text-zinc-600 dark:text-[#A89F91]">
+          <p className="mt-1 text-sm text-fg-muted">
             Atur harga beli dan buyback per gram untuk logam mulia serta kadar perhiasan. Perubahan langsung sinkron ke halaman Harga Emas (/harga-emas) dan Kalkulator (/kalkulator) website.
           </p>
         </div>
@@ -442,7 +438,7 @@ export function GoldPriceManagerView({
           <button
             type="button"
             onClick={openCreateModal}
-            className="inline-flex items-center gap-1.5 h-9 px-3.5 text-xs font-medium text-zinc-800 dark:text-[#E5C478] bg-white dark:bg-[#1D1A15] border border-zinc-200 dark:border-[#D4AF6A]/30 rounded-lg hover:bg-zinc-50 dark:hover:bg-[#262118] transition-colors whitespace-nowrap shrink-0"
+            className="inline-flex items-center gap-1.5 h-9 px-3.5 text-xs font-medium text-accent-ink bg-surface-inset border border-accent-border rounded-lg hover:bg-surface-hover transition-colors whitespace-nowrap shrink-0"
           >
             <Plus className="w-3.5 h-3.5" />
             Tambah Karat
@@ -452,10 +448,10 @@ export function GoldPriceManagerView({
             type="button"
             onClick={() => void handlePublish()}
             disabled={dirtyCount === 0 || isSaving}
-            className={`inline-flex items-center gap-1.5 h-9 px-4 text-xs font-medium rounded-lg transition-all whitespace-nowrap shrink-0 ${
+            className={`inline-flex items-center gap-1.5 h-9 px-4 text-xs font-semibold rounded-lg transition-all whitespace-nowrap shrink-0 ${
               dirtyCount > 0 && !isSaving
-                ? 'bg-zinc-900 text-white hover:bg-zinc-800 dark:bg-gradient-to-b dark:from-[#E5C67E] dark:to-[#B88933] dark:text-[#14110B] dark:font-semibold dark:hover:from-[#EED394] dark:hover:to-[#C8983E] dark:shadow-[0_2px_12px_rgba(212,175,106,0.22)]'
-                : 'bg-zinc-100 dark:bg-[#1D1A15] text-zinc-400 dark:text-[#6C6356] border border-transparent dark:border-[#2A241B] cursor-not-allowed'
+                ? 'btn-cta'
+                : 'bg-surface-inset text-fg-faint border border-edge cursor-not-allowed'
             }`}
           >
             <Check className="w-3.5 h-3.5" />
@@ -472,16 +468,16 @@ export function GoldPriceManagerView({
       {justPublishedMsg && (
         <div
           role="status"
-          className="flex items-center justify-between gap-3 px-4 py-3 bg-[#FBF8F1] dark:bg-[#211C13] border border-[#E6D2A8] dark:border-[#D4AF6A]/35 rounded-lg text-sm text-zinc-900 dark:text-[#F6F2EA]"
+          className="flex items-center justify-between gap-3 px-4 py-3 bg-accent-soft border border-accent-border rounded-lg text-sm text-fg"
         >
           <span className="inline-flex items-center gap-2 font-medium">
-            <Check className="w-4 h-4 text-[#966A1E] dark:text-[#E5C478]" />
+            <Check className="w-4 h-4 text-accent-ink" />
             {justPublishedMsg}
           </span>
           <button
             type="button"
             onClick={() => setJustPublishedMsg(null)}
-            className="text-zinc-500 dark:text-[#A89F91] hover:text-zinc-800 dark:hover:text-[#F6F2EA]"
+            className="text-fg-muted hover:text-fg transition-colors"
             aria-label="Tutup pemberitahuan"
           >
             <X className="w-4 h-4" />
@@ -490,32 +486,33 @@ export function GoldPriceManagerView({
       )}
 
       {/* Quick Benchmark & Bulk Adjustment Strip */}
-      <section className="bg-white dark:bg-[#161411] border border-zinc-200 dark:border-[#2A241B] rounded-xl p-6">
+      <section className="bg-surface border border-edge rounded-xl p-6">
         <div className="flex flex-col xl:flex-row xl:items-center justify-between gap-6">
           <div className="space-y-1">
-            <p className="text-xs font-medium text-zinc-500 dark:text-[#A89F91]">
-              Harga Acuan Utama · 24K (LM 99,99%)
+            <p className="text-xs font-medium text-fg-muted">
+              Harga Acuan Utama · 24K (LM)
             </p>
-            <div className="flex flex-wrap items-baseline gap-3">
-              <span className="text-2xl font-semibold font-mono tabular-nums text-zinc-900 dark:text-[#E5C478]">
-                {base24K ? formatIDR(base24K.sellPrice) : '-'}
+            <div className="flex flex-wrap items-baseline gap-x-3 gap-y-1">
+              <span className="inline-flex items-baseline gap-2 whitespace-nowrap">
+                <span className="text-2xl font-semibold font-mono tabular-nums text-accent-ink">
+                  {base24K ? formatIDR(base24K.sellPrice) : '-'}
+                </span>
+                <span className="text-xs text-fg-faint">/ gram jual</span>
               </span>
-              <span className="text-xs text-zinc-500 dark:text-[#8E8475]">/ gram jual</span>
-              <span className="text-zinc-300 dark:text-[#3B3327]" aria-hidden="true">|</span>
-              <span className="text-sm font-mono tabular-nums text-zinc-700 dark:text-[#D6CEC0]">
+              <span className="text-sm font-mono tabular-nums text-fg-secondary whitespace-nowrap">
                 Buyback {base24K ? formatIDR(base24K.buybackPrice) : '-'}
               </span>
             </div>
           </div>
 
           <div className="flex flex-wrap items-center gap-2">
-            <span className="text-xs text-zinc-500 dark:text-[#A89F91] mr-1">Sesuaikan serentak:</span>
+            <span className="text-xs text-fg-muted mr-1">Sesuaikan serentak:</span>
             {[-10000, -5000, 5000, 10000, 25000].map((delta) => (
               <button
                 key={delta}
                 type="button"
                 onClick={() => applyBulkAdjustment(delta)}
-                className="h-8 px-2.5 text-xs font-mono tabular-nums font-medium text-zinc-800 dark:text-[#E5C478] bg-zinc-50 dark:bg-[#1D1A15] border border-zinc-200 dark:border-[#2E271D] rounded-md hover:bg-[#FBF8F1] dark:hover:bg-[#272116] hover:border-[#D4AF6A] dark:hover:border-[#D4AF6A]/60 transition-colors whitespace-nowrap shrink-0"
+                className="h-8 px-2.5 text-xs font-mono tabular-nums font-medium text-accent-ink bg-surface-inset border border-edge rounded-md hover:bg-accent-soft hover:border-accent-border transition-colors whitespace-nowrap shrink-0"
               >
                 {delta > 0 ? `+${delta / 1000}rb` : `${delta / 1000}rb`}
               </button>
@@ -528,7 +525,7 @@ export function GoldPriceManagerView({
                 value={customBulkDelta}
                 onChange={(e) => setCustomBulkDelta(e.target.value)}
                 aria-label="Nominal penyesuaian massal rupiah"
-                className="h-8 w-24 px-2.5 text-xs font-mono tabular-nums bg-white dark:bg-[#1D1A15] border border-zinc-200 dark:border-[#2E271D] text-zinc-900 dark:text-[#F6F2EA] rounded-md focus:outline-none focus:border-[#B4832C] dark:focus:border-[#D4AF6A]"
+                className="h-8 w-24 px-2.5 text-xs font-mono tabular-nums bg-surface-input border border-edge text-fg rounded-md focus:outline-none focus:border-ring-accent focus:ring-2 focus:ring-ring-accent/20"
               />
               <button
                 type="button"
@@ -536,7 +533,7 @@ export function GoldPriceManagerView({
                   const n = parseInt(customBulkDelta, 10);
                   if (!Number.isNaN(n) && n !== 0) applyBulkAdjustment(n);
                 }}
-                className="h-8 px-3 text-xs font-medium text-white bg-[#966A1E] hover:bg-[#785315] dark:bg-[#D4AF6A] dark:text-[#14110B] dark:font-semibold dark:hover:bg-[#E5C478] rounded-md transition-colors whitespace-nowrap shrink-0"
+                className="h-8 px-3 text-xs font-semibold text-accent-solid-fg bg-accent-solid hover:bg-accent-solid-hover rounded-md transition-colors whitespace-nowrap shrink-0"
               >
                 Terapkan
               </button>
@@ -546,7 +543,7 @@ export function GoldPriceManagerView({
               type="button"
               onClick={syncFromBase24K}
               title="Hitung ulang seluruh karat yang tidak dikunci secara proporsional dari harga 24K"
-              className="inline-flex items-center gap-1.5 h-8 px-3 text-xs font-medium text-zinc-700 dark:text-[#D6CEC0] bg-white dark:bg-[#1D1A15] border border-zinc-200 dark:border-[#2E271D] rounded-md hover:bg-zinc-50 dark:hover:bg-[#262119] transition-colors whitespace-nowrap shrink-0"
+              className="inline-flex items-center gap-1.5 h-8 px-3 text-xs font-medium text-fg-secondary bg-surface-inset border border-edge rounded-md hover:bg-surface-hover hover:text-fg transition-colors whitespace-nowrap shrink-0"
             >
               <RefreshCw className="w-3.5 h-3.5" />
               Hitung Proporsional
@@ -556,9 +553,9 @@ export function GoldPriceManagerView({
 
         {/* Unsaved Draft Action Bar */}
         {dirtyCount > 0 && (
-          <div className="mt-5 pt-4 border-t border-zinc-100 dark:border-[#241F17] flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+          <div className="mt-5 pt-4 border-t border-edge-subtle flex flex-col sm:flex-row sm:items-center justify-between gap-3">
             <div className="flex-1 flex flex-col sm:flex-row sm:items-center gap-3">
-              <span className="text-xs font-medium text-[#966A1E] dark:text-[#E5C478] whitespace-nowrap">
+              <span className="text-xs font-medium text-accent-ink whitespace-nowrap">
                 {dirtyCount} perubahan belum dipublikasikan
               </span>
               <input
@@ -567,14 +564,14 @@ export function GoldPriceManagerView({
                 onChange={(e) => setPublishNote(e.target.value)}
                 placeholder="Catatan pembaruan (misal: Penyesuaian harga sesi siang)..."
                 aria-label="Catatan riwayat perubahan harga"
-                className="flex-1 max-w-md h-8 px-3 text-xs bg-zinc-50 dark:bg-[#1D1A15] border border-zinc-200 dark:border-[#2E271D] text-zinc-900 dark:text-[#F6F2EA] placeholder:text-zinc-400 dark:placeholder:text-[#787063] rounded-md focus:outline-none focus:bg-white dark:focus:bg-[#221E18] focus:border-[#B4832C] dark:focus:border-[#D4AF6A]"
+                className="flex-1 max-w-md h-8 px-3 text-xs bg-surface-input border border-edge text-fg placeholder:text-fg-faint rounded-md focus:outline-none focus:border-ring-accent focus:ring-2 focus:ring-ring-accent/20"
               />
             </div>
             <div className="flex items-center gap-2 shrink-0">
               <button
                 type="button"
                 onClick={handleDiscard}
-                className="h-8 px-3 text-xs font-medium text-zinc-600 dark:text-[#A89F91] hover:text-zinc-900 dark:hover:text-[#F6F2EA] whitespace-nowrap"
+                className="h-8 px-3 text-xs font-medium text-fg-muted hover:text-fg whitespace-nowrap transition-colors"
               >
                 Batalkan
               </button>
@@ -582,7 +579,7 @@ export function GoldPriceManagerView({
                 type="button"
                 disabled={isSaving}
                 onClick={() => void handlePublish()}
-                className="h-8 px-3.5 text-xs font-medium rounded-md whitespace-nowrap disabled:opacity-50 text-white bg-zinc-900 hover:bg-zinc-800 dark:bg-gradient-to-b dark:from-[#E5C67E] dark:to-[#B88933] dark:text-[#14110B] dark:font-semibold"
+                className="h-8 px-3.5 text-xs font-semibold rounded-md whitespace-nowrap disabled:opacity-50 btn-cta"
               >
                 {isSaving ? 'Menyimpan...' : 'Simpan & Publikasikan'}
               </button>
@@ -592,18 +589,18 @@ export function GoldPriceManagerView({
       </section>
 
       {/* Main Editable Karat Price Table */}
-      <section className="bg-white dark:bg-[#161411] border border-zinc-200 dark:border-[#2A241B] rounded-xl overflow-hidden">
-        <div className="p-6 pb-4 border-b border-zinc-200 dark:border-[#241F17] flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-          <div className="flex items-center gap-1 p-1 bg-zinc-100 dark:bg-[#1D1A15] border border-zinc-200 dark:border-[#2E271D] rounded-lg self-start">
+      <section className="bg-surface border border-edge rounded-xl overflow-hidden">
+        <div className="p-6 pb-4 border-b border-edge-subtle flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+          <div className="flex items-center gap-1 p-1 bg-surface-inset border border-edge rounded-lg self-start">
             {(['all', 'Logam Mulia', 'Perhiasan'] as const).map((cat) => (
               <button
                 key={cat}
                 type="button"
                 onClick={() => setCategoryFilter(cat)}
-                className={`px-3 py-1 text-xs font-medium rounded-md transition-colors whitespace-nowrap shrink-0 ${
+                className={`px-3 py-1 text-xs font-medium rounded-md border transition-colors whitespace-nowrap shrink-0 ${
                   categoryFilter === cat
-                    ? 'bg-white dark:bg-[#2A2318] text-zinc-900 dark:text-[#E5C478] shadow-xs dark:border dark:border-[#D4AF6A]/25'
-                    : 'text-zinc-600 dark:text-[#A89F91] hover:text-zinc-900 dark:hover:text-[#F6F2EA]'
+                    ? 'bg-surface-elevated text-accent-ink border-accent-border shadow-xs'
+                    : 'text-fg-muted border-transparent hover:text-fg'
                 }`}
               >
                 {cat === 'all' ? 'Semua Kadar' : cat}
@@ -612,14 +609,14 @@ export function GoldPriceManagerView({
           </div>
 
           <div className="relative">
-            <Search className="w-3.5 h-3.5 text-zinc-400 dark:text-[#8E8475] absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" />
+            <Search className="w-3.5 h-3.5 text-fg-faint absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" />
             <input
               type="text"
               value={searchQuery}
               onChange={(e) => setSearchQuery(e.target.value)}
               placeholder="Cari karat (misal 24K, 18K)..."
               aria-label="Cari kadar karat emas"
-              className="h-8 pl-8 pr-3 w-56 text-xs bg-zinc-50 dark:bg-[#1D1A15] border border-zinc-200 dark:border-[#2E271D] rounded-lg text-zinc-900 dark:text-[#F6F2EA] placeholder:text-zinc-400 dark:placeholder:text-[#787063] focus:outline-none focus:bg-white dark:focus:bg-[#221E18] focus:border-[#B4832C] dark:focus:border-[#D4AF6A]"
+              className="h-8 pl-8 pr-3 w-56 text-xs bg-surface-input border border-edge rounded-lg text-fg placeholder:text-fg-faint focus:outline-none focus:border-ring-accent focus:ring-2 focus:ring-ring-accent/20"
             />
           </div>
         </div>
@@ -627,7 +624,7 @@ export function GoldPriceManagerView({
         <div className="overflow-x-auto">
           <table className="w-full text-left border-collapse">
             <thead>
-              <tr className="border-b border-zinc-200 dark:border-[#241F17] bg-zinc-50/70 dark:bg-[#1A1712] text-xs font-medium text-zinc-500 dark:text-[#A89F91]">
+              <tr className="border-b border-edge-subtle bg-surface-table-head text-xs font-medium text-fg-muted">
                 <th className="py-3 pl-6 pr-3">Karat &amp; Kemurnian</th>
                 <th className="py-3 px-3 text-right">Harga Jual / gram (Rp)</th>
                 <th className="py-3 px-3 text-right">Harga Buyback / gram (Rp)</th>
@@ -638,10 +635,10 @@ export function GoldPriceManagerView({
                 <th className="py-3 pl-3 pr-6 text-right">Aksi</th>
               </tr>
             </thead>
-            <tbody className="divide-y divide-zinc-100 dark:divide-[#221D16] text-sm">
+            <tbody className="divide-y divide-edge-subtle text-sm">
               {filteredPrices.length === 0 ? (
                 <tr>
-                  <td colSpan={8} className="py-10 px-6 text-center text-sm text-zinc-500 dark:text-[#A89F91]">
+                  <td colSpan={8} className="py-10 px-6 text-center text-sm text-fg-muted">
                     Tidak ada kadar karat yang cocok dengan filter saat ini.
                   </td>
                 </tr>
@@ -650,6 +647,7 @@ export function GoldPriceManagerView({
                   const spread = row.sellPrice - row.buybackPrice;
                   const spreadPct = row.sellPrice > 0 ? (spread / row.sellPrice) * 100 : 0;
                   const diff = row.sellPrice - row.previousSellPrice;
+                  const cleanPurityLabel = stripPurityPercent(row.purityLabel);
                   const pubIdx = publishedPrices.findIndex((p) => p.id === row.id);
                   const draftIdx = draftPrices.findIndex((p) => p.id === row.id);
                   const pub = pubIdx >= 0 ? publishedPrices[pubIdx] : undefined;
@@ -672,28 +670,26 @@ export function GoldPriceManagerView({
                       key={row.id}
                       className={`transition-colors ${
                         isRowModified
-                          ? 'bg-[#FBF8F1]/70 dark:bg-[#D4AF6A]/10'
-                          : 'hover:bg-zinc-50/70 dark:hover:bg-[#1E1A14]'
+                          ? 'bg-surface-active'
+                          : 'hover:bg-surface-hover'
                       }`}
                     >
                       <td className="py-3.5 pl-6 pr-3">
                         <div className="flex items-center gap-2">
-                          <span className="font-semibold text-zinc-900 dark:text-[#F6F2EA]">
+                          <span className="font-semibold text-fg">
                             {row.karat}
                           </span>
-                          <span className="inline-flex items-center px-1.5 py-0.5 rounded text-[11px] font-mono tabular-nums font-medium bg-zinc-100 dark:bg-[#231E16] text-zinc-700 dark:text-[#D6CEC0]">
-                            {formatPurityPercent(row.purityRatio)}%
-                          </span>
                           {isRowModified && (
-                            <span className="text-[11px] font-medium text-[#966A1E] dark:text-[#E5C478]">
+                            <span className="text-[11px] font-medium text-accent-ink">
                               · Diubah
                             </span>
                           )}
                         </div>
-                        <div className="text-xs text-zinc-500 dark:text-[#8E8475] mt-0.5 flex flex-wrap items-center gap-1.5">
-                          <span>{row.purityLabel}</span>
-                          <span aria-hidden="true">·</span>
-                          <span>{row.category}</span>
+                        <div className="text-xs mt-0.5 flex flex-col gap-0.5">
+                          {cleanPurityLabel && (
+                            <span className="text-fg-muted">{cleanPurityLabel}</span>
+                          )}
+                          <span className="text-fg-faint">{row.category}</span>
                         </div>
                       </td>
 
@@ -706,7 +702,7 @@ export function GoldPriceManagerView({
                               updateRowField(row.id, 'sellPrice', Math.max(50000, row.sellPrice - 1000))
                             }
                             aria-label={`Kurangi harga jual ${row.karat} sebesar Rp 1.000`}
-                            className="w-7 h-8 inline-flex items-center justify-center text-zinc-400 dark:text-[#8E8475] hover:text-zinc-900 dark:hover:text-[#E5C478] hover:bg-zinc-100 dark:hover:bg-[#262017] rounded transition-colors"
+                            className="w-7 h-8 inline-flex items-center justify-center text-fg-faint hover:text-accent-ink hover:bg-surface-hover rounded transition-colors"
                           >
                             <Minus className="w-3 h-3" />
                           </button>
@@ -722,13 +718,13 @@ export function GoldPriceManagerView({
                               )
                             }
                             aria-label={`Harga jual per gram ${row.karat}`}
-                            className="h-8 w-32 px-2.5 text-right font-mono tabular-nums text-sm font-medium text-zinc-900 dark:text-[#E5C478] bg-white dark:bg-[#1D1A15] border border-zinc-200 dark:border-[#30281E] rounded-md focus:outline-none focus:border-[#B4832C] dark:focus:border-[#D4AF6A] focus:ring-2 focus:ring-[#B4832C]/20 dark:focus:ring-[#D4AF6A]/20"
+                            className="h-8 w-32 px-2.5 text-right font-mono tabular-nums text-sm font-medium text-accent-ink bg-surface-input border border-edge rounded-md focus:outline-none focus:border-ring-accent focus:ring-2 focus:ring-ring-accent/20"
                           />
                           <button
                             type="button"
                             onClick={() => updateRowField(row.id, 'sellPrice', row.sellPrice + 1000)}
                             aria-label={`Tambah harga jual ${row.karat} sebesar Rp 1.000`}
-                            className="w-7 h-8 inline-flex items-center justify-center text-zinc-400 dark:text-[#8E8475] hover:text-zinc-900 dark:hover:text-[#E5C478] hover:bg-zinc-100 dark:hover:bg-[#262017] rounded transition-colors"
+                            className="w-7 h-8 inline-flex items-center justify-center text-fg-faint hover:text-accent-ink hover:bg-surface-hover rounded transition-colors"
                           >
                             <Plus className="w-3 h-3" />
                           </button>
@@ -749,34 +745,34 @@ export function GoldPriceManagerView({
                             )
                           }
                           aria-label={`Harga buyback per gram ${row.karat}`}
-                          className="h-8 w-32 px-2.5 text-right font-mono tabular-nums text-sm text-zinc-700 dark:text-[#F6F2EA] bg-white dark:bg-[#1D1A15] border border-zinc-200 dark:border-[#30281E] rounded-md focus:outline-none focus:border-[#B4832C] dark:focus:border-[#D4AF6A] focus:ring-2 focus:ring-[#B4832C]/20 dark:focus:ring-[#D4AF6A]/20"
+                          className="h-8 w-32 px-2.5 text-right font-mono tabular-nums text-sm text-fg bg-surface-input border border-edge rounded-md focus:outline-none focus:border-ring-accent focus:ring-2 focus:ring-ring-accent/20"
                         />
                       </td>
 
                       {/* Spread */}
                       <td className="py-3.5 px-3 text-right">
-                        <div className="font-mono tabular-nums text-xs font-medium text-zinc-800 dark:text-[#F6F2EA]">
+                        <div className="font-mono tabular-nums text-xs font-medium text-fg">
                           {formatIDR(spread)}
                         </div>
-                        <div className="font-mono tabular-nums text-[11px] text-zinc-500 dark:text-[#8E8475]">
+                        <div className="font-mono tabular-nums text-[11px] text-fg-faint">
                           {spreadPct.toFixed(1)}%
                         </div>
                       </td>
 
                       {/* Delta vs previous published */}
-                      <td className="py-3.5 px-3 text-right font-mono tabular-nums text-xs">
+                      <td className="py-3.5 px-3 text-right font-mono tabular-nums text-xs whitespace-nowrap">
                         {diff > 0 ? (
-                          <span className="inline-flex items-center gap-0.5 font-medium text-emerald-700 dark:text-emerald-400">
-                            <ArrowUpRight className="w-3.5 h-3.5" />
+                          <span className="inline-flex items-center gap-0.5 font-medium text-emerald-700 dark:text-emerald-400 whitespace-nowrap">
+                            <ArrowUpRight className="w-3.5 h-3.5 shrink-0" />
                             Naik {formatIDR(diff).replace('Rp', '').trim()}
                           </span>
                         ) : diff < 0 ? (
-                          <span className="inline-flex items-center gap-0.5 font-medium text-red-600 dark:text-red-400">
-                            <ArrowDownRight className="w-3.5 h-3.5" />
+                          <span className="inline-flex items-center gap-0.5 font-medium text-red-600 dark:text-red-400 whitespace-nowrap">
+                            <ArrowDownRight className="w-3.5 h-3.5 shrink-0" />
                             Turun {formatIDR(Math.abs(diff)).replace('Rp', '').trim()}
                           </span>
                         ) : (
-                          <span className="text-zinc-400 dark:text-[#6C6356]">Tetap</span>
+                          <span className="text-fg-faint">Tetap</span>
                         )}
                       </td>
 
@@ -793,10 +789,10 @@ export function GoldPriceManagerView({
                               : 'Ikut penyesuaian massal'
                           }
                           aria-label={`Kunci penyesuaian massal untuk ${row.karat}`}
-                          className={`p-1.5 rounded-md transition-colors ${
+                          className={`p-1.5 rounded-md border transition-colors ${
                             row.lockedFromBulk
-                              ? 'text-[#966A1E] dark:text-[#E5C478] bg-[#FBF8F1] dark:bg-[#272014] border border-transparent dark:border-[#D4AF6A]/35'
-                              : 'text-zinc-400 dark:text-[#787063] hover:text-zinc-700 dark:hover:text-[#F6F2EA] hover:bg-zinc-100 dark:hover:bg-[#221E18]'
+                              ? 'text-accent-ink bg-accent-soft border-accent-border'
+                              : 'text-fg-faint border-transparent hover:text-fg hover:bg-surface-hover'
                           }`}
                         >
                           {row.lockedFromBulk ? (
@@ -818,17 +814,19 @@ export function GoldPriceManagerView({
                             onClick={() => updateRowField(row.id, 'showOnWeb', !row.showOnWeb)}
                             className={`relative inline-flex h-5 w-9 shrink-0 items-center rounded-full transition-colors ${
                               row.showOnWeb
-                                ? 'bg-zinc-900 dark:bg-[#D4AF6A]'
-                                : 'bg-zinc-200 dark:bg-[#2E271D]'
+                                ? 'bg-accent-solid'
+                                : 'bg-edge'
                             }`}
                           >
                             <span
-                              className={`inline-block h-3.5 w-3.5 transform rounded-full bg-white dark:bg-[#14110B] transition-transform ${
-                                row.showOnWeb ? 'translate-x-4.5' : 'translate-x-1'
+                              className={`inline-block h-3.5 w-3.5 transform rounded-full transition-transform ${
+                                row.showOnWeb
+                                  ? 'translate-x-4.5 bg-accent-solid-fg'
+                                  : 'translate-x-1 bg-fg-muted'
                               }`}
                             />
                           </button>
-                          <span className="text-xs text-zinc-600 dark:text-[#A89F91] w-14 text-left">
+                          <span className="text-xs text-fg-muted w-14 text-left">
                             {row.showOnWeb ? 'Tampil' : 'Sembunyi'}
                           </span>
                         </div>
@@ -847,7 +845,7 @@ export function GoldPriceManagerView({
                                 : 'Kosongkan filter & pencarian untuk mengubah urutan'
                             }
                             aria-label={`Geser ${row.karat} ke atas`}
-                            className="p-1.5 rounded-md text-zinc-400 dark:text-[#787063] hover:text-zinc-900 dark:hover:text-[#F6F2EA] hover:bg-zinc-100 dark:hover:bg-[#221E18] disabled:opacity-30 disabled:pointer-events-none transition-colors"
+                            className="p-1.5 rounded-md text-fg-faint hover:text-fg hover:bg-surface-hover disabled:opacity-30 disabled:pointer-events-none transition-colors"
                           >
                             <ArrowUp className="w-3.5 h-3.5" />
                           </button>
@@ -861,7 +859,7 @@ export function GoldPriceManagerView({
                                 : 'Kosongkan filter & pencarian untuk mengubah urutan'
                             }
                             aria-label={`Geser ${row.karat} ke bawah`}
-                            className="p-1.5 rounded-md text-zinc-400 dark:text-[#787063] hover:text-zinc-900 dark:hover:text-[#F6F2EA] hover:bg-zinc-100 dark:hover:bg-[#221E18] disabled:opacity-30 disabled:pointer-events-none transition-colors"
+                            className="p-1.5 rounded-md text-fg-faint hover:text-fg hover:bg-surface-hover disabled:opacity-30 disabled:pointer-events-none transition-colors"
                           >
                             <ArrowDown className="w-3.5 h-3.5" />
                           </button>
@@ -870,7 +868,7 @@ export function GoldPriceManagerView({
                             onClick={() => openEditModal(row)}
                             title="Edit karat, kemurnian, kategori & harga"
                             aria-label={`Edit ${row.karat}`}
-                            className="inline-flex items-center gap-1 h-7 px-2.5 rounded-md text-xs font-medium text-zinc-700 dark:text-[#E5C478] bg-zinc-50 dark:bg-[#1D1A15] border border-zinc-200 dark:border-[#30281E] hover:bg-[#FBF8F1] dark:hover:bg-[#272014] hover:border-[#D4AF6A] dark:hover:border-[#D4AF6A]/60 transition-colors"
+                            className="inline-flex items-center gap-1 h-7 px-2.5 rounded-md text-xs font-medium text-accent-ink bg-surface-inset border border-edge hover:bg-accent-soft hover:border-accent-border transition-colors"
                           >
                             <Pencil className="w-3 h-3" />
                             Edit
@@ -888,7 +886,7 @@ export function GoldPriceManagerView({
                                 : 'Minimal harus tersisa 1 daftar harga emas'
                             }
                             aria-label={`Hapus ${row.karat}`}
-                            className="p-1.5 rounded-md text-zinc-400 dark:text-[#787063] hover:text-red-600 dark:hover:text-red-400 hover:bg-red-50 dark:hover:bg-red-950/30 disabled:opacity-30 disabled:pointer-events-none transition-colors"
+                            className="p-1.5 rounded-md text-fg-faint hover:text-red-600 dark:hover:text-red-400 hover:bg-red-50 dark:hover:bg-red-950/30 disabled:opacity-30 disabled:pointer-events-none transition-colors"
                           >
                             <Trash2 className="w-3.5 h-3.5" />
                           </button>
@@ -906,23 +904,23 @@ export function GoldPriceManagerView({
       {/* Bottom 2-Column Utility Section: Live Calculator + Price Audit Log */}
       <section className="grid grid-cols-1 xl:grid-cols-12 gap-6 items-start">
         {/* Price Margin / Transaction Simulator */}
-        <div className="xl:col-span-5 bg-white dark:bg-[#161411] border border-zinc-200 dark:border-[#2A241B] rounded-xl p-6 space-y-5">
-          <div className="flex items-center justify-between gap-2 pb-4 border-b border-zinc-100 dark:border-[#241F17]">
+        <div className="xl:col-span-5 bg-surface border border-edge rounded-xl p-6 space-y-5">
+          <div className="flex items-center justify-between gap-2 pb-4 border-b border-edge-subtle">
             <div className="flex items-center gap-2">
-              <Calculator className="w-4 h-4 text-[#966A1E] dark:text-[#E5C478]" />
-              <h2 className="text-base font-semibold text-zinc-900 dark:text-[#F6F2EA]">
+              <Calculator className="w-4 h-4 text-accent-ink" />
+              <h2 className="text-base font-semibold text-fg">
                 Simulasi Harga Pelanggan
               </h2>
             </div>
 
-            <div className="inline-flex items-center p-0.5 bg-zinc-100 dark:bg-[#1D1A15] border border-zinc-200 dark:border-[#2E271D] rounded-md">
+            <div className="inline-flex items-center p-0.5 bg-surface-inset border border-edge rounded-md">
               <button
                 type="button"
                 onClick={() => setSimMode('buy')}
-                className={`px-2.5 py-1 text-xs font-medium rounded transition-colors ${
+                className={`px-2.5 py-1 text-xs font-medium rounded border transition-colors ${
                   simMode === 'buy'
-                    ? 'bg-white dark:bg-[#2A2318] text-zinc-900 dark:text-[#E5C478] shadow-xs'
-                    : 'text-zinc-600 dark:text-[#A89F91]'
+                    ? 'bg-surface-elevated text-accent-ink border-accent-border shadow-xs'
+                    : 'text-fg-muted border-transparent hover:text-fg'
                 }`}
               >
                 Beli
@@ -930,10 +928,10 @@ export function GoldPriceManagerView({
               <button
                 type="button"
                 onClick={() => setSimMode('buyback')}
-                className={`px-2.5 py-1 text-xs font-medium rounded transition-colors ${
+                className={`px-2.5 py-1 text-xs font-medium rounded border transition-colors ${
                   simMode === 'buyback'
-                    ? 'bg-white dark:bg-[#2A2318] text-zinc-900 dark:text-[#E5C478] shadow-xs'
-                    : 'text-zinc-600 dark:text-[#A89F91]'
+                    ? 'bg-surface-elevated text-accent-ink border-accent-border shadow-xs'
+                    : 'text-fg-muted border-transparent hover:text-fg'
                 }`}
               >
                 Buyback
@@ -943,24 +941,27 @@ export function GoldPriceManagerView({
 
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
             <div>
-              <label className="block text-xs font-medium text-zinc-600 dark:text-[#A89F91] mb-1.5">
+              <label className="block text-xs font-medium text-fg-muted mb-1.5">
                 Pilih Kadar Karat
               </label>
               <select
                 value={simKaratId}
                 onChange={(e) => setSimKaratId(e.target.value)}
-                className="w-full h-9 px-3 text-sm text-zinc-900 dark:text-[#F6F2EA] bg-white dark:bg-[#1D1A15] border border-zinc-200 dark:border-[#30281E] rounded-lg focus:outline-none focus:border-[#B4832C] dark:focus:border-[#D4AF6A]"
+                className="w-full h-9 px-3 text-sm text-fg bg-surface-input border border-edge rounded-lg focus:outline-none focus:border-ring-accent focus:ring-2 focus:ring-ring-accent/20"
               >
-                {draftPrices.map((p) => (
-                  <option key={p.id} value={p.id}>
-                    {p.karat} — {p.purityLabel}
-                  </option>
-                ))}
+                {draftPrices.map((p) => {
+                  const cleanLabel = stripPurityPercent(p.purityLabel);
+                  return (
+                    <option key={p.id} value={p.id}>
+                      {cleanLabel ? `${p.karat} — ${cleanLabel}` : p.karat}
+                    </option>
+                  );
+                })}
               </select>
             </div>
 
             <div>
-              <label className="block text-xs font-medium text-zinc-600 dark:text-[#A89F91] mb-1.5">
+              <label className="block text-xs font-medium text-fg-muted mb-1.5">
                 Berat Emas (gram)
               </label>
               <input
@@ -969,13 +970,13 @@ export function GoldPriceManagerView({
                 min="0"
                 value={simGrams}
                 onChange={(e) => setSimGrams(e.target.value)}
-                className="w-full h-9 px-3 text-sm font-mono tabular-nums text-zinc-900 dark:text-[#F6F2EA] bg-white dark:bg-[#1D1A15] border border-zinc-200 dark:border-[#30281E] rounded-lg focus:outline-none focus:border-[#B4832C] dark:focus:border-[#D4AF6A]"
+                className="w-full h-9 px-3 text-sm font-mono tabular-nums text-fg bg-surface-input border border-edge rounded-lg focus:outline-none focus:border-ring-accent focus:ring-2 focus:ring-ring-accent/20"
               />
             </div>
 
             {simMode === 'buy' && (
               <div className="sm:col-span-2">
-                <label className="block text-xs font-medium text-zinc-600 dark:text-[#A89F91] mb-1.5">
+                <label className="block text-xs font-medium text-fg-muted mb-1.5">
                   Ongkos Pembuatan / Sertifikat (Rp)
                 </label>
                 <input
@@ -984,38 +985,38 @@ export function GoldPriceManagerView({
                   min="0"
                   value={simMakingFee}
                   onChange={(e) => setSimMakingFee(e.target.value)}
-                  className="w-full h-9 px-3 text-sm font-mono tabular-nums text-zinc-900 dark:text-[#F6F2EA] bg-white dark:bg-[#1D1A15] border border-zinc-200 dark:border-[#30281E] rounded-lg focus:outline-none focus:border-[#B4832C] dark:focus:border-[#D4AF6A]"
+                  className="w-full h-9 px-3 text-sm font-mono tabular-nums text-fg bg-surface-input border border-edge rounded-lg focus:outline-none focus:border-ring-accent focus:ring-2 focus:ring-ring-accent/20"
                 />
               </div>
             )}
           </div>
 
-          <div className="pt-4 border-t border-zinc-200 dark:border-[#241F17] space-y-2 text-xs">
-            <div className="flex justify-between text-zinc-600 dark:text-[#A89F91]">
+          <div className="pt-4 border-t border-edge-subtle space-y-2 text-xs">
+            <div className="flex justify-between text-fg-muted">
               <span>Harga per gram ({simSelectedRow?.karat})</span>
-              <span className="font-mono tabular-nums text-zinc-900 dark:text-[#F6F2EA]">
+              <span className="font-mono tabular-nums text-fg">
                 {formatIDR(simUnitRate)}
               </span>
             </div>
-            <div className="flex justify-between text-zinc-600 dark:text-[#A89F91]">
+            <div className="flex justify-between text-fg-muted">
               <span>Nilai emas ({simWeightVal} gr)</span>
-              <span className="font-mono tabular-nums text-zinc-900 dark:text-[#F6F2EA]">
+              <span className="font-mono tabular-nums text-fg">
                 {formatIDR(simGoldSubtotal)}
               </span>
             </div>
             {simMode === 'buy' && (
-              <div className="flex justify-between text-zinc-600 dark:text-[#A89F91]">
+              <div className="flex justify-between text-fg-muted">
                 <span>Ongkos pembuatan</span>
-                <span className="font-mono tabular-nums text-zinc-900 dark:text-[#F6F2EA]">
+                <span className="font-mono tabular-nums text-fg">
                   {formatIDR(simFeeVal)}
                 </span>
               </div>
             )}
-            <div className="flex justify-between items-baseline pt-3 mt-2 border-t border-zinc-100 dark:border-[#241F17]">
-              <span className="text-sm font-medium text-zinc-900 dark:text-[#F6F2EA]">
+            <div className="flex justify-between items-baseline pt-3 mt-2 border-t border-edge-subtle">
+              <span className="text-sm font-medium text-fg">
                 {simMode === 'buy' ? 'Estimasi Total Bayar' : 'Estimasi Terima Buyback'}
               </span>
-              <span className="text-xl font-semibold font-mono tabular-nums text-[#966A1E] dark:text-[#E5C478]">
+              <span className="text-xl font-semibold font-mono tabular-nums text-accent-ink">
                 {formatIDR(simGrandTotal)}
               </span>
             </div>
@@ -1023,12 +1024,12 @@ export function GoldPriceManagerView({
         </div>
 
         {/* Audit History Log */}
-        <div className="xl:col-span-7 bg-white dark:bg-[#161411] border border-zinc-200 dark:border-[#2A241B] rounded-xl overflow-hidden">
-          <div className="p-6 pb-4 border-b border-zinc-200 dark:border-[#241F17]">
-            <h2 className="text-base font-semibold text-zinc-900 dark:text-[#F6F2EA]">
+        <div className="xl:col-span-7 bg-surface border border-edge rounded-xl overflow-hidden">
+          <div className="p-6 pb-4 border-b border-edge-subtle">
+            <h2 className="text-base font-semibold text-fg">
               Riwayat Pembaruan Harga
             </h2>
-            <p className="text-xs text-zinc-500 dark:text-[#A89F91] mt-0.5">
+            <p className="text-xs text-fg-muted mt-0.5">
               Catatan publikasi perubahan harga emas beserta opsi pemulihan cepat.
             </p>
           </div>
@@ -1036,37 +1037,37 @@ export function GoldPriceManagerView({
           <div className="overflow-x-auto">
             <table className="w-full text-left border-collapse">
               <thead>
-                <tr className="border-b border-zinc-200 dark:border-[#241F17] bg-zinc-50/70 dark:bg-[#1A1712] text-xs font-medium text-zinc-500 dark:text-[#A89F91]">
+                <tr className="border-b border-edge-subtle bg-surface-table-head text-xs font-medium text-fg-muted">
                   <th className="py-2.5 pl-6 pr-3">Waktu &amp; Admin</th>
                   <th className="py-2.5 px-3">Karat</th>
                   <th className="py-2.5 px-3 text-right">Harga Lama → Baru</th>
                   <th className="py-2.5 pl-3 pr-6 text-right">Aksi</th>
                 </tr>
               </thead>
-              <tbody className="divide-y divide-zinc-100 dark:divide-[#221D16] text-xs">
+              <tbody className="divide-y divide-edge-subtle text-xs">
                 {priceHistory.slice(0, 7).map((entry) => (
-                  <tr key={entry.id} className="hover:bg-zinc-50/70 dark:hover:bg-[#1E1A14]">
+                  <tr key={entry.id} className="hover:bg-surface-hover transition-colors">
                     <td className="py-3 pl-6 pr-3">
-                      <div className="font-medium text-zinc-900 dark:text-[#F6F2EA]">
+                      <div className="font-medium text-fg">
                         {entry.adminName}
                       </div>
-                      <div className="text-zinc-500 dark:text-[#8E8475] font-mono text-[11px] mt-0.5">
+                      <div className="text-fg-faint font-mono text-[11px] mt-0.5">
                         {entry.timestamp}
                       </div>
                       {entry.note && (
-                        <div className="text-zinc-500 dark:text-[#A89F91] mt-0.5 line-clamp-1">
+                        <div className="text-fg-muted mt-0.5 line-clamp-1">
                           {entry.note}
                         </div>
                       )}
                     </td>
-                    <td className="py-3 px-3 font-semibold text-zinc-900 dark:text-[#E5C478] whitespace-nowrap">
+                    <td className="py-3 px-3 font-semibold text-accent-ink whitespace-nowrap">
                       {entry.karat}
                     </td>
                     <td className="py-3 px-3 text-right font-mono tabular-nums">
-                      <span className="text-zinc-400 dark:text-[#787063] line-through mr-1.5">
+                      <span className="text-fg-faint line-through mr-1.5">
                         {formatIDR(entry.oldSellPrice).replace('Rp', '').trim()}
                       </span>
-                      <span className="font-medium text-zinc-900 dark:text-[#F6F2EA]">
+                      <span className="font-medium text-fg">
                         {formatIDR(entry.newSellPrice)}
                       </span>
                     </td>
@@ -1075,7 +1076,7 @@ export function GoldPriceManagerView({
                         type="button"
                         disabled={isSaving}
                         onClick={() => void handleRevert(entry)}
-                        className="inline-flex items-center gap-1 text-xs font-medium text-zinc-600 dark:text-[#D4AF6A] hover:text-[#966A1E] dark:hover:text-[#F2D590] whitespace-nowrap disabled:opacity-50"
+                        className="inline-flex items-center gap-1 text-xs font-medium text-fg-muted hover:text-accent-ink whitespace-nowrap disabled:opacity-50 transition-colors"
                       >
                         <RotateCcw className="w-3 h-3" />
                         Pulihkan
@@ -1092,20 +1093,20 @@ export function GoldPriceManagerView({
       {/* Modal: Create / Edit Karat */}
       {modalMode && (
         <div
-          className="fixed inset-0 z-50 bg-zinc-950/40 dark:bg-black/70 backdrop-blur-[2px] flex items-center justify-center p-4"
+          className="fixed inset-0 z-50 bg-backdrop backdrop-blur-[2px] flex items-center justify-center p-4"
           role="dialog"
           aria-modal="true"
           aria-labelledby="karat-modal-title"
         >
-          <div className="bg-white dark:bg-[#161411] border border-zinc-200 dark:border-[#2C251B] rounded-xl w-full max-w-lg shadow-xl overflow-hidden">
-            <div className="px-6 py-4 border-b border-zinc-200 dark:border-[#241F17] flex items-center justify-between">
+          <div className="bg-surface border border-edge-strong rounded-xl w-full max-w-lg shadow-xl overflow-hidden">
+            <div className="px-6 py-4 border-b border-edge-subtle flex items-center justify-between">
               <div>
-                <h3 id="karat-modal-title" className="text-base font-semibold text-zinc-900 dark:text-[#F6F2EA]">
+                <h3 id="karat-modal-title" className="text-base font-semibold text-fg">
                   {modalMode === 'edit'
                     ? `Edit Varian ${karatForm.karat || 'Emas'}`
                     : 'Tambah Varian Karat / Seri Emas'}
                 </h3>
-                <p className="text-xs text-zinc-500 dark:text-[#8E8475] mt-0.5">
+                <p className="text-xs text-fg-faint mt-0.5">
                   Atur nama karat/seri, persentase kemurnian, kategori, dan tarif per gram.
                 </p>
               </div>
@@ -1113,7 +1114,7 @@ export function GoldPriceManagerView({
                 type="button"
                 onClick={closeModal}
                 disabled={isSaving}
-                className="text-zinc-400 dark:text-[#8E8475] hover:text-zinc-700 dark:hover:text-[#F6F2EA] disabled:opacity-50"
+                className="text-fg-faint hover:text-fg disabled:opacity-50 transition-colors"
                 aria-label="Tutup modal"
               >
                 <X className="w-4 h-4" />
@@ -1138,7 +1139,7 @@ export function GoldPriceManagerView({
 
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                 <div>
-                  <label className="block text-xs font-medium text-zinc-700 dark:text-[#D6CEC0] mb-1">
+                  <label className="block text-xs font-medium text-fg-secondary mb-1">
                     Nama Karat / Seri
                   </label>
                   <input
@@ -1149,11 +1150,11 @@ export function GoldPriceManagerView({
                     onChange={(e) =>
                       setKaratForm((f) => ({ ...f, karat: e.target.value }))
                     }
-                    className="w-full h-9 px-3 text-sm bg-white dark:bg-[#1D1A15] border border-zinc-200 dark:border-[#30281E] text-zinc-900 dark:text-[#F6F2EA] rounded-lg focus:outline-none focus:border-[#B4832C] dark:focus:border-[#D4AF6A]"
+                    className="w-full h-9 px-3 text-sm bg-surface-input border border-edge text-fg placeholder:text-fg-faint rounded-lg focus:outline-none focus:border-ring-accent focus:ring-2 focus:ring-ring-accent/20"
                   />
                 </div>
                 <div>
-                  <label className="block text-xs font-medium text-zinc-700 dark:text-[#D6CEC0] mb-1">
+                  <label className="block text-xs font-medium text-fg-secondary mb-1">
                     Kemurnian (%)
                   </label>
                   <input
@@ -1169,28 +1170,28 @@ export function GoldPriceManagerView({
                         purityPercent: e.target.value,
                       }))
                     }
-                    className="w-full h-9 px-3 text-sm font-mono tabular-nums bg-white dark:bg-[#1D1A15] border border-zinc-200 dark:border-[#30281E] text-zinc-900 dark:text-[#F6F2EA] rounded-lg focus:outline-none focus:border-[#B4832C] dark:focus:border-[#D4AF6A]"
+                    className="w-full h-9 px-3 text-sm font-mono tabular-nums bg-surface-input border border-edge text-fg placeholder:text-fg-faint rounded-lg focus:outline-none focus:border-ring-accent focus:ring-2 focus:ring-ring-accent/20"
                   />
                 </div>
               </div>
 
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                 <div>
-                  <label className="block text-xs font-medium text-zinc-700 dark:text-[#D6CEC0] mb-1">
+                  <label className="block text-xs font-medium text-fg-secondary mb-1">
                     Label Kadar / Keterangan
                   </label>
                   <input
                     type="text"
-                    placeholder="Contoh: 95,8% Kadar 958"
+                    placeholder="Contoh: Certicard baru / Non-RM"
                     value={karatForm.purityLabel}
                     onChange={(e) =>
                       setKaratForm((f) => ({ ...f, purityLabel: e.target.value }))
                     }
-                    className="w-full h-9 px-3 text-sm bg-white dark:bg-[#1D1A15] border border-zinc-200 dark:border-[#30281E] text-zinc-900 dark:text-[#F6F2EA] rounded-lg focus:outline-none focus:border-[#B4832C] dark:focus:border-[#D4AF6A]"
+                    className="w-full h-9 px-3 text-sm bg-surface-input border border-edge text-fg placeholder:text-fg-faint rounded-lg focus:outline-none focus:border-ring-accent focus:ring-2 focus:ring-ring-accent/20"
                   />
                 </div>
                 <div>
-                  <label className="block text-xs font-medium text-zinc-700 dark:text-[#D6CEC0] mb-1">
+                  <label className="block text-xs font-medium text-fg-secondary mb-1">
                     Kategori
                   </label>
                   <select
@@ -1201,7 +1202,7 @@ export function GoldPriceManagerView({
                         category: e.target.value as 'Logam Mulia' | 'Perhiasan',
                       }))
                     }
-                    className="w-full h-9 px-3 text-sm bg-white dark:bg-[#1D1A15] border border-zinc-200 dark:border-[#30281E] text-zinc-900 dark:text-[#F6F2EA] rounded-lg focus:outline-none focus:border-[#B4832C] dark:focus:border-[#D4AF6A]"
+                    className="w-full h-9 px-3 text-sm bg-surface-input border border-edge text-fg rounded-lg focus:outline-none focus:border-ring-accent focus:ring-2 focus:ring-ring-accent/20"
                   >
                     <option value="Perhiasan">Perhiasan</option>
                     <option value="Logam Mulia">Logam Mulia</option>
@@ -1211,14 +1212,14 @@ export function GoldPriceManagerView({
 
               <div className="space-y-2">
                 <div className="flex items-center justify-between">
-                  <span className="text-xs font-medium text-zinc-700 dark:text-[#D6CEC0]">
+                  <span className="text-xs font-medium text-fg-secondary">
                     Tarif per Gram
                   </span>
                   {base24K && (
                     <button
                       type="button"
                       onClick={handleComputeFromBase24K}
-                      className="inline-flex items-center gap-1 text-[11px] font-medium text-[#966A1E] dark:text-[#E5C478] hover:underline"
+                      className="inline-flex items-center gap-1 text-[11px] font-medium text-accent-ink hover:underline"
                     >
                       <RefreshCw className="w-3 h-3" />
                       Hitung dari acuan 24K × Kemurnian
@@ -1227,7 +1228,7 @@ export function GoldPriceManagerView({
                 </div>
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                   <div>
-                    <label className="block text-xs text-zinc-500 dark:text-[#8E8475] mb-1">
+                    <label className="block text-xs text-fg-faint mb-1">
                       Harga Jual / gr (Rp)
                     </label>
                     <input
@@ -1242,11 +1243,11 @@ export function GoldPriceManagerView({
                           sellPrice: parseInt(e.target.value, 10) || 0,
                         }))
                       }
-                      className="w-full h-9 px-3 text-sm font-mono tabular-nums bg-white dark:bg-[#1D1A15] border border-zinc-200 dark:border-[#30281E] text-zinc-900 dark:text-[#F6F2EA] rounded-lg focus:outline-none focus:border-[#B4832C] dark:focus:border-[#D4AF6A]"
+                      className="w-full h-9 px-3 text-sm font-mono tabular-nums bg-surface-input border border-edge text-fg rounded-lg focus:outline-none focus:border-ring-accent focus:ring-2 focus:ring-ring-accent/20"
                     />
                   </div>
                   <div>
-                    <label className="block text-xs text-zinc-500 dark:text-[#8E8475] mb-1">
+                    <label className="block text-xs text-fg-faint mb-1">
                       Harga Buyback / gr (Rp)
                     </label>
                     <input
@@ -1261,47 +1262,47 @@ export function GoldPriceManagerView({
                           buybackPrice: parseInt(e.target.value, 10) || 0,
                         }))
                       }
-                      className="w-full h-9 px-3 text-sm font-mono tabular-nums bg-white dark:bg-[#1D1A15] border border-zinc-200 dark:border-[#30281E] text-zinc-900 dark:text-[#F6F2EA] rounded-lg focus:outline-none focus:border-[#B4832C] dark:focus:border-[#D4AF6A]"
+                      className="w-full h-9 px-3 text-sm font-mono tabular-nums bg-surface-input border border-edge text-fg rounded-lg focus:outline-none focus:border-ring-accent focus:ring-2 focus:ring-ring-accent/20"
                     />
                   </div>
                 </div>
               </div>
 
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 pt-1">
-                <label className="flex items-center gap-2.5 p-2.5 rounded-lg border border-zinc-200 dark:border-[#2C251B] bg-zinc-50/70 dark:bg-[#1A1712] cursor-pointer">
+                <label className="flex items-center gap-2.5 p-2.5 rounded-lg border border-edge bg-surface-inset cursor-pointer">
                   <input
                     type="checkbox"
                     checked={karatForm.showOnWeb}
                     onChange={(e) =>
                       setKaratForm((f) => ({ ...f, showOnWeb: e.target.checked }))
                     }
-                    className="h-4 w-4 rounded accent-[#966A1E] dark:accent-[#D4AF6A]"
+                    className="h-4 w-4 rounded accent-[var(--theme-accent-solid)]"
                   />
-                  <span className="text-xs font-medium text-zinc-800 dark:text-[#E7DFD1]">
+                  <span className="text-xs font-medium text-fg-secondary">
                     Tampilkan di website
                   </span>
                 </label>
-                <label className="flex items-center gap-2.5 p-2.5 rounded-lg border border-zinc-200 dark:border-[#2C251B] bg-zinc-50/70 dark:bg-[#1A1712] cursor-pointer">
+                <label className="flex items-center gap-2.5 p-2.5 rounded-lg border border-edge bg-surface-inset cursor-pointer">
                   <input
                     type="checkbox"
                     checked={karatForm.lockedFromBulk}
                     onChange={(e) =>
                       setKaratForm((f) => ({ ...f, lockedFromBulk: e.target.checked }))
                     }
-                    className="h-4 w-4 rounded accent-[#966A1E] dark:accent-[#D4AF6A]"
+                    className="h-4 w-4 rounded accent-[var(--theme-accent-solid)]"
                   />
-                  <span className="text-xs font-medium text-zinc-800 dark:text-[#E7DFD1]">
+                  <span className="text-xs font-medium text-fg-secondary">
                     Kunci dari penyesuaian massal
                   </span>
                 </label>
               </div>
 
-              <div className="pt-3 flex flex-wrap items-center justify-end gap-2 border-t border-zinc-100 dark:border-[#241F17]">
+              <div className="pt-3 flex flex-wrap items-center justify-end gap-2 border-t border-edge-subtle">
                 <button
                   type="button"
                   onClick={closeModal}
                   disabled={isSaving}
-                  className="h-9 px-3.5 text-xs font-medium text-zinc-600 dark:text-[#A89F91] hover:text-zinc-900 dark:hover:text-[#F6F2EA] disabled:opacity-50"
+                  className="h-9 px-3.5 text-xs font-medium text-fg-muted hover:text-fg disabled:opacity-50 transition-colors"
                 >
                   Batal
                 </button>
@@ -1309,14 +1310,14 @@ export function GoldPriceManagerView({
                   type="button"
                   disabled={isSaving}
                   onClick={() => void handleSaveKaratModal(false)}
-                  className="h-9 px-3.5 text-xs font-medium rounded-lg border border-zinc-200 dark:border-[#30281E] text-zinc-800 dark:text-[#E5C478] bg-white dark:bg-[#1D1A15] hover:bg-zinc-50 dark:hover:bg-[#262118] disabled:opacity-50"
+                  className="h-9 px-3.5 text-xs font-medium rounded-lg border border-edge text-accent-ink bg-surface-inset hover:bg-surface-hover disabled:opacity-50 transition-colors"
                 >
                   Simpan ke Draf
                 </button>
                 <button
                   type="submit"
                   disabled={isSaving}
-                  className="h-9 px-4 text-xs font-medium rounded-lg text-white bg-zinc-900 hover:bg-zinc-800 dark:bg-gradient-to-b dark:from-[#E5C67E] dark:to-[#B88933] dark:text-[#14110B] dark:font-semibold disabled:opacity-50"
+                  className="h-9 px-4 text-xs font-semibold rounded-lg btn-cta disabled:opacity-50"
                 >
                   {isSaving ? 'Menyimpan...' : 'Simpan & Publikasikan'}
                 </button>
@@ -1329,14 +1330,14 @@ export function GoldPriceManagerView({
       {/* Modal: Delete Confirmation */}
       {deleteTarget && (
         <div
-          className="fixed inset-0 z-50 bg-zinc-950/40 dark:bg-black/70 backdrop-blur-[2px] flex items-center justify-center p-4"
+          className="fixed inset-0 z-50 bg-backdrop backdrop-blur-[2px] flex items-center justify-center p-4"
           role="dialog"
           aria-modal="true"
           aria-labelledby="delete-karat-title"
         >
-          <div className="bg-white dark:bg-[#161411] border border-zinc-200 dark:border-[#2C251B] rounded-xl w-full max-w-md shadow-xl overflow-hidden">
-            <div className="px-6 py-4 border-b border-zinc-200 dark:border-[#241F17] flex items-center justify-between">
-              <h3 id="delete-karat-title" className="text-base font-semibold text-zinc-900 dark:text-[#F6F2EA]">
+          <div className="bg-surface border border-edge-strong rounded-xl w-full max-w-md shadow-xl overflow-hidden">
+            <div className="px-6 py-4 border-b border-edge-subtle flex items-center justify-between">
+              <h3 id="delete-karat-title" className="text-base font-semibold text-fg">
                 Hapus Varian {deleteTarget.karat}?
               </h3>
               <button
@@ -1346,16 +1347,24 @@ export function GoldPriceManagerView({
                   setDeleteTarget(null);
                   setDeleteError(null);
                 }}
-                className="text-zinc-400 dark:text-[#8E8475] hover:text-zinc-700 dark:hover:text-[#F6F2EA] disabled:opacity-50"
+                className="text-fg-faint hover:text-fg disabled:opacity-50 transition-colors"
                 aria-label="Tutup dialog hapus"
               >
                 <X className="w-4 h-4" />
               </button>
             </div>
             <div className="p-6 space-y-4">
-              <p className="text-sm text-zinc-600 dark:text-[#A89F91]">
-                Varian <strong className="text-zinc-900 dark:text-[#F6F2EA]">{deleteTarget.karat}</strong> ({deleteTarget.purityLabel} · {deleteTarget.category}) akan dihapus dari daftar harga emas dan website jika dipublikasikan.
-              </p>
+              {(() => {
+                const cleanLabel = stripPurityPercent(deleteTarget.purityLabel);
+                const meta = cleanLabel
+                  ? `${cleanLabel} · ${deleteTarget.category}`
+                  : deleteTarget.category;
+                return (
+                  <p className="text-sm text-fg-muted">
+                    Varian <strong className="text-fg">{deleteTarget.karat}</strong> ({meta}) akan dihapus dari daftar harga emas dan website jika dipublikasikan.
+                  </p>
+                );
+              })()}
 
               {deleteError && (
                 <div
@@ -1374,7 +1383,7 @@ export function GoldPriceManagerView({
                     setDeleteTarget(null);
                     setDeleteError(null);
                   }}
-                  className="h-9 px-3.5 text-xs font-medium text-zinc-600 dark:text-[#A89F91] hover:text-zinc-900 dark:hover:text-[#F6F2EA] disabled:opacity-50"
+                  className="h-9 px-3.5 text-xs font-medium text-fg-muted hover:text-fg disabled:opacity-50 transition-colors"
                 >
                   Batal
                 </button>
@@ -1382,7 +1391,7 @@ export function GoldPriceManagerView({
                   type="button"
                   disabled={isSaving}
                   onClick={() => void handleConfirmDelete(false)}
-                  className="h-9 px-3.5 text-xs font-medium rounded-lg border border-zinc-200 dark:border-[#30281E] text-zinc-800 dark:text-[#D6CEC0] bg-white dark:bg-[#1D1A15] hover:bg-zinc-50 dark:hover:bg-[#262118] disabled:opacity-50"
+                  className="h-9 px-3.5 text-xs font-medium rounded-lg border border-edge text-fg-secondary bg-surface-inset hover:bg-surface-hover disabled:opacity-50 transition-colors"
                 >
                   Hapus di Draf
                 </button>
@@ -1390,7 +1399,7 @@ export function GoldPriceManagerView({
                   type="button"
                   disabled={isSaving}
                   onClick={() => void handleConfirmDelete(true)}
-                  className="h-9 px-4 text-xs font-medium rounded-lg bg-red-600 hover:bg-red-700 text-white disabled:opacity-50"
+                  className="h-9 px-4 text-xs font-medium rounded-lg bg-red-600 hover:bg-red-700 text-white disabled:opacity-50 transition-colors"
                 >
                   {isSaving ? 'Menghapus...' : 'Hapus & Publikasikan'}
                 </button>

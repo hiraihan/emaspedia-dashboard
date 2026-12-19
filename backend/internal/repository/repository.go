@@ -241,9 +241,6 @@ func (r *Repository) PublishPrices(
 		lockInt := boolToInt(p.LockedFromBulk)
 		karat := strings.TrimSpace(p.Karat)
 		purityLabel := strings.TrimSpace(p.PurityLabel)
-		if purityLabel == "" {
-			purityLabel = fmt.Sprintf("%.1f%% Kadar", p.PurityRatio*100)
-		}
 
 		if prev, exists := existingMap[p.ID]; exists {
 			prevSell := prev.prevSell

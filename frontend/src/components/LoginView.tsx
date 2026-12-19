@@ -10,11 +10,11 @@ import { ThemeToggle } from './ThemeToggle';
 interface LoginViewProps {
   notice?: string | null;
   theme: ThemeMode;
-  onToggleTheme: () => void;
+  onSelectTheme: (theme: ThemeMode) => void;
   onSuccess: (user: AdminUser) => void;
 }
 
-export function LoginView({ notice, theme, onToggleTheme, onSuccess }: LoginViewProps) {
+export function LoginView({ notice, theme, onSelectTheme, onSuccess }: LoginViewProps) {
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [rememberMe, setRememberMe] = useState(false);
@@ -53,10 +53,10 @@ export function LoginView({ notice, theme, onToggleTheme, onSuccess }: LoginView
       initial={{ opacity: 0 }}
       animate={{ opacity: 1 }}
       exit={{ opacity: 0, transition: { duration: 0.25 } }}
-      className="min-h-screen grid grid-cols-1 lg:grid-cols-12 bg-[#FAFAF9] dark:bg-[#0E0D0B] dark-gold-glow text-zinc-900 dark:text-[#F6F2EA]"
+      className="min-h-screen grid grid-cols-1 lg:grid-cols-12 bg-canvas theme-glow text-fg"
     >
       {/* Left Editorial Brand Panel (Desktop) */}
-      <aside className="hidden lg:flex lg:col-span-5 xl:col-span-5 relative overflow-hidden bg-[#12110F] text-zinc-100 flex-col justify-between p-10 xl:p-12 border-r border-transparent dark:border-[#2A241B]">
+      <aside className="hidden lg:flex lg:col-span-5 xl:col-span-5 relative overflow-hidden bg-brand-panel text-zinc-100 flex-col justify-between p-10 xl:p-12 border-r border-brand-panel-edge">
         <img
           src={publicAssetUrl('/assets/images/hero_gold_atelier_1797324171065.jpg')}
           alt=""
@@ -65,7 +65,11 @@ export function LoginView({ notice, theme, onToggleTheme, onSuccess }: LoginView
         />
         <div
           aria-hidden="true"
-          className="absolute inset-0 bg-gradient-to-b from-[#12110F]/90 via-[#12110F]/75 to-[#12110F]/95"
+          className="absolute inset-0"
+          style={{
+            background:
+              'linear-gradient(to bottom, var(--theme-brand-panel-from), var(--theme-brand-panel-via), var(--theme-brand-panel-to))',
+          }}
         />
 
         <div className="relative z-10 flex items-center gap-3">
@@ -78,7 +82,10 @@ export function LoginView({ notice, theme, onToggleTheme, onSuccess }: LoginView
             <span className="font-serif text-lg font-semibold tracking-tight text-white">
               Emaspedia
             </span>
-            <span className="block text-[10px] uppercase tracking-[0.22em] text-[#D4AF6A]">
+            <span
+              className="block text-[10px] uppercase tracking-[0.22em]"
+              style={{ color: 'var(--theme-brand-panel-accent)' }}
+            >
               Admin Suite
             </span>
           </div>
@@ -94,7 +101,7 @@ export function LoginView({ notice, theme, onToggleTheme, onSuccess }: LoginView
             <img
               src={publicAssetUrl('/brand/logo-emaspedia.png')}
               alt="Logo Emaspedia — Buyback Emas & Logam Mulia"
-              className="w-36 h-36 object-contain drop-shadow-[0_12px_28px_rgba(180,131,44,0.25)]"
+              className="w-36 h-36 object-contain drop-shadow-[0_12px_28px_rgba(0,0,0,0.35)]"
             />
           </div>
 
@@ -109,15 +116,24 @@ export function LoginView({ notice, theme, onToggleTheme, onSuccess }: LoginView
 
           <div className="pt-4 border-t border-white/10 space-y-2.5 text-xs text-zinc-300">
             <div className="flex items-center gap-2.5">
-              <span className="w-1.5 h-1.5 rounded-full bg-[#D4AF6A] shrink-0" />
+              <span
+                className="w-1.5 h-1.5 rounded-full shrink-0"
+                style={{ backgroundColor: 'var(--theme-brand-panel-accent)' }}
+              />
               <span>Publikasi harga jual &amp; buyback dengan riwayat audit lengkap</span>
             </div>
             <div className="flex items-center gap-2.5">
-              <span className="w-1.5 h-1.5 rounded-full bg-[#D4AF6A] shrink-0" />
+              <span
+                className="w-1.5 h-1.5 rounded-full shrink-0"
+                style={{ backgroundColor: 'var(--theme-brand-panel-accent)' }}
+              />
               <span>Analitik klik navigasi, cek harga, dan konversi WhatsApp</span>
             </div>
             <div className="flex items-center gap-2.5">
-              <span className="w-1.5 h-1.5 rounded-full bg-[#D4AF6A] shrink-0" />
+              <span
+                className="w-1.5 h-1.5 rounded-full shrink-0"
+                style={{ backgroundColor: 'var(--theme-brand-panel-accent)' }}
+              />
               <span>Sesi terenkripsi HttpOnly khusus administrator terverifikasi</span>
             </div>
           </div>
@@ -125,14 +141,19 @@ export function LoginView({ notice, theme, onToggleTheme, onSuccess }: LoginView
 
         <div className="relative z-10 flex items-center justify-between text-[11px] text-zinc-400">
           <span>Emaspedia · Buyback Emas &amp; Logam Mulia</span>
-          <span className="font-mono text-[#D4AF6A]/80">Portal Admin</span>
+          <span
+            className="font-mono opacity-85"
+            style={{ color: 'var(--theme-brand-panel-accent)' }}
+          >
+            Portal Admin
+          </span>
         </div>
       </aside>
 
       {/* Right Login Form Panel */}
       <main className="lg:col-span-7 xl:col-span-7 relative flex items-center justify-center p-6 sm:p-10">
         <div className="absolute top-5 right-5 sm:top-7 sm:right-8 z-20">
-          <ThemeToggle theme={theme} onToggle={onToggleTheme} />
+          <ThemeToggle theme={theme} onSelectTheme={onSelectTheme} align="right" />
         </div>
 
         <motion.div
@@ -146,13 +167,13 @@ export function LoginView({ notice, theme, onToggleTheme, onSuccess }: LoginView
             <img
               src={publicAssetUrl('/brand/logo-emaspedia.png')}
               alt="Logo Emaspedia"
-              className="w-28 h-28 object-contain drop-shadow-[0_10px_24px_rgba(180,131,44,0.2)]"
+              className="w-28 h-28 object-contain drop-shadow-[0_10px_24px_rgba(0,0,0,0.22)]"
             />
           </div>
 
-          <div className="bg-white dark:bg-[#161411] border border-zinc-200 dark:border-[#2C251B] dark:border-t-[#D4AF6A]/45 rounded-2xl p-7 sm:p-8 shadow-xs dark:shadow-[0_18px_50px_rgba(0,0,0,0.55)]">
-            <div className="flex items-center gap-3 pb-6 border-b border-zinc-100 dark:border-[#241F17]">
-              <div className="w-11 h-11 rounded-xl bg-[#FBF8F1] dark:bg-[#1F1B14] border border-[#E6D2A8]/70 dark:border-[#D4AF6A]/30 flex items-center justify-center shrink-0">
+          <div className="bg-surface border border-edge border-t-card-top-accent rounded-2xl p-7 sm:p-8 card-elevated">
+            <div className="flex items-center gap-3 pb-6 border-b border-edge-subtle">
+              <div className="w-11 h-11 rounded-xl bg-accent-soft border border-accent-border flex items-center justify-center shrink-0">
                 <img
                   src={publicAssetUrl('/brand/logo-only.png')}
                   alt="Emblem Emaspedia"
@@ -160,10 +181,10 @@ export function LoginView({ notice, theme, onToggleTheme, onSuccess }: LoginView
                 />
               </div>
               <div>
-                <h2 className="text-xl font-semibold tracking-tight text-zinc-900 dark:text-[#F6F2EA]">
+                <h2 className="text-xl font-semibold tracking-tight text-fg">
                   Masuk Panel Admin
                 </h2>
-                <p className="text-xs text-zinc-500 dark:text-[#A89F91] mt-0.5">
+                <p className="text-xs text-fg-muted mt-0.5">
                   Gunakan akun administrator Emaspedia Anda
                 </p>
               </div>
@@ -172,9 +193,9 @@ export function LoginView({ notice, theme, onToggleTheme, onSuccess }: LoginView
             {notice && !errorMsg && (
               <div
                 role="status"
-                className="mt-5 flex items-start gap-2.5 px-3.5 py-2.5 bg-[#FBF8F1] dark:bg-[#211C13] border border-[#E6D2A8] dark:border-[#D4AF6A]/35 rounded-lg text-xs text-[#785315] dark:text-[#E5C478]"
+                className="mt-5 flex items-start gap-2.5 px-3.5 py-2.5 bg-accent-soft border border-accent-border rounded-lg text-xs text-accent-ink"
               >
-                <ShieldCheck className="w-4 h-4 shrink-0 mt-0.5 text-[#966A1E] dark:text-[#D4AF6A]" />
+                <ShieldCheck className="w-4 h-4 shrink-0 mt-0.5 text-accent" />
                 <span>{notice}</span>
               </div>
             )}
@@ -193,12 +214,12 @@ export function LoginView({ notice, theme, onToggleTheme, onSuccess }: LoginView
               <div>
                 <label
                   htmlFor="login-email"
-                  className="block text-xs font-medium text-zinc-700 dark:text-[#D6CEC0] mb-1.5"
+                  className="block text-xs font-medium text-fg-secondary mb-1.5"
                 >
                   Email Administrator
                 </label>
                 <div className="relative">
-                  <Mail className="w-4 h-4 text-zinc-400 dark:text-[#8E8475] absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none" />
+                  <Mail className="w-4 h-4 text-fg-faint absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none" />
                   <input
                     id="login-email"
                     type="email"
@@ -207,7 +228,7 @@ export function LoginView({ notice, theme, onToggleTheme, onSuccess }: LoginView
                     value={email}
                     onChange={(e) => setEmail(e.target.value)}
                     placeholder="admin@emaspedia.id"
-                    className="w-full h-10 pl-10 pr-3.5 text-sm bg-white dark:bg-[#1D1A15] border border-zinc-200 dark:border-[#30281E] rounded-lg text-zinc-900 dark:text-[#F6F2EA] placeholder:text-zinc-400 dark:placeholder:text-[#787063] focus:outline-none focus:ring-2 focus:ring-[#B4832C]/20 dark:focus:ring-[#D4AF6A]/25 focus:border-[#B4832C] dark:focus:border-[#D4AF6A]"
+                    className="w-full h-10 pl-10 pr-3.5 text-sm bg-surface-input border border-edge rounded-lg text-fg placeholder:text-fg-faint focus:outline-none focus:ring-2 focus:ring-ring-accent/25 focus:border-ring-accent"
                   />
                 </div>
               </div>
@@ -215,12 +236,12 @@ export function LoginView({ notice, theme, onToggleTheme, onSuccess }: LoginView
               <div>
                 <label
                   htmlFor="login-password"
-                  className="block text-xs font-medium text-zinc-700 dark:text-[#D6CEC0] mb-1.5"
+                  className="block text-xs font-medium text-fg-secondary mb-1.5"
                 >
                   Kata Sandi
                 </label>
                 <div className="relative">
-                  <Lock className="w-4 h-4 text-zinc-400 dark:text-[#8E8475] absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none" />
+                  <Lock className="w-4 h-4 text-fg-faint absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none" />
                   <input
                     id="login-password"
                     type={showPassword ? 'text' : 'password'}
@@ -229,13 +250,13 @@ export function LoginView({ notice, theme, onToggleTheme, onSuccess }: LoginView
                     value={password}
                     onChange={(e) => setPassword(e.target.value)}
                     placeholder="Masukkan kata sandi"
-                    className="w-full h-10 pl-10 pr-10 text-sm bg-white dark:bg-[#1D1A15] border border-zinc-200 dark:border-[#30281E] rounded-lg text-zinc-900 dark:text-[#F6F2EA] placeholder:text-zinc-400 dark:placeholder:text-[#787063] focus:outline-none focus:ring-2 focus:ring-[#B4832C]/20 dark:focus:ring-[#D4AF6A]/25 focus:border-[#B4832C] dark:focus:border-[#D4AF6A]"
+                    className="w-full h-10 pl-10 pr-10 text-sm bg-surface-input border border-edge rounded-lg text-fg placeholder:text-fg-faint focus:outline-none focus:ring-2 focus:ring-ring-accent/25 focus:border-ring-accent"
                   />
                   <button
                     type="button"
                     onClick={() => setShowPassword((prev) => !prev)}
                     aria-label={showPassword ? 'Sembunyikan kata sandi' : 'Tampilkan kata sandi'}
-                    className="absolute right-2.5 top-1/2 -translate-y-1/2 p-1 text-zinc-400 dark:text-[#8E8475] hover:text-zinc-700 dark:hover:text-[#E5C478] transition-colors"
+                    className="absolute right-2.5 top-1/2 -translate-y-1/2 p-1 text-fg-faint hover:text-accent transition-colors"
                   >
                     {showPassword ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
                   </button>
@@ -243,12 +264,12 @@ export function LoginView({ notice, theme, onToggleTheme, onSuccess }: LoginView
               </div>
 
               <div className="flex items-center justify-between pt-1">
-                <label className="inline-flex items-center gap-2 text-xs text-zinc-600 dark:text-[#A89F91] cursor-pointer select-none">
+                <label className="inline-flex items-center gap-2 text-xs text-fg-muted cursor-pointer select-none">
                   <input
                     type="checkbox"
                     checked={rememberMe}
                     onChange={(e) => setRememberMe(e.target.checked)}
-                    className="w-3.5 h-3.5 rounded border-zinc-300 dark:border-[#3A3124] accent-[#966A1E] dark:accent-[#D4AF6A]"
+                    className="w-3.5 h-3.5 rounded border-edge-strong accent-[var(--theme-accent-solid)]"
                   />
                   <span>Ingat sesi saya (7 hari)</span>
                 </label>
@@ -257,7 +278,7 @@ export function LoginView({ notice, theme, onToggleTheme, onSuccess }: LoginView
               <button
                 type="submit"
                 disabled={isSubmitting}
-                className="w-full h-10 mt-2 inline-flex items-center justify-center gap-2 px-4 text-sm font-medium rounded-lg transition-all disabled:opacity-60 disabled:cursor-not-allowed text-white bg-zinc-900 hover:bg-zinc-800 focus:outline-none focus:ring-2 focus:ring-[#B4832C]/30 dark:bg-gradient-to-b dark:from-[#E5C67E] dark:to-[#B88933] dark:text-[#14110B] dark:font-semibold dark:hover:from-[#EED394] dark:hover:to-[#C8983E] dark:shadow-[0_2px_14px_rgba(212,175,106,0.22)]"
+                className="btn-cta w-full h-10 mt-2 inline-flex items-center justify-center gap-2 px-4 text-sm font-semibold rounded-lg transition-all disabled:opacity-60 disabled:cursor-not-allowed focus:outline-none focus:ring-2 focus:ring-ring-accent/30"
               >
                 {isSubmitting ? (
                   <span>Memverifikasi...</span>
@@ -270,9 +291,9 @@ export function LoginView({ notice, theme, onToggleTheme, onSuccess }: LoginView
               </button>
             </form>
 
-            <div className="mt-6 pt-5 border-t border-zinc-100 dark:border-[#241F17] flex items-center justify-between text-[11px] text-zinc-500 dark:text-[#787063]">
+            <div className="mt-6 pt-5 border-t border-edge-subtle flex items-center justify-between text-[11px] text-fg-faint">
               <span>Akses terbatas · Khusus Admin</span>
-              <span className="font-mono text-zinc-400 dark:text-[#D4AF6A]/70">Emaspedia v1</span>
+              <span className="font-mono text-accent">Emaspedia v1</span>
             </div>
           </div>
         </motion.div>
