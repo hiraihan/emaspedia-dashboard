@@ -39,12 +39,12 @@ const STATUS_META: Record<InquiryStatus, { label: string; badgeClass: string }> 
   dibaca: {
     label: 'Dibaca',
     badgeClass:
-      'bg-surface-inset text-fg-secondary border-edge',
+      'bg-secondary-soft text-secondary-ink border-secondary-border',
   },
   dibalas: {
     label: 'Dibalas',
     badgeClass:
-      'bg-emerald-50 dark:bg-emerald-950/40 text-emerald-700 dark:text-emerald-300 border-emerald-200 dark:border-emerald-500/30',
+      'bg-positive-soft text-positive border-positive-border',
   },
 };
 
@@ -184,8 +184,8 @@ export function InquiriesManagerView({
       {/* Master-Detail Split */}
       <div className="grid grid-cols-1 xl:grid-cols-12 gap-6 items-start">
         {/* Left: Inquiry list */}
-        <div className="xl:col-span-5 bg-surface border border-edge rounded-xl overflow-hidden">
-          <div className="p-4 border-b border-edge-subtle">
+        <div className="xl:col-span-5 bg-surface border border-edge rounded-xl overflow-hidden card-elevated">
+          <div className="p-4 bg-card-header border-b border-edge-subtle">
             <div className="relative">
               <Search className="w-3.5 h-3.5 text-fg-faint absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" />
               <input
@@ -249,7 +249,7 @@ export function InquiriesManagerView({
         </div>
 
         {/* Right: Selected Inquiry Inspector */}
-        <div className="xl:col-span-7 bg-surface border border-edge rounded-xl p-6">
+        <div className="xl:col-span-7 bg-surface border border-edge border-t-2 border-t-card-top-accent rounded-xl p-6 card-elevated">
           {!selected ? (
             <div className="py-16 text-center text-sm text-fg-muted">
               Pilih salah satu pesan di sebelah kiri untuk membaca isi lengkap dan memperbarui status tindak lanjut.
@@ -351,7 +351,7 @@ export function InquiriesManagerView({
                     type="button"
                     onClick={() => void handleDelete(selected.id)}
                     aria-label="Hapus pesan ini"
-                    className="h-8 px-2.5 text-xs font-medium text-red-700 dark:text-red-300 bg-red-50/70 dark:bg-red-950/35 hover:bg-red-100 dark:hover:bg-red-950/55 border border-red-200/80 dark:border-red-500/30 rounded-lg"
+                    className="h-8 px-2.5 text-xs font-medium text-danger bg-danger-soft hover:border-danger border border-danger-border rounded-lg transition-colors"
                   >
                     <Trash2 className="w-3.5 h-3.5" />
                   </button>

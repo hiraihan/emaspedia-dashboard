@@ -224,9 +224,9 @@ export function ContentManagerView({
         <div className="grid grid-cols-1 xl:grid-cols-12 gap-6 items-start">
           <form
             onSubmit={(e) => void handleSaveHero(e)}
-            className="xl:col-span-7 bg-surface border border-edge rounded-xl p-6 space-y-5"
+            className="xl:col-span-7 bg-surface border border-edge border-t-2 border-t-card-top-accent rounded-xl overflow-hidden card-elevated"
           >
-            <div className="pb-4 border-b border-edge-subtle">
+            <div className="px-6 py-4 bg-card-header border-b border-edge-subtle">
               <h2 className="text-base font-semibold text-fg">
                 Pengaturan Hero &amp; Pita Informasi
               </h2>
@@ -235,6 +235,7 @@ export function ContentManagerView({
               </p>
             </div>
 
+            <div className="p-6 space-y-5">
             <div className="space-y-4">
               <div className="flex items-center justify-between gap-4">
                 <div>
@@ -387,11 +388,12 @@ export function ContentManagerView({
                 {isSubmitting ? 'Menyimpan...' : 'Simpan Perubahan Hero'}
               </button>
             </div>
+            </div>
           </form>
 
           {/* Compact Visual Preview */}
-          <div className="xl:col-span-5 bg-surface border border-edge rounded-xl overflow-hidden">
-            <div className="px-6 py-4 border-b border-edge-subtle flex items-center justify-between">
+          <div className="xl:col-span-5 bg-surface border border-edge rounded-xl overflow-hidden card-elevated">
+            <div className="px-6 py-4 bg-card-header border-b border-edge-subtle flex items-center justify-between">
               <span className="text-sm font-semibold text-fg">
                 Pratinjau Ringkas Hero Emaspedia
               </span>
@@ -452,8 +454,8 @@ export function ContentManagerView({
 
       {/* TAB 2: Website Navigation Menus */}
       {activeTab === 'menus' && (
-        <section className="bg-surface border border-edge rounded-xl overflow-hidden">
-          <div className="p-6 pb-4 border-b border-edge-subtle">
+        <section className="bg-surface border border-edge border-t-2 border-t-card-top-accent rounded-xl overflow-hidden card-elevated">
+          <div className="p-6 pb-4 bg-card-header border-b border-edge-subtle">
             <h2 className="text-base font-semibold text-fg">
               Susunan Menu Navigasi Website Emaspedia
             </h2>
@@ -512,8 +514,10 @@ export function ContentManagerView({
                     <td className="py-3 px-3 font-mono text-xs text-fg-faint">
                       {menu.path}
                     </td>
-                    <td className="py-3 px-3 text-xs text-fg-muted">
-                      {menu.category}
+                    <td className="py-3 px-3 text-xs">
+                      <span className="inline-flex px-2 py-0.5 text-[11px] font-medium rounded bg-secondary-soft text-secondary-ink border border-secondary-border">
+                        {menu.category}
+                      </span>
                     </td>
                     <td className="py-3 px-3 text-right font-mono tabular-nums text-xs font-medium text-accent-ink">
                       {formatNumberID(menu.clicks)}
@@ -552,9 +556,9 @@ export function ContentManagerView({
       {activeTab === 'site' && (
         <form
           onSubmit={(e) => void handleSaveSite(e)}
-          className="bg-surface border border-edge rounded-xl p-6 space-y-6"
+          className="bg-surface border border-edge border-t-2 border-t-card-top-accent rounded-xl overflow-hidden card-elevated"
         >
-          <div className="pb-4 border-b border-edge-subtle">
+          <div className="px-6 py-4 bg-card-header border-b border-edge-subtle">
             <h2 className="text-base font-semibold text-fg">
               Profil Brand, Kontak &amp; Media Sosial Emaspedia
             </h2>
@@ -563,6 +567,7 @@ export function ContentManagerView({
             </p>
           </div>
 
+          <div className="p-6 space-y-6">
           <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
             <div>
               <label className="block text-xs font-medium text-fg-secondary mb-1">
@@ -748,6 +753,7 @@ export function ContentManagerView({
             >
               {isSubmitting ? 'Menyimpan...' : 'Simpan Profil & Kontak'}
             </button>
+          </div>
           </div>
         </form>
       )}

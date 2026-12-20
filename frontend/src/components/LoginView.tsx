@@ -56,7 +56,7 @@ export function LoginView({ notice, theme, onSelectTheme, onSuccess }: LoginView
       className="min-h-screen grid grid-cols-1 lg:grid-cols-12 bg-canvas theme-glow text-fg"
     >
       {/* Left Editorial Brand Panel (Desktop) */}
-      <aside className="hidden lg:flex lg:col-span-5 xl:col-span-5 relative overflow-hidden bg-brand-panel text-zinc-100 flex-col justify-between p-10 xl:p-12 border-r border-brand-panel-edge">
+      <aside className="hidden lg:flex lg:col-span-5 xl:col-span-5 relative overflow-hidden bg-brand-panel text-brand-panel-fg flex-col justify-between p-10 xl:p-12 border-r border-brand-panel-edge">
         <img
           src={publicAssetUrl('/assets/images/hero_gold_atelier_1797324171065.jpg')}
           alt=""
@@ -79,7 +79,7 @@ export function LoginView({ notice, theme, onSelectTheme, onSuccess }: LoginView
             className="w-9 h-9 object-contain"
           />
           <div>
-            <span className="font-serif text-lg font-semibold tracking-tight text-white">
+            <span className="font-serif text-lg font-semibold tracking-tight text-brand-panel-fg">
               Emaspedia
             </span>
             <span
@@ -106,15 +106,15 @@ export function LoginView({ notice, theme, onSelectTheme, onSuccess }: LoginView
           </div>
 
           <div className="space-y-3 max-w-md">
-            <h1 className="font-serif text-3xl xl:text-[34px] font-medium leading-tight text-white text-balance">
+            <h1 className="font-serif text-3xl xl:text-[34px] font-medium leading-tight text-brand-panel-fg text-balance">
               Kendali Penuh Harga &amp; Katalog Emas dalam Satu Dasbor
             </h1>
-            <p className="text-sm text-zinc-300 leading-relaxed">
+            <p className="text-sm text-brand-panel-muted leading-relaxed">
               Perbarui kurs jual dan buyback per karat secara serentak, kelola katalog perhiasan, dan pantau interaksi pelanggan secara terukur.
             </p>
           </div>
 
-          <div className="pt-4 border-t border-white/10 space-y-2.5 text-xs text-zinc-300">
+          <div className="pt-4 border-t border-brand-panel-edge space-y-2.5 text-xs text-brand-panel-muted">
             <div className="flex items-center gap-2.5">
               <span
                 className="w-1.5 h-1.5 rounded-full shrink-0"
@@ -139,10 +139,10 @@ export function LoginView({ notice, theme, onSelectTheme, onSuccess }: LoginView
           </div>
         </motion.div>
 
-        <div className="relative z-10 flex items-center justify-between text-[11px] text-zinc-400">
+        <div className="relative z-10 flex items-center justify-between text-[11px] text-brand-panel-muted">
           <span>Emaspedia · Buyback Emas &amp; Logam Mulia</span>
           <span
-            className="font-mono opacity-85"
+            className="font-mono"
             style={{ color: 'var(--theme-brand-panel-accent)' }}
           >
             Portal Admin
@@ -171,7 +171,9 @@ export function LoginView({ notice, theme, onSelectTheme, onSuccess }: LoginView
             />
           </div>
 
-          <div className="bg-surface border border-edge border-t-card-top-accent rounded-2xl p-7 sm:p-8 card-elevated">
+          <div className="bg-surface border border-edge rounded-2xl overflow-hidden card-elevated">
+            <div className="h-[3px] w-full topbar-ribbon" aria-hidden="true" />
+            <div className="p-7 sm:p-8">
             <div className="flex items-center gap-3 pb-6 border-b border-edge-subtle">
               <div className="w-11 h-11 rounded-xl bg-accent-soft border border-accent-border flex items-center justify-center shrink-0">
                 <img
@@ -203,7 +205,7 @@ export function LoginView({ notice, theme, onSelectTheme, onSuccess }: LoginView
             {errorMsg && (
               <div
                 role="alert"
-                className="mt-5 flex items-start gap-2.5 px-3.5 py-2.5 bg-red-50 dark:bg-red-950/40 border border-red-200 dark:border-red-500/35 rounded-lg text-xs text-red-700 dark:text-red-300"
+                className="mt-5 flex items-start gap-2.5 px-3.5 py-2.5 bg-danger-soft border border-danger-border rounded-lg text-xs text-danger"
               >
                 <AlertCircle className="w-4 h-4 shrink-0 mt-0.5" />
                 <span>{errorMsg}</span>
@@ -293,7 +295,8 @@ export function LoginView({ notice, theme, onSelectTheme, onSuccess }: LoginView
 
             <div className="mt-6 pt-5 border-t border-edge-subtle flex items-center justify-between text-[11px] text-fg-faint">
               <span>Akses terbatas · Khusus Admin</span>
-              <span className="font-mono text-accent">Emaspedia v1</span>
+              <span className="font-mono text-secondary-ink">Emaspedia v1</span>
+            </div>
             </div>
           </div>
         </motion.div>

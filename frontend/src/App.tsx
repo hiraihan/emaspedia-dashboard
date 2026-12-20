@@ -712,27 +712,32 @@ export default function App() {
 
           {/* Left Sidebar Navigation (256px) */}
           <aside
-            className={`fixed lg:sticky top-0 left-0 z-50 h-screen w-64 bg-sidebar border-r border-edge flex flex-col justify-between transition-transform duration-200 lg:translate-x-0 ${
+            className={`fixed lg:sticky top-0 left-0 z-50 h-screen w-64 bg-sidebar text-sidebar-fg border-r border-sidebar-border flex flex-col justify-between transition-transform duration-200 lg:translate-x-0 ${
               mobileNavOpen ? 'translate-x-0' : '-translate-x-full'
             }`}
           >
             <div className="flex-1 min-h-0 flex flex-col">
               {/* Brand Wordmark + Emblem */}
-              <div className="h-16 px-5 shrink-0 flex items-center justify-between border-b border-edge">
+              <div className="h-16 px-5 shrink-0 flex items-center justify-between border-b border-sidebar-border">
                 <div className="flex items-center gap-2.5 min-w-0">
                   <img
                     src={publicAssetUrl('/brand/logo-only.png')}
                     alt="Logo Emaspedia"
                     className="w-8 h-8 object-contain shrink-0"
                   />
-                  <span className="font-serif text-xl font-semibold tracking-tight text-fg whitespace-nowrap">
-                    Emaspedia
-                  </span>
+                  <div className="min-w-0">
+                    <span className="block font-serif text-lg font-semibold leading-tight tracking-tight text-sidebar-fg whitespace-nowrap">
+                      Emaspedia
+                    </span>
+                    <span className="block text-[9.5px] font-mono uppercase tracking-[0.18em] text-sidebar-accent leading-tight">
+                      Admin Suite
+                    </span>
+                  </div>
                 </div>
                 <button
                   type="button"
                   onClick={() => setMobileNavOpen(false)}
-                  className="lg:hidden p-1 text-fg-muted hover:text-fg"
+                  className="lg:hidden p-1 text-sidebar-muted hover:text-sidebar-fg transition-colors"
                   aria-label="Tutup navigasi"
                 >
                   <X className="w-5 h-5" />
@@ -744,7 +749,7 @@ export default function App() {
               <nav className="p-4 space-y-5" aria-label="Menu utama dashboard">
                 {NAV_GROUPS.map((group) => (
                   <div key={group.title} className="space-y-1">
-                    <p className="px-3.5 pb-1 text-[10px] font-semibold uppercase tracking-[0.14em] text-fg-faint">
+                    <p className="px-3.5 pb-1 text-[10px] font-semibold uppercase tracking-[0.14em] text-sidebar-faint">
                       {group.title}
                     </p>
                     {group.items.map((item) => {
@@ -757,20 +762,20 @@ export default function App() {
                           onClick={() => selectSection(item.id)}
                           className={`w-full flex items-center justify-between gap-2 px-3.5 py-2 text-sm font-medium rounded-lg transition-colors whitespace-nowrap border ${
                             isActive
-                              ? 'bg-surface-active text-accent-ink border-accent-border'
-                              : 'border-transparent text-fg-muted hover:text-fg hover:bg-surface-hover'
+                              ? 'bg-sidebar-active-bg text-sidebar-active-fg border-sidebar-active-border font-semibold'
+                              : 'border-transparent text-sidebar-muted hover:text-sidebar-fg hover:bg-sidebar-hover'
                           }`}
                         >
                           <span className="flex items-center gap-3 min-w-0">
                             <Icon
                               className={`w-4 h-4 shrink-0 ${
-                                isActive ? 'text-accent' : 'text-fg-faint'
+                                isActive ? 'text-sidebar-active-fg' : 'text-sidebar-faint'
                               }`}
                             />
                             <span className="truncate">{item.label}</span>
                           </span>
                           {item.id === 'inquiries' && unreadInquiriesCount > 0 && (
-                            <span className="inline-flex items-center justify-center min-w-[20px] h-5 px-1.5 text-[10px] font-mono font-semibold rounded-full bg-accent-solid text-accent-solid-fg">
+                            <span className="inline-flex items-center justify-center min-w-[20px] h-5 px-1.5 text-[10px] font-mono font-semibold rounded-full bg-accent-solid text-accent-solid-fg ring-1 ring-sidebar-active-border">
                               {unreadInquiriesCount}
                             </span>
                           )}
@@ -782,18 +787,18 @@ export default function App() {
               </nav>
 
               {/* Compact Reference Price Summary */}
-              <div className="mx-4 mt-2 p-3 rounded-xl border border-edge bg-surface-inset">
-                <p className="text-xs text-fg-muted">
+              <div className="mx-4 mt-2 p-3 rounded-xl border border-sidebar-card-border bg-sidebar-card-bg">
+                <p className="text-xs text-sidebar-muted">
                   Acuan 24K · {base24K?.karat ?? 'Antam 2026'}
                 </p>
-                <p className="mt-1 text-base font-semibold font-mono tabular-nums text-fg dark:text-accent-bright">
+                <p className="mt-1 text-base font-semibold font-mono tabular-nums text-sidebar-accent">
                   {base24K ? formatIDR(base24K.sellPrice) : '-'}
-                  <span className="text-xs font-sans font-normal text-fg-muted"> /gr</span>
+                  <span className="text-xs font-sans font-normal text-sidebar-muted"> /gr</span>
                 </p>
-                <p className="mt-0.5 text-[11px] font-mono text-fg-secondary">
+                <p className="mt-0.5 text-[11px] font-mono text-sidebar-fg">
                   Buyback {base24K ? formatIDR(base24K.buybackPrice) : '-'}
                 </p>
-                <p className="mt-0.5 text-[10px] font-mono text-fg-faint">
+                <p className="mt-0.5 text-[10px] font-mono text-sidebar-faint">
                   Diperbarui {base24K?.updatedAt ?? '-'}
                 </p>
               </div>
@@ -801,18 +806,18 @@ export default function App() {
             </div>
 
             {/* Footer Account, Logout & Reset Action */}
-            <div className="p-4 border-t border-edge space-y-2.5">
+            <div className="p-4 border-t border-sidebar-border space-y-2.5">
               <div className="px-2">
                 <div className="flex items-center justify-between gap-2">
-                  <p className="text-xs font-semibold text-fg truncate">
+                  <p className="text-xs font-semibold text-sidebar-fg truncate">
                     {currentUser?.name ?? 'Administrator'}
                   </p>
-                  <span className="inline-flex items-center gap-1 px-1.5 py-0.5 text-[10px] font-medium bg-accent-soft text-accent-ink border border-accent-border rounded shrink-0">
+                  <span className="inline-flex items-center gap-1 px-1.5 py-0.5 text-[10px] font-medium bg-sidebar-card-bg text-sidebar-accent border border-sidebar-card-border rounded shrink-0">
                     <Shield className="w-2.5 h-2.5" />
                     Admin
                   </span>
                 </div>
-                <p className="text-[11px] font-mono text-fg-faint truncate mt-0.5">
+                <p className="text-[11px] font-mono text-sidebar-faint truncate mt-0.5">
                   {currentUser?.email ?? '-'}
                 </p>
               </div>
@@ -821,7 +826,7 @@ export default function App() {
                 type="button"
                 disabled={isResetting || isLoading}
                 onClick={() => void handleResetDemo()}
-                className="w-full inline-flex items-center justify-center gap-1.5 h-8 px-3 text-xs font-medium text-fg-secondary hover:text-fg bg-surface-input hover:bg-surface-hover border border-edge rounded-lg transition-colors whitespace-nowrap disabled:opacity-50"
+                className="w-full inline-flex items-center justify-center gap-1.5 h-8 px-3 text-xs font-medium text-sidebar-fg bg-sidebar-card-bg hover:bg-sidebar-hover border border-sidebar-card-border rounded-lg transition-colors whitespace-nowrap disabled:opacity-50"
               >
                 <RotateCcw className={`w-3.5 h-3.5 ${isResetting ? 'animate-spin' : ''}`} />
                 {isResetting ? 'Mengatur Ulang...' : 'Atur Ulang Data Awal'}
@@ -830,7 +835,7 @@ export default function App() {
               <button
                 type="button"
                 onClick={() => setShowLogoutModal(true)}
-                className="w-full inline-flex items-center justify-center gap-1.5 h-8 px-3 text-xs font-medium text-red-700 dark:text-red-300 hover:text-red-800 dark:hover:text-red-200 bg-red-50/70 dark:bg-red-950/35 hover:bg-red-50 dark:hover:bg-red-950/55 border border-red-200/80 dark:border-red-500/30 rounded-lg transition-colors whitespace-nowrap"
+                className="w-full inline-flex items-center justify-center gap-1.5 h-8 px-3 text-xs font-medium text-danger bg-danger-soft border border-danger-border hover:border-danger rounded-lg transition-colors whitespace-nowrap"
               >
                 <LogOut className="w-3.5 h-3.5" />
                 Keluar Sesi
@@ -841,47 +846,50 @@ export default function App() {
           {/* Main Content Column */}
           <div className="flex-1 min-w-0 flex flex-col">
             {/* Top Bar Contract: Breadcrumb on Left, Theme Toggle + Primary Action on Right */}
-            <header className="sticky top-0 z-30 h-16 bg-sidebar/95 backdrop-blur-xs border-b border-edge px-6 lg:px-8 flex items-center justify-between gap-4">
-              <div className="flex items-center gap-3 min-w-0">
-                <button
-                  type="button"
-                  onClick={() => setMobileNavOpen(true)}
-                  className="lg:hidden p-1.5 -ml-1.5 text-fg-muted hover:text-fg rounded-md"
-                  aria-label="Buka menu navigasi"
-                >
-                  <Menu className="w-5 h-5" />
-                </button>
+            <header className="sticky top-0 z-30 bg-topbar/95 backdrop-blur-xs border-b border-topbar-border">
+              <div className="h-[3px] w-full topbar-ribbon" aria-hidden="true" />
+              <div className="h-[61px] px-6 lg:px-8 flex items-center justify-between gap-4">
+                <div className="flex items-center gap-3 min-w-0">
+                  <button
+                    type="button"
+                    onClick={() => setMobileNavOpen(true)}
+                    className="lg:hidden p-1.5 -ml-1.5 text-fg-muted hover:text-fg rounded-md"
+                    aria-label="Buka menu navigasi"
+                  >
+                    <Menu className="w-5 h-5" />
+                  </button>
 
-                <div className="flex items-center gap-2 text-sm truncate">
-                  <span className="text-fg-muted hidden sm:inline">Emaspedia</span>
-                  <span className="text-edge-strong hidden sm:inline" aria-hidden="true">
-                    /
-                  </span>
-                  <span className="font-semibold text-fg truncate">
-                    {currentNav.breadcrumb}
-                  </span>
+                  <div className="flex items-center gap-2 text-sm truncate">
+                    <span className="text-fg-muted hidden sm:inline">Emaspedia</span>
+                    <span className="text-edge-strong hidden sm:inline" aria-hidden="true">
+                      /
+                    </span>
+                    <span className="font-semibold text-fg truncate">
+                      {currentNav.breadcrumb}
+                    </span>
+                  </div>
                 </div>
-              </div>
 
-              <div className="flex items-center gap-2.5 shrink-0">
-                <ThemeToggle theme={theme} onSelectTheme={setTheme} align="right" />
-                {activeSection === 'prices' ? (
-                  <button
-                    type="button"
-                    onClick={() => setActiveSection('preview')}
-                    className="btn-cta inline-flex items-center gap-1.5 h-9 px-4 text-xs font-semibold rounded-lg transition-all whitespace-nowrap shrink-0"
-                  >
-                    Pratinjau Harga di Web
-                  </button>
-                ) : (
-                  <button
-                    type="button"
-                    onClick={() => setActiveSection('prices')}
-                    className="btn-cta inline-flex items-center gap-1.5 h-9 px-4 text-xs font-semibold rounded-lg transition-all whitespace-nowrap shrink-0"
-                  >
-                    Kelola Harga Emas
-                  </button>
-                )}
+                <div className="flex items-center gap-2.5 shrink-0">
+                  <ThemeToggle theme={theme} onSelectTheme={setTheme} align="right" />
+                  {activeSection === 'prices' ? (
+                    <button
+                      type="button"
+                      onClick={() => setActiveSection('preview')}
+                      className="btn-cta inline-flex items-center gap-1.5 h-9 px-4 text-xs font-semibold rounded-lg transition-all whitespace-nowrap shrink-0"
+                    >
+                      Pratinjau Harga di Web
+                    </button>
+                  ) : (
+                    <button
+                      type="button"
+                      onClick={() => setActiveSection('prices')}
+                      className="btn-cta inline-flex items-center gap-1.5 h-9 px-4 text-xs font-semibold rounded-lg transition-all whitespace-nowrap shrink-0"
+                    >
+                      Kelola Harga Emas
+                    </button>
+                  )}
+                </div>
               </div>
             </header>
 
@@ -890,7 +898,7 @@ export default function App() {
               {actionError && (
                 <div
                   role="alert"
-                  className="mb-6 flex items-center justify-between gap-3 px-4 py-3 bg-red-50 dark:bg-red-950/40 border border-red-200 dark:border-red-500/35 rounded-lg text-sm text-red-800 dark:text-red-300"
+                  className="mb-6 flex items-center justify-between gap-3 px-4 py-3 bg-danger-soft border border-danger-border rounded-lg text-sm text-danger"
                 >
                   <span className="inline-flex items-center gap-2">
                     <AlertCircle className="w-4 h-4 shrink-0" />
@@ -899,7 +907,7 @@ export default function App() {
                   <button
                     type="button"
                     onClick={() => setActionError(null)}
-                    className="text-red-500 dark:text-red-300 hover:text-red-800 dark:hover:text-red-200"
+                    className="text-danger/80 hover:text-danger transition-colors"
                     aria-label="Tutup pesan galat"
                   >
                     <X className="w-4 h-4" />
@@ -931,8 +939,8 @@ export default function App() {
                   <div className="h-80 bg-surface border border-edge rounded-xl" />
                 </div>
               ) : loadError || !initialInsights || !heroContent || !siteSettings ? (
-                <div className="bg-surface border border-edge rounded-xl p-8 text-center space-y-4">
-                  <AlertCircle className="w-8 h-8 text-red-500 dark:text-red-400 mx-auto" />
+                <div className="bg-surface border border-edge rounded-xl p-8 text-center space-y-4 card-elevated">
+                  <AlertCircle className="w-8 h-8 text-danger mx-auto" />
                   <div>
                     <h2 className="text-base font-semibold text-fg">
                       Tidak dapat terhubung ke API Dashboard
@@ -1048,12 +1056,12 @@ export default function App() {
               }}
             >
               <div
-                className="bg-surface border border-edge rounded-xl w-full max-w-sm shadow-xl overflow-hidden"
+                className="bg-surface border border-edge rounded-xl w-full max-w-sm card-elevated overflow-hidden"
                 onClick={(e) => e.stopPropagation()}
               >
-                <div className="px-6 py-4 border-b border-edge-subtle flex items-center justify-between">
+                <div className="px-6 py-4 bg-card-header border-b border-edge-subtle flex items-center justify-between">
                   <div className="flex items-center gap-2.5">
-                    <div className="w-8 h-8 rounded-lg bg-red-50 dark:bg-red-950/50 border border-red-200/80 dark:border-red-500/35 text-red-700 dark:text-red-300 flex items-center justify-center shrink-0">
+                    <div className="w-8 h-8 rounded-lg bg-danger-soft border border-danger-border text-danger flex items-center justify-center shrink-0">
                       <LogOut className="w-4 h-4" />
                     </div>
                     <h3 id="logout-confirm-title" className="text-base font-semibold text-fg">
@@ -1074,14 +1082,14 @@ export default function App() {
                 <div className="p-6 space-y-2">
                   <p className="text-sm text-fg-muted leading-relaxed">
                     Anda akan keluar dari akun{' '}
-                    <span className="font-mono text-xs font-medium text-fg dark:text-accent-bright">
+                    <span className="font-mono text-xs font-medium text-accent-ink">
                       {currentUser?.email ?? '-'}
                     </span>
                     . Perubahan yang belum dipublikasikan tidak akan tersimpan.
                   </p>
                 </div>
 
-                <div className="px-6 py-4 bg-sidebar border-t border-edge-subtle flex items-center justify-end gap-2">
+                <div className="px-6 py-4 bg-card-header border-t border-edge-subtle flex items-center justify-end gap-2">
                   <button
                     type="button"
                     disabled={isLoggingOut}
@@ -1094,7 +1102,7 @@ export default function App() {
                     type="button"
                     disabled={isLoggingOut}
                     onClick={() => void handleLogout()}
-                    className="h-9 px-4 text-xs font-medium text-white bg-red-600 rounded-lg hover:bg-red-700 transition-colors disabled:opacity-50"
+                    className="h-9 px-4 text-xs font-semibold text-danger bg-danger-soft border border-danger-border hover:border-danger rounded-lg transition-colors disabled:opacity-50"
                   >
                     {isLoggingOut ? 'Keluar...' : 'Ya, Keluar'}
                   </button>

@@ -207,7 +207,7 @@ export function UserManagerView({
       {/* 3-Column KPI Strip */}
       <section
         aria-label="Ringkasan Akun Admin"
-        className="grid grid-cols-1 sm:grid-cols-3 bg-surface border border-edge rounded-xl divide-y sm:divide-y-0 sm:divide-x divide-edge"
+        className="grid grid-cols-1 sm:grid-cols-3 bg-surface border border-edge border-t-2 border-t-card-top-accent rounded-xl divide-y sm:divide-y-0 sm:divide-x divide-edge card-elevated overflow-hidden"
       >
         <div className="p-6">
           <p className="text-xs font-medium text-fg-muted">Total Akun Admin</p>
@@ -219,7 +219,7 @@ export function UserManagerView({
 
         <div className="p-6">
           <p className="text-xs font-medium text-fg-muted">Admin Aktif</p>
-          <p className="mt-2.5 text-3xl font-semibold tracking-tight text-emerald-700 dark:text-emerald-400 font-mono tabular-nums">
+          <p className="mt-2.5 text-3xl font-semibold tracking-tight text-positive font-mono tabular-nums">
             {stats.active}
           </p>
           <p className="mt-2 text-xs text-fg-faint">Dapat masuk dan mengelola konten</p>
@@ -235,8 +235,8 @@ export function UserManagerView({
       </section>
 
       {/* Admin Users Table */}
-      <section className="bg-surface border border-edge rounded-xl overflow-hidden">
-        <div className="p-6 pb-4 border-b border-edge-subtle flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+      <section className="bg-surface border border-edge rounded-xl overflow-hidden card-elevated">
+        <div className="p-6 pb-4 bg-card-header border-b border-edge-subtle flex flex-col sm:flex-row sm:items-center justify-between gap-3">
           <div>
             <h2 className="text-base font-semibold text-fg">Daftar Administrator</h2>
             <p className="text-xs text-fg-muted mt-0.5">
@@ -315,8 +315,8 @@ export function UserManagerView({
                       </td>
 
                       <td className="py-3.5 px-3">
-                        <span className="inline-flex items-center gap-1 px-2 py-0.5 text-xs font-medium bg-surface-inset text-accent-ink border border-edge rounded-md">
-                          <Shield className="w-3 h-3 text-accent" />
+                        <span className="inline-flex items-center gap-1 px-2 py-0.5 text-xs font-medium bg-secondary-soft text-secondary-ink border border-secondary-border rounded-md">
+                          <Shield className="w-3 h-3 text-secondary" />
                           Admin
                         </span>
                       </td>
@@ -354,7 +354,7 @@ export function UserManagerView({
                           <span
                             className={`text-xs font-medium ${
                               user.isActive
-                                ? 'text-emerald-700 dark:text-emerald-400'
+                                ? 'text-positive'
                                 : 'text-fg-faint'
                             }`}
                           >
@@ -393,7 +393,7 @@ export function UserManagerView({
                                   : `Hapus ${user.name}`
                             }
                             aria-label={`Hapus ${user.name}`}
-                            className="p-1.5 text-fg-faint hover:text-red-600 dark:hover:text-red-400 transition-colors disabled:opacity-35 disabled:cursor-not-allowed"
+                            className="p-1.5 text-fg-faint hover:text-danger transition-colors disabled:opacity-35 disabled:cursor-not-allowed"
                           >
                             <Trash2 className="w-3.5 h-3.5" />
                           </button>
@@ -416,8 +416,8 @@ export function UserManagerView({
           aria-modal="true"
           aria-labelledby="add-admin-title"
         >
-          <div className="bg-surface border border-edge rounded-xl w-full max-w-md shadow-xl overflow-hidden">
-            <div className="px-6 py-4 border-b border-edge-subtle flex items-center justify-between">
+          <div className="bg-surface border border-edge rounded-xl w-full max-w-md card-elevated overflow-hidden">
+            <div className="px-6 py-4 bg-card-header border-b border-edge-subtle flex items-center justify-between">
               <h3 id="add-admin-title" className="text-base font-semibold text-fg">
                 Tambah Akun Admin Baru
               </h3>
@@ -489,9 +489,9 @@ export function UserManagerView({
                 </div>
               </div>
 
-              <div className="flex items-center justify-between px-3 py-2 bg-surface-inset border border-accent-border rounded-lg text-xs">
+              <div className="flex items-center justify-between px-3 py-2 bg-secondary-soft border border-secondary-border rounded-lg text-xs">
                 <span className="text-fg-muted">Peran Akses</span>
-                <span className="font-semibold text-accent-ink">
+                <span className="font-semibold text-secondary-ink">
                   Admin (Akses Penuh)
                 </span>
               </div>
@@ -525,8 +525,8 @@ export function UserManagerView({
           aria-modal="true"
           aria-labelledby="edit-admin-title"
         >
-          <div className="bg-surface border border-edge rounded-xl w-full max-w-md shadow-xl overflow-hidden">
-            <div className="px-6 py-4 border-b border-edge-subtle flex items-center justify-between">
+          <div className="bg-surface border border-edge rounded-xl w-full max-w-md card-elevated overflow-hidden">
+            <div className="px-6 py-4 bg-card-header border-b border-edge-subtle flex items-center justify-between">
               <h3 id="edit-admin-title" className="text-base font-semibold text-fg">
                 Edit &amp; Reset Kata Sandi
               </h3>

@@ -166,12 +166,12 @@ export function TestimonialManagerView({
         </div>
 
         <div className="flex items-center gap-3">
-          <div className="px-3.5 py-2 rounded-lg bg-surface-inset border border-edge flex items-center gap-2 text-xs">
+          <div className="px-3.5 py-2 rounded-lg bg-accent-soft border border-accent-border flex items-center gap-2 text-xs">
             <Star className="w-4 h-4 fill-accent text-accent" />
             <span className="font-mono font-semibold text-accent-ink">
               {avgRating.toFixed(1)}/5
             </span>
-            <span className="text-fg-faint">
+            <span className="text-fg-muted">
               ({testimonials.filter((t) => t.showOnWeb).length} aktif)
             </span>
           </div>
@@ -240,7 +240,7 @@ export function TestimonialManagerView({
 
       {/* Testimonials List */}
       {filtered.length === 0 ? (
-        <div className="bg-surface border border-edge rounded-xl p-10 text-center text-sm text-fg-muted">
+        <div className="bg-surface border border-edge rounded-xl p-10 text-center text-sm text-fg-muted card-elevated">
           Tidak ada testimoni yang sesuai dengan filter saat ini.
         </div>
       ) : (
@@ -248,9 +248,9 @@ export function TestimonialManagerView({
           {filtered.map((item) => (
             <article
               key={item.id}
-              className={`bg-surface border rounded-xl p-6 flex flex-col justify-between gap-4 ${
+              className={`bg-surface border rounded-xl p-6 flex flex-col justify-between gap-4 card-elevated ${
                 item.showOnWeb
-                  ? 'border-edge'
+                  ? 'border-edge border-t-2 border-t-card-top-accent'
                   : 'border-edge-subtle opacity-75'
               }`}
             >
@@ -272,9 +272,9 @@ export function TestimonialManagerView({
                   <button
                     type="button"
                     onClick={() => void handleToggleVisible(item)}
-                    className={`inline-flex items-center gap-1 px-2 py-0.5 text-[11px] font-medium rounded border ${
+                    className={`inline-flex items-center gap-1 px-2 py-0.5 text-[11px] font-medium rounded border transition-colors ${
                       item.showOnWeb
-                        ? 'bg-emerald-50 dark:bg-emerald-950/40 text-emerald-700 dark:text-emerald-300 border-emerald-200 dark:border-emerald-500/30'
+                        ? 'bg-positive-soft text-positive border-positive-border'
                         : 'bg-surface-inset text-fg-faint border-edge'
                     }`}
                   >
@@ -299,10 +299,15 @@ export function TestimonialManagerView({
                   <p className="text-xs font-semibold text-fg truncate">
                     {item.name}
                   </p>
-                  <p className="text-[11px] text-fg-faint truncate">
-                    {item.role} · {item.city} · Cabang {item.branch}
-                  </p>
-                  <p className="text-[10px] font-mono text-fg-faint mt-0.5">
+                  <div className="mt-1 flex flex-wrap items-center gap-1.5 text-[11px] text-fg-faint">
+                    <span className="truncate">
+                      {item.role} · {item.city}
+                    </span>
+                    <span className="inline-flex px-1.5 py-0.25 text-[10px] font-medium rounded bg-secondary-soft text-secondary-ink border border-secondary-border">
+                      Cabang {item.branch}
+                    </span>
+                  </div>
+                  <p className="text-[10px] font-mono text-fg-faint mt-1">
                     {item.date}
                   </p>
                 </div>
@@ -320,7 +325,7 @@ export function TestimonialManagerView({
                     type="button"
                     onClick={() => void handleDelete(item)}
                     aria-label={`Hapus testimoni ${item.name}`}
-                    className="p-1.5 text-fg-faint hover:text-red-600 dark:hover:text-red-400 rounded-md hover:bg-red-50 dark:hover:bg-red-950/30"
+                    className="p-1.5 text-fg-faint hover:text-danger rounded-md hover:bg-danger-soft transition-colors"
                   >
                     <Trash2 className="w-3.5 h-3.5" />
                   </button>
@@ -339,8 +344,8 @@ export function TestimonialManagerView({
           aria-modal="true"
           aria-labelledby="testimonial-modal-title"
         >
-          <div className="bg-surface border border-edge rounded-xl w-full max-w-lg max-h-[90vh] overflow-y-auto shadow-xl">
-            <div className="px-6 py-4 border-b border-edge-subtle flex items-center justify-between">
+          <div className="bg-surface border border-edge rounded-xl w-full max-w-lg max-h-[90vh] overflow-y-auto card-elevated">
+            <div className="px-6 py-4 bg-card-header border-b border-edge-subtle flex items-center justify-between">
               <h3 id="testimonial-modal-title" className="text-base font-semibold text-fg">
                 {editing ? `Ubah Testimoni ${editing.name}` : 'Tambah Testimoni Pelanggan'}
               </h3>

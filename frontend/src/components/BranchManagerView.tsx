@@ -263,7 +263,7 @@ export function BranchManagerView({
 
       {/* Branches Grid */}
       {filtered.length === 0 ? (
-        <div className="bg-surface border border-edge rounded-xl p-10 text-center text-sm text-fg-muted">
+        <div className="bg-surface border border-edge rounded-xl p-10 text-center text-sm text-fg-muted card-elevated">
           Tidak ada cabang yang sesuai dengan filter saat ini.
         </div>
       ) : (
@@ -271,9 +271,11 @@ export function BranchManagerView({
           {filtered.map((branch) => (
             <article
               key={branch.id}
-              className={`bg-surface border rounded-xl p-6 flex flex-col justify-between gap-5 transition-colors ${
+              className={`bg-surface border rounded-xl p-6 flex flex-col justify-between gap-5 transition-colors card-elevated ${
                 branch.showOnWeb
-                  ? 'border-edge'
+                  ? branch.isFlagship
+                    ? 'border-edge border-t-2 border-t-card-top-accent'
+                    : 'border-edge'
                   : 'border-edge-subtle opacity-75'
               }`}
             >
@@ -285,7 +287,7 @@ export function BranchManagerView({
                         className={`inline-flex items-center gap-1 px-2 py-0.5 text-[11px] font-medium rounded border ${
                           branch.isFlagship
                             ? 'bg-accent-soft text-accent-ink border-accent-border'
-                            : 'bg-surface-inset text-fg-muted border-edge'
+                            : 'bg-secondary-soft text-secondary-ink border-secondary-border'
                         }`}
                       >
                         {branch.isFlagship && <Sparkles className="w-3 h-3" />}
@@ -305,7 +307,7 @@ export function BranchManagerView({
                     onClick={() => void handleToggleVisible(branch)}
                     className={`inline-flex items-center gap-1.5 px-2.5 py-1 text-xs font-medium rounded-md border transition-colors shrink-0 ${
                       branch.showOnWeb
-                        ? 'bg-emerald-50 dark:bg-emerald-950/40 text-emerald-700 dark:text-emerald-300 border-emerald-200 dark:border-emerald-500/30'
+                        ? 'bg-positive-soft text-positive border-positive-border'
                         : 'bg-surface-inset text-fg-faint border-edge'
                     }`}
                   >
@@ -369,7 +371,7 @@ export function BranchManagerView({
                 <button
                   type="button"
                   onClick={() => setDeleteTarget(branch)}
-                  className="inline-flex items-center gap-1.5 h-8 px-3 text-xs font-medium text-red-700 dark:text-red-300 bg-red-50/70 dark:bg-red-950/35 hover:bg-red-100 dark:hover:bg-red-950/55 border border-red-200/80 dark:border-red-500/30 rounded-lg transition-colors"
+                  className="inline-flex items-center gap-1.5 h-8 px-3 text-xs font-medium text-danger bg-danger-soft hover:border-danger border border-danger-border rounded-lg transition-colors"
                 >
                   <Trash2 className="w-3.5 h-3.5" />
                   Hapus
@@ -388,8 +390,8 @@ export function BranchManagerView({
           aria-modal="true"
           aria-labelledby="branch-modal-title"
         >
-          <div className="bg-surface border border-edge rounded-xl w-full max-w-2xl max-h-[90vh] overflow-y-auto shadow-xl">
-            <div className="sticky top-0 z-10 px-6 py-4 bg-surface border-b border-edge-subtle flex items-center justify-between">
+          <div className="bg-surface border border-edge rounded-xl w-full max-w-2xl max-h-[90vh] overflow-y-auto card-elevated">
+            <div className="sticky top-0 z-10 px-6 py-4 bg-card-header border-b border-edge-subtle flex items-center justify-between">
               <h3 id="branch-modal-title" className="text-base font-semibold text-fg">
                 {editingBranch ? `Ubah ${editingBranch.name}` : 'Tambah Cabang Baru'}
               </h3>
@@ -562,7 +564,7 @@ export function BranchManagerView({
                         <button
                           type="button"
                           onClick={() => removeHourRow(idx)}
-                          className="p-1.5 text-fg-faint hover:text-red-500"
+                          className="p-1.5 text-fg-faint hover:text-danger transition-colors"
                           aria-label="Hapus baris jam"
                         >
                           <Trash2 className="w-3.5 h-3.5" />
@@ -622,7 +624,7 @@ export function BranchManagerView({
           role="dialog"
           aria-modal="true"
         >
-          <div className="bg-surface border border-edge rounded-xl w-full max-w-sm shadow-xl overflow-hidden">
+          <div className="bg-surface border border-edge rounded-xl w-full max-w-sm card-elevated overflow-hidden">
             <div className="p-6 space-y-3">
               <h3 className="text-base font-semibold text-fg">
                 Hapus Cabang &ldquo;{deleteTarget.name}&rdquo;?
@@ -631,7 +633,7 @@ export function BranchManagerView({
                 Cabang ini tidak akan lagi muncul di halaman Lokasi Cabang pada website Emaspedia.
               </p>
             </div>
-            <div className="px-6 py-3.5 bg-surface-table-head border-t border-edge-subtle flex justify-end gap-2">
+            <div className="px-6 py-3.5 bg-card-header border-t border-edge-subtle flex justify-end gap-2">
               <button
                 type="button"
                 disabled={isSubmitting}
@@ -644,7 +646,7 @@ export function BranchManagerView({
                 type="button"
                 disabled={isSubmitting}
                 onClick={() => void handleConfirmDelete()}
-                className="h-8 px-3.5 text-xs font-medium rounded-lg bg-red-600 hover:bg-red-700 text-white disabled:opacity-50"
+                className="h-8 px-3.5 text-xs font-semibold rounded-lg bg-danger-soft text-danger border border-danger-border hover:border-danger disabled:opacity-50 transition-colors"
               >
                 {isSubmitting ? 'Menghapus...' : 'Ya, Hapus'}
               </button>

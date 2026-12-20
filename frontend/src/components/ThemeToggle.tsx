@@ -1,5 +1,5 @@
-import { useEffect, useRef, useState } from 'react';
-import { Check, ChevronDown } from 'lucide-react';
+import { useEffect, useLayoutEffect, useRef, useState } from 'react';
+import { Check, ChevronDown, Moon, Palette, Sun } from 'lucide-react';
 import {
   THEME_OPTIONS,
   getThemeOption,
@@ -7,43 +7,97 @@ import {
   type ThemeOption,
 } from '../hooks/useTheme';
 
-interface ThemeToggleProps {
+export interface ThemeToggleProps {
   theme: ThemeMode;
   onSelectTheme: (theme: ThemeMode) => void;
   compact?: boolean;
   align?: 'left' | 'right';
 }
 
+type PolarityFilter = 'all' | 'light' | 'dark';
+
 const LIGHT_THEMES = THEME_OPTIONS.filter((t) => t.polarity === 'light');
 const DARK_THEMES = THEME_OPTIONS.filter((t) => t.polarity === 'dark');
 
+function isLightHex(hex: string): boolean {
+  const clean = hex.replace('#', '');
+  if (clean.length !== 6) return false;
+  const r = parseInt(clean.slice(0, 2), 16);
+  const g = parseInt(clean.slice(2, 4), 16);
+  const b = parseInt(clean.slice(4, 6), 16);
+  return (0.299 * r + 0.587 * g + 0.114 * b) / 255 > 0.62;
+}
+
 function MiniThemeTile({ option }: { option: ThemeOption }) {
-  const [canvas, surface, accent] = option.swatches;
+  const [sidebar, canvas, accent, secondary] = option.swatches;
+  const sidebarIsLight = isLightHex(sidebar);
+  const isDarkTheme = option.polarity === 'dark';
+
   return (
     <span
       aria-hidden="true"
-      className="relative w-10 h-6 rounded-[5px] overflow-hidden shrink-0 flex border"
+      className="relative w-12 h-9 rounded-md overflow-hidden shrink-0 flex border shadow-2xs"
       style={{
         backgroundColor: canvas,
-        borderColor: option.polarity === 'dark' ? 'rgba(255,255,255,0.16)' : 'rgba(24,24,27,0.14)',
+        borderColor: isDarkTheme ? 'rgba(255,255,255,0.20)' : 'rgba(24,24,27,0.16)',
       }}
     >
+      {/* Contrasting sidebar strip */}
       <span
-        className="w-3 h-full shrink-0 border-r"
+        className="w-[13px] h-full shrink-0 flex flex-col items-center gap-[2.5px] py-1.5 border-r"
         style={{
-          backgroundColor: surface,
-          borderColor: option.polarity === 'dark' ? 'rgba(255,255,255,0.10)' : 'rgba(24,24,27,0.08)',
+          backgroundColor: sidebar,
+          borderColor: sidebarIsLight ? 'rgba(24,24,27,0.12)' : 'rgba(255,255,255,0.14)',
         }}
-      />
-      <span className="flex-1 flex flex-col justify-center gap-0.5 px-1">
+      >
         <span
-          className="block h-1 w-4 rounded-full"
+          className="block w-1.5 h-1.5 rounded-full"
           style={{ backgroundColor: accent }}
         />
         <span
-          className="block h-0.5 w-3 rounded-full opacity-55"
-          style={{ backgroundColor: accent }}
+          className="block w-2 h-[2px] rounded-full"
+          style={{
+            backgroundColor: sidebarIsLight ? 'rgba(24,24,27,0.38)' : 'rgba(255,255,255,0.52)',
+          }}
         />
+        <span
+          className="block w-2 h-[2px] rounded-full"
+          style={{
+            backgroundColor: sidebarIsLight ? 'rgba(24,24,27,0.22)' : 'rgba(255,255,255,0.30)',
+          }}
+        />
+      </span>
+
+      {/* Tinted canvas + ribbon + elevated card preview */}
+      <span className="flex-1 flex flex-col p-[3px] gap-[3px]">
+        <span
+          className="block h-[2px] w-full rounded-full"
+          style={{
+            background: `linear-gradient(90deg, ${accent} 0%, ${secondary} 100%)`,
+          }}
+        />
+        <span
+          className="flex-1 rounded-[3px] p-[3px] flex flex-col justify-between border"
+          style={{
+            backgroundColor: isDarkTheme ? 'rgba(255,255,255,0.09)' : 'rgba(255,255,255,0.88)',
+            borderColor: isDarkTheme ? 'rgba(255,255,255,0.12)' : 'rgba(24,24,27,0.09)',
+          }}
+        >
+          <span
+            className="block h-[3px] w-4 rounded-full"
+            style={{ backgroundColor: accent }}
+          />
+          <span className="flex items-center gap-[2.5px]">
+            <span
+              className="block h-[2.5px] flex-1 rounded-full opacity-75"
+              style={{ backgroundColor: accent }}
+            />
+            <span
+              className="block h-[2.5px] w-2.5 rounded-full"
+              style={{ backgroundColor: secondary }}
+            />
+          </span>
+        </span>
       </span>
     </span>
   );
@@ -56,8 +110,11 @@ export function ThemeToggle({
   align = 'right',
 }: ThemeToggleProps) {
   const [open, setOpen] = useState(false);
+  const [filter, setFilter] = useState<PolarityFilter>('all');
+  const [shiftX, setShiftX] = useState(0);
   const containerRef = useRef<HTMLDivElement>(null);
   const triggerRef = useRef<HTMLButtonElement>(null);
+  const popoverRef = useRef<HTMLDivElement>(null);
   const activeOption = getThemeOption(theme);
 
   useEffect(() => {
@@ -86,51 +143,154 @@ export function ThemeToggle({
     };
   }, [open]);
 
+  // Keep popover safely within horizontal viewport bounds on every screen width
+  useLayoutEffect(() => {
+    if (!open) {
+      setShiftX(0);
+      return;
+    }
+
+    const updateClamp = () => {
+      const el = popoverRef.current;
+      if (!el) return;
+      const prevTransform = el.style.transform;
+      el.style.transform = 'translateX(0px)';
+      const rect = el.getBoundingClientRect();
+      el.style.transform = prevTransform;
+
+      const gutter = 16;
+      let nextShift = 0;
+      if (rect.left < gutter) {
+        nextShift = gutter - rect.left;
+      } else if (rect.right > window.innerWidth - gutter) {
+        nextShift = window.innerWidth - gutter - rect.right;
+      }
+      setShiftX(Math.round(nextShift));
+    };
+
+    updateClamp();
+    window.addEventListener('resize', updateClamp);
+    return () => window.removeEventListener('resize', updateClamp);
+  }, [open, align]);
+
+  const handleToggleOpen = () => {
+    setOpen((prev) => {
+      if (!prev) {
+        setFilter('all');
+      }
+      return !prev;
+    });
+  };
+
   const handleSelect = (next: ThemeMode) => {
     onSelectTheme(next);
     setOpen(false);
     triggerRef.current?.focus();
   };
 
-  const renderGroup = (title: string, items: ThemeOption[]) => (
-    <div className="space-y-0.5">
-      <p className="px-2.5 pt-2 pb-1 text-[10px] font-semibold uppercase tracking-[0.14em] text-fg-faint">
-        {title}
-      </p>
-      {items.map((option) => {
-        const isActive = option.id === theme;
-        return (
-          <button
-            key={option.id}
-            type="button"
-            role="menuitemradio"
-            aria-checked={isActive}
-            onClick={() => handleSelect(option.id)}
-            className={`w-full flex items-center gap-2.5 px-2.5 py-2 rounded-lg text-left transition-colors border ${
-              isActive
-                ? 'bg-accent-soft border-accent-border text-accent-ink'
-                : 'border-transparent text-fg-secondary hover:bg-surface-hover hover:text-fg'
-            }`}
-          >
-            <MiniThemeTile option={option} />
-            <span className="flex-1 min-w-0">
-              <span className="block text-xs font-medium leading-tight truncate">
-                {option.label}
+  const filterTabs: { id: PolarityFilter; label: string; count: number }[] = [
+    { id: 'all', label: 'Semua', count: THEME_OPTIONS.length },
+    { id: 'light', label: 'Terang', count: LIGHT_THEMES.length },
+    { id: 'dark', label: 'Gelap', count: DARK_THEMES.length },
+  ];
+
+  const renderGridSection = (title: string, items: ThemeOption[]) => (
+    <div className="space-y-1.5">
+      <div className="flex items-center justify-between px-1">
+        <p className="text-[10px] font-semibold uppercase tracking-[0.14em] text-fg-faint">
+          {title}
+        </p>
+        <span className="text-[10px] font-mono text-fg-faint">{items.length}</span>
+      </div>
+      <div
+        role="radiogroup"
+        aria-label={title}
+        className="grid grid-cols-1 sm:grid-cols-2 gap-1.5"
+      >
+        {items.map((option) => {
+          const isActive = option.id === theme;
+          return (
+            <button
+              key={option.id}
+              type="button"
+              role="radio"
+              aria-checked={isActive}
+              data-theme-option={option.id}
+              onClick={() => handleSelect(option.id)}
+              className={`group w-full flex items-start gap-2.5 p-2 rounded-xl text-left transition-all border focus:outline-none focus:ring-2 focus:ring-ring-accent/30 ${
+                isActive
+                  ? 'bg-accent-soft border-accent-border text-accent-ink shadow-xs'
+                  : 'bg-surface border-edge-subtle text-fg hover:bg-surface-hover hover:border-edge-strong'
+              }`}
+            >
+              <MiniThemeTile option={option} />
+
+              <span className="flex-1 min-w-0">
+                <span className="flex items-center justify-between gap-1.5">
+                  <span
+                    className={`text-xs font-semibold leading-tight truncate ${
+                      isActive ? 'text-accent-ink' : 'text-fg'
+                    }`}
+                  >
+                    {option.label}
+                  </span>
+                  {isActive && (
+                    <span className="w-4 h-4 rounded-full bg-accent-solid text-accent-solid-fg inline-flex items-center justify-center shrink-0">
+                      <Check className="w-2.5 h-2.5 stroke-[3]" />
+                    </span>
+                  )}
+                </span>
+
+                <span
+                  title={option.subtitle}
+                  className={`block text-[10px] leading-snug truncate mt-0.5 ${
+                    isActive ? 'text-accent-ink/80' : 'text-fg-muted'
+                  }`}
+                >
+                  {option.subtitle}
+                </span>
+
+                <span className="mt-1.5 flex items-center gap-1.5 min-w-0">
+                  {/* Crisp 4-swatch color strip */}
+                  <span
+                    aria-hidden="true"
+                    className="inline-flex h-2 w-12 rounded-full overflow-hidden ring-1 ring-black/15 dark:ring-white/20 shrink-0"
+                  >
+                    {option.swatches.map((swatch, idx) => (
+                      <span
+                        key={`${option.id}-strip-${idx}`}
+                        className="flex-1 h-full"
+                        style={{ backgroundColor: swatch }}
+                      />
+                    ))}
+                  </span>
+
+                  {option.canvaSource ? (
+                    <span
+                      title={`Canva: ${option.canvaSource.name} (${option.canvaSource.hexes.join(', ')})`}
+                      className={`inline-flex items-center px-1.5 py-0.5 rounded text-[9.5px] font-medium leading-none truncate border ${
+                        isActive
+                          ? 'bg-surface/80 text-accent-ink border-accent-border'
+                          : 'bg-surface-inset text-fg-muted border-edge-subtle'
+                      }`}
+                    >
+                      <span className="truncate">{option.canvaSource.name}</span>
+                    </span>
+                  ) : (
+                    <span
+                      className={`text-[9.5px] font-medium leading-none truncate ${
+                        isActive ? 'text-accent-ink/75' : 'text-fg-faint'
+                      }`}
+                    >
+                      {option.id === 'light' || option.id === 'dark' ? 'Klasik' : 'Emaspedia'}
+                    </span>
+                  )}
+                </span>
               </span>
-              <span
-                className={`block text-[10px] leading-tight truncate mt-0.5 ${
-                  isActive ? 'text-accent-ink/80' : 'text-fg-faint'
-                }`}
-              >
-                {option.subtitle}
-              </span>
-            </span>
-            <span className="w-4 h-4 flex items-center justify-center shrink-0">
-              {isActive && <Check className="w-3.5 h-3.5 text-accent" />}
-            </span>
-          </button>
-        );
-      })}
+            </button>
+          );
+        })}
+      </div>
     </div>
   );
 
@@ -139,8 +299,8 @@ export function ThemeToggle({
       <button
         ref={triggerRef}
         type="button"
-        onClick={() => setOpen((prev) => !prev)}
-        aria-haspopup="menu"
+        onClick={handleToggleOpen}
+        aria-haspopup="dialog"
         aria-expanded={open}
         aria-label={`Pilih tema warna (aktif: ${activeOption.label})`}
         title={`Tema aktif: ${activeOption.label}`}
@@ -150,11 +310,14 @@ export function ThemeToggle({
             : 'bg-surface border-edge text-fg-secondary hover:bg-surface-hover hover:text-fg hover:border-edge-strong'
         }`}
       >
-        <span className="inline-flex items-center -space-x-1 shrink-0" aria-hidden="true">
+        <span
+          aria-hidden="true"
+          className="inline-flex h-3.5 w-10 rounded-[4px] overflow-hidden ring-1 ring-black/15 dark:ring-white/25 shrink-0"
+        >
           {activeOption.swatches.map((swatch, index) => (
             <span
               key={`${activeOption.id}-${swatch}-${index}`}
-              className="w-2.5 h-2.5 rounded-full ring-1 ring-black/15 dark:ring-white/25"
+              className="flex-1 h-full"
               style={{ backgroundColor: swatch }}
             />
           ))}
@@ -169,23 +332,81 @@ export function ThemeToggle({
 
       {open && (
         <div
-          role="menu"
+          ref={popoverRef}
+          role="dialog"
           aria-label="Pilihan tema warna dashboard"
-          className={`absolute top-full mt-2 z-50 w-[268px] max-w-[calc(100vw-2rem)] bg-surface-elevated border border-edge rounded-xl p-1.5 card-elevated shadow-xl ${
+          style={shiftX !== 0 ? { transform: `translateX(${shiftX}px)` } : undefined}
+          className={`absolute top-full mt-2 z-50 w-[min(560px,calc(100vw-2rem))] max-h-[calc(100vh-5.5rem)] flex flex-col overflow-hidden bg-surface-elevated border border-edge rounded-xl card-elevated shadow-2xl ${
             align === 'left' ? 'left-0' : 'right-0'
           }`}
         >
-          <div className="flex items-center justify-between px-2.5 py-1.5 border-b border-edge-subtle">
-            <span className="text-[11px] font-semibold text-fg">Tema Warna</span>
-            <span className="text-[10px] font-mono text-fg-faint">
-              {activeOption.polarity === 'dark' ? 'Gelap' : 'Terang'} · 7 opsi
-            </span>
+          {/* Sticky Header + Polarity Filter Tabs */}
+          <div className="sticky top-0 z-10 shrink-0 px-3.5 pt-3 pb-2.5 bg-surface-elevated border-b border-edge-subtle space-y-2.5">
+            <div className="flex items-center justify-between gap-2">
+              <div className="flex items-center gap-2 min-w-0">
+                <span className="w-6 h-6 rounded-md bg-accent-soft border border-accent-border text-accent inline-flex items-center justify-center shrink-0">
+                  <Palette className="w-3.5 h-3.5" />
+                </span>
+                <div className="min-w-0">
+                  <span className="block text-xs font-semibold text-fg leading-tight">
+                    Tema Warna Dashboard
+                  </span>
+                  <span className="block text-[10px] text-fg-faint leading-tight truncate">
+                    Aktif: {activeOption.label}
+                  </span>
+                </div>
+              </div>
+              <span className="inline-flex items-center px-2 py-0.5 rounded-full text-[10px] font-mono font-semibold bg-accent-soft text-accent-ink border border-accent-border shrink-0">
+                {THEME_OPTIONS.length} tema
+              </span>
+            </div>
+
+            <div
+              role="tablist"
+              aria-label="Filter tema berdasarkan mode"
+              className="grid grid-cols-3 gap-1 p-0.5 rounded-lg bg-surface-inset border border-edge-subtle"
+            >
+              {filterTabs.map((tab) => {
+                const isSelected = filter === tab.id;
+                return (
+                  <button
+                    key={tab.id}
+                    type="button"
+                    role="tab"
+                    aria-selected={isSelected}
+                    data-polarity-filter={tab.id}
+                    onClick={() => setFilter(tab.id)}
+                    className={`inline-flex items-center justify-center gap-1.5 h-7 px-2 rounded-md text-[11px] font-medium transition-colors whitespace-nowrap ${
+                      isSelected
+                        ? 'bg-accent-solid text-accent-solid-fg shadow-xs'
+                        : 'text-fg-muted hover:text-fg hover:bg-surface-hover'
+                    }`}
+                  >
+                    {tab.id === 'light' && <Sun className="w-3 h-3 shrink-0" />}
+                    {tab.id === 'dark' && <Moon className="w-3 h-3 shrink-0" />}
+                    <span>{tab.label}</span>
+                    <span
+                      className={`inline-flex items-center justify-center min-w-[18px] h-4 px-1 rounded-full text-[10px] font-mono ${
+                        isSelected
+                          ? 'bg-black/15 text-accent-solid-fg'
+                          : 'bg-surface text-fg-faint border border-edge-subtle'
+                      }`}
+                    >
+                      {tab.count}
+                    </span>
+                  </button>
+                );
+              })}
+            </div>
           </div>
 
-          <div className="max-h-[min(70vh,420px)] overflow-y-auto py-0.5 space-y-1">
-            {renderGroup('Tema Terang', LIGHT_THEMES)}
-            <div className="mx-2 my-1 border-t border-edge-subtle" />
-            {renderGroup('Tema Gelap', DARK_THEMES)}
+          {/* Scrollable 2-column theme grid */}
+          <div className="flex-1 min-h-0 max-h-[min(540px,76vh)] overflow-y-auto p-2.5 space-y-3">
+            {(filter === 'all' || filter === 'light') &&
+              renderGridSection('Tema Terang', LIGHT_THEMES)}
+            {filter === 'all' && <div className="border-t border-edge-subtle" />}
+            {(filter === 'all' || filter === 'dark') &&
+              renderGridSection('Tema Gelap', DARK_THEMES)}
           </div>
         </div>
       )}

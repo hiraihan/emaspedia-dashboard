@@ -21,12 +21,22 @@
         try {
           var valid = {
             light: false,
+            dark: true,
             ivory: false,
             sage: false,
-            dark: true,
             emerald: true,
             sapphire: true,
-            burgundy: true
+            burgundy: true,
+            scarlet: false,
+            turquoise: false,
+            lavender: false,
+            sakura: false,
+            nordic: false,
+            ember: true,
+            canary: true,
+            chartreuse: true,
+            twilight: true,
+            orchid: true
           };
           var saved = localStorage.getItem('emaspedia_theme');
           var theme = saved && Object.prototype.hasOwnProperty.call(valid, saved)

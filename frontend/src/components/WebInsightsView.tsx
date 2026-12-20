@@ -139,7 +139,7 @@ export function WebInsightsView({
   const chartData = insights.series;
   const totals = insights.totals;
 
-  // Dynamic Recharts theme tokens driven by the active 7-theme preset
+  // Dynamic Recharts theme tokens driven by the active 17-theme preset
   const activeTheme = theme ?? (isDark ? 'dark' : 'light');
   const themeOption = getThemeOption(activeTheme);
   const chart = themeOption.chart;
@@ -149,7 +149,7 @@ export function WebInsightsView({
   const primaryStroke = chart.primary;
   const secondaryStroke = chart.secondary;
   const primaryBarFill = chart.bar;
-  const secondaryBarFill = chart.secondary;
+  const secondaryBarFill = chart.barSecondary;
   const tooltipStyle = {
     backgroundColor: chart.tooltipBg,
     border: `1px solid ${chart.tooltipBorder}`,
@@ -236,26 +236,29 @@ export function WebInsightsView({
         </div>
       </div>
 
-      {/* 4-Column KPI Strip — Single elevation, hairline divided */}
+      {/* 4-Column KPI Strip — Elevated with top accent edge & primary/secondary/positive hierarchy */}
       <section
         aria-label="Metrik Utama Pengunjung"
-        className={`grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 bg-surface border border-edge rounded-xl divide-y sm:divide-y-0 sm:divide-x divide-edge transition-opacity ${
+        className={`grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 bg-surface border border-edge border-t-2 border-t-card-top-accent rounded-xl divide-y sm:divide-y-0 sm:divide-x divide-edge card-elevated overflow-hidden transition-opacity ${
           isFetching ? 'opacity-80' : 'opacity-100'
         }`}
       >
         <div className="p-6">
-          <p className="text-xs font-medium text-fg-muted">Total Pengunjung Website</p>
+          <div className="flex items-center justify-between gap-2">
+            <p className="text-xs font-medium text-fg-muted">Total Pengunjung Website</p>
+            <span className="w-2 h-2 rounded-full bg-accent shrink-0" aria-hidden="true" />
+          </div>
           <p className="mt-2.5 text-3xl font-semibold tracking-tight text-fg font-mono tabular-nums">
             {formatNumberID(totals.visitors)}
           </p>
-          <div className="mt-2 flex items-center gap-1.5 text-xs">
+          <div className="mt-2.5 flex items-center gap-1.5 text-xs">
             {totals.visitorsDeltaPct > 0 ? (
-              <span className="inline-flex items-center gap-0.5 font-medium text-emerald-700 dark:text-emerald-400 tabular-nums">
+              <span className="inline-flex items-center gap-0.5 px-1.5 py-0.5 rounded bg-positive-soft border border-positive-border font-medium text-positive tabular-nums">
                 <ArrowUpRight className="w-3.5 h-3.5" />
                 +{totals.visitorsDeltaPct.toFixed(1).replace('.', ',')}%
               </span>
             ) : totals.visitorsDeltaPct < 0 ? (
-              <span className="inline-flex items-center gap-0.5 font-medium text-red-600 dark:text-red-400 tabular-nums">
+              <span className="inline-flex items-center gap-0.5 px-1.5 py-0.5 rounded bg-danger-soft border border-danger-border font-medium text-danger tabular-nums">
                 <ArrowDownRight className="w-3.5 h-3.5" />
                 {totals.visitorsDeltaPct.toFixed(1).replace('.', ',')}%
               </span>
@@ -271,12 +274,15 @@ export function WebInsightsView({
         </div>
 
         <div className="p-6">
-          <p className="text-xs font-medium text-fg-muted">Total Klik Menu &amp; Navigasi</p>
-          <p className="mt-2.5 text-3xl font-semibold tracking-tight text-fg font-mono tabular-nums">
+          <div className="flex items-center justify-between gap-2">
+            <p className="text-xs font-medium text-fg-muted">Total Klik Menu &amp; Navigasi</p>
+            <span className="w-2 h-2 rounded-full bg-secondary shrink-0" aria-hidden="true" />
+          </div>
+          <p className="mt-2.5 text-3xl font-semibold tracking-tight text-secondary-ink font-mono tabular-nums">
             {formatNumberID(totals.totalClicks)}
           </p>
-          <div className="mt-2 flex items-center gap-1.5 text-xs text-fg-faint">
-            <span className="font-mono tabular-nums font-medium text-accent-ink">
+          <div className="mt-2.5 flex items-center gap-1.5 text-xs text-fg-faint">
+            <span className="inline-flex items-center px-1.5 py-0.5 rounded bg-secondary-soft border border-secondary-border font-mono tabular-nums font-medium text-secondary-ink">
               {totals.avgClicksPerVisit.toFixed(2).replace('.', ',')}
             </span>
             <span>klik rata-rata per kunjungan</span>
@@ -284,13 +290,16 @@ export function WebInsightsView({
         </div>
 
         <div className="p-6">
-          <p className="text-xs font-medium text-fg-muted">Cek Tabel Harga Emas</p>
+          <div className="flex items-center justify-between gap-2">
+            <p className="text-xs font-medium text-fg-muted">Cek Tabel Harga Emas</p>
+            <span className="w-2 h-2 rounded-full bg-accent-solid shrink-0" aria-hidden="true" />
+          </div>
           <p className="mt-2.5 text-3xl font-semibold tracking-tight text-accent-ink font-mono tabular-nums">
             {formatNumberID(totals.priceChecks)}
           </p>
-          <div className="mt-2 flex items-center gap-1.5 text-xs">
-            <span className="inline-flex items-center gap-0.5 font-medium text-accent tabular-nums">
-              <ArrowUpRight className="w-3.5 h-3.5" />
+          <div className="mt-2.5 flex items-center gap-1.5 text-xs">
+            <span className="inline-flex items-center gap-0.5 px-1.5 py-0.5 rounded bg-accent-soft border border-accent-border font-medium text-accent-ink tabular-nums">
+              <ArrowUpRight className="w-3.5 h-3.5 text-accent" />
               {totals.visitors > 0
                 ? ((totals.priceChecks / totals.visitors) * 100).toFixed(1).replace('.', ',')
                 : '0'}
@@ -302,12 +311,15 @@ export function WebInsightsView({
         </div>
 
         <div className="p-6">
-          <p className="text-xs font-medium text-fg-muted">Klik Konsultasi WhatsApp</p>
+          <div className="flex items-center justify-between gap-2">
+            <p className="text-xs font-medium text-fg-muted">Klik Konsultasi WhatsApp</p>
+            <span className="w-2 h-2 rounded-full bg-positive shrink-0" aria-hidden="true" />
+          </div>
           <p className="mt-2.5 text-3xl font-semibold tracking-tight text-fg font-mono tabular-nums">
             {formatNumberID(totals.whatsappLeads)}
           </p>
-          <div className="mt-2 flex items-center gap-1.5 text-xs">
-            <span className="font-mono tabular-nums font-medium text-emerald-700 dark:text-emerald-400">
+          <div className="mt-2.5 flex items-center gap-1.5 text-xs">
+            <span className="inline-flex items-center px-1.5 py-0.5 rounded bg-positive-soft border border-positive-border font-mono tabular-nums font-medium text-positive">
               {totals.waConvRate.toFixed(1).replace('.', ',')}%
             </span>
             <span className="text-fg-faint" aria-hidden="true">·</span>
@@ -317,8 +329,8 @@ export function WebInsightsView({
       </section>
 
       {/* Main Traffic & Clicks Chart */}
-      <section className="bg-surface border border-edge rounded-xl p-6">
-        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-6 border-b border-edge-subtle">
+      <section className="bg-surface border border-edge border-t-2 border-t-card-top-accent rounded-xl overflow-hidden card-elevated">
+        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 px-6 py-5 bg-card-header border-b border-edge-subtle">
           <div>
             <h2 className="text-base font-semibold text-fg">
               {chartMode === 'traffic'
@@ -336,14 +348,14 @@ export function WebInsightsView({
                 <>
                   <span className="inline-flex items-center gap-2">
                     <span
-                      className="w-2.5 h-0.5 inline-block"
+                      className="w-2.5 h-1 rounded-full inline-block"
                       style={{ backgroundColor: primaryStroke }}
                     />
                     Klik Menu
                   </span>
                   <span className="inline-flex items-center gap-2">
                     <span
-                      className="w-2.5 h-0.5 inline-block"
+                      className="w-2.5 h-1 rounded-full inline-block"
                       style={{ backgroundColor: secondaryStroke }}
                     />
                     Pengunjung Unik
@@ -396,18 +408,19 @@ export function WebInsightsView({
           </div>
         </div>
 
-        <div className="h-[300px] w-full pt-6">
+        <div className="p-6">
+        <div className="h-[300px] w-full">
           <ResponsiveContainer width="100%" height="100%">
             {chartMode === 'traffic' ? (
               <AreaChart data={chartData} margin={{ top: 8, right: 12, left: 0, bottom: 0 }}>
                 <defs>
                   <linearGradient id="themeClicksFill" x1="0" y1="0" x2="0" y2="1">
-                    <stop offset="5%" stopColor={primaryStroke} stopOpacity={chartIsDark ? 0.28 : 0.18} />
-                    <stop offset="95%" stopColor={primaryStroke} stopOpacity={0.01} />
+                    <stop offset="5%" stopColor={primaryStroke} stopOpacity={chartIsDark ? 0.30 : 0.22} />
+                    <stop offset="95%" stopColor={primaryStroke} stopOpacity={0.02} />
                   </linearGradient>
                   <linearGradient id="themeVisitorsFill" x1="0" y1="0" x2="0" y2="1">
-                    <stop offset="5%" stopColor={secondaryStroke} stopOpacity={chartIsDark ? 0.16 : 0.1} />
-                    <stop offset="95%" stopColor={secondaryStroke} stopOpacity={0.0} />
+                    <stop offset="5%" stopColor={secondaryStroke} stopOpacity={chartIsDark ? 0.22 : 0.15} />
+                    <stop offset="95%" stopColor={secondaryStroke} stopOpacity={0.01} />
                   </linearGradient>
                 </defs>
                 <CartesianGrid strokeDasharray="3 3" vertical={false} stroke={gridStroke} />
@@ -498,13 +511,14 @@ export function WebInsightsView({
             )}
           </ResponsiveContainer>
         </div>
+        </div>
       </section>
 
       {/* Menu Click Analytics Table + Selected Menu Inspector */}
       <section className="grid grid-cols-1 xl:grid-cols-12 gap-6 items-start">
         {/* Left 8 cols: Ranked Menu Clicks Table */}
-        <div className="xl:col-span-8 bg-surface border border-edge rounded-xl overflow-hidden">
-          <div className="p-6 pb-4 border-b border-edge-subtle flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+        <div className="xl:col-span-8 bg-surface border border-edge rounded-xl overflow-hidden card-elevated">
+          <div className="p-6 pb-4 bg-card-header border-b border-edge-subtle flex flex-col sm:flex-row sm:items-center justify-between gap-3">
             <div>
               <h2 className="text-base font-semibold text-fg">
                 Performa Klik Menu Website
@@ -579,7 +593,7 @@ export function WebInsightsView({
                               {item.label}
                             </span>
                             {item.liveBonus > 0 && (
-                              <span className="text-[11px] font-mono text-accent-ink">
+                              <span className="px-1.5 py-0.5 text-[10px] font-mono font-medium rounded bg-accent-soft text-accent-ink border border-accent-border">
                                 +{item.liveBonus} baru
                               </span>
                             )}
@@ -587,7 +601,9 @@ export function WebInsightsView({
                           <div className="text-xs text-fg-faint mt-0.5 flex items-center gap-1.5">
                             <span className="font-mono text-[11px]">{item.path}</span>
                             <span aria-hidden="true">·</span>
-                            <span>{item.category}</span>
+                            <span className="inline-flex px-1.5 py-0.25 text-[10px] font-medium rounded bg-secondary-soft text-secondary-ink border border-secondary-border">
+                              {item.category}
+                            </span>
                           </div>
                         </td>
                         <td className="py-3.5 px-3 text-right font-mono tabular-nums font-medium text-fg">
@@ -597,7 +613,7 @@ export function WebInsightsView({
                           <div className="flex items-center gap-2.5">
                             <div className="flex-1 h-1.5 bg-surface-inset rounded-full overflow-hidden">
                               <div
-                                className="h-full bg-accent-solid rounded-full transition-all duration-300"
+                                className="h-full bg-gradient-to-r from-accent-solid to-secondary rounded-full transition-all duration-300"
                                 style={{ width: `${Math.min(100, item.sharePct * 2.2)}%` }}
                               />
                             </div>
@@ -610,9 +626,9 @@ export function WebInsightsView({
                           <span
                             className={`inline-flex items-center justify-end gap-0.5 font-medium ${
                               isPositive
-                                ? 'text-emerald-700 dark:text-emerald-400'
+                                ? 'text-positive'
                                 : isNegative
-                                  ? 'text-red-600 dark:text-red-400'
+                                  ? 'text-danger'
                                   : 'text-fg-faint'
                             }`}
                           >
@@ -640,14 +656,17 @@ export function WebInsightsView({
         </div>
 
         {/* Right 4 cols: Selected Menu Detail + Live Preview Event Stream */}
-        <div className="xl:col-span-4 bg-surface border border-edge rounded-xl divide-y divide-edge">
+        <div className="xl:col-span-4 bg-surface border border-edge border-t-2 border-t-card-top-accent rounded-xl divide-y divide-edge overflow-hidden card-elevated">
           {selectedMenu && (
             <div className="p-6 space-y-5">
               <div>
-                <p className="text-xs text-fg-muted">
-                  Detail Menu · {selectedMenu.category}
-                </p>
-                <h3 className="text-lg font-semibold text-fg mt-1">
+                <div className="flex items-center justify-between gap-2">
+                  <p className="text-xs text-fg-muted">Detail Menu</p>
+                  <span className="inline-flex px-2 py-0.5 text-[10px] font-medium rounded bg-secondary-soft text-secondary-ink border border-secondary-border">
+                    {selectedMenu.category}
+                  </span>
+                </div>
+                <h3 className="text-lg font-semibold text-fg mt-1.5">
                   {selectedMenu.label}
                 </h3>
                 <p className="text-xs font-mono text-fg-faint mt-0.5">
@@ -688,7 +707,7 @@ export function WebInsightsView({
                         Seluler ({selectedMenu.mobileSharePct}%)
                       </span>
                       <span className="inline-flex items-center gap-1.5">
-                        <Monitor className="w-3.5 h-3.5 text-fg-faint" />
+                        <Monitor className="w-3.5 h-3.5 text-secondary" />
                         Desktop ({100 - selectedMenu.mobileSharePct}%)
                       </span>
                     </div>
@@ -698,7 +717,7 @@ export function WebInsightsView({
                         style={{ width: `${selectedMenu.mobileSharePct}%` }}
                       />
                       <div
-                        className="h-full bg-edge-strong"
+                        className="h-full bg-secondary"
                         style={{ width: `${100 - selectedMenu.mobileSharePct}%` }}
                       />
                     </div>
@@ -718,7 +737,7 @@ export function WebInsightsView({
           )}
 
           {/* Live click simulation feed from Storefront Preview */}
-          <div className="p-6 space-y-3">
+          <div className="p-6 space-y-3 bg-card-header/40">
             <div className="flex items-center justify-between gap-2">
               <h4 className="text-sm font-semibold text-fg">
                 Aktivitas Pengunjung Live
@@ -756,8 +775,8 @@ export function WebInsightsView({
                       <span
                         className={`px-1.5 py-0.5 text-[10px] rounded border shrink-0 ${
                           ev.source === 'Website Publik'
-                            ? 'bg-emerald-50 dark:bg-emerald-950/40 text-emerald-700 dark:text-emerald-300 border-emerald-200 dark:border-emerald-500/30'
-                            : 'bg-surface-inset text-fg-muted border-edge'
+                            ? 'bg-positive-soft text-positive border-positive-border'
+                            : 'bg-secondary-soft text-secondary-ink border-secondary-border'
                         }`}
                       >
                         {ev.source === 'Website Publik' ? 'Web' : 'Pratinjau'}

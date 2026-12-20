@@ -11,7 +11,7 @@ export function SplashScreen({ statusText = 'Memverifikasi sesi administrator...
       initial={{ opacity: 0 }}
       animate={{ opacity: 1 }}
       exit={{ opacity: 0, transition: { duration: 0.35, ease: [0.22, 1, 0.36, 1] } }}
-      className="fixed inset-0 z-50 flex flex-col items-center justify-center text-zinc-100 overflow-hidden select-none px-6"
+      className="fixed inset-0 z-50 flex flex-col items-center justify-center text-splash-fg overflow-hidden select-none px-6"
       style={{ backgroundColor: 'var(--theme-splash-bg)' }}
       role="status"
       aria-live="polite"
@@ -87,7 +87,7 @@ export function SplashScreen({ statusText = 'Memverifikasi sesi administrator...
               }}
             />
           </div>
-          <p className="text-xs text-zinc-300/80 tracking-wide">{statusText}</p>
+          <p className="text-xs text-splash-fg/80 tracking-wide">{statusText}</p>
         </motion.div>
       </div>
     </motion.div>
