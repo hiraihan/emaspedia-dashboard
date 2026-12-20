@@ -84,7 +84,7 @@ func (s *DashboardService) Health(ctx context.Context) error {
 func (s *DashboardService) GetBootstrapJSON(ctx context.Context, rangeKey, channelKey string) ([]byte, string, error) {
 	rk, ck := normalizeInsightsParams(rangeKey, channelKey)
 	key := fmt.Sprintf("bootstrap:%s:%s", rk, ck)
-	tags := []string{"bootstrap", "prices", "history", "hero", "catalog", "menus", "insights", "media", "site", "branches", "testimonials", "inquiries"}
+	tags := []string{"bootstrap", "prices", "history", "hero", "catalog", "menus", "insights", "media", "site", "customization", "branches", "testimonials", "inquiries"}
 
 	return s.cache.GetOrLoad(key, tags, func() ([]byte, error) {
 		adminProfile, err := s.repo.GetAdminProfile(ctx)
@@ -106,6 +106,13 @@ func (s *DashboardService) GetBootstrapJSON(ctx context.Context, rangeKey, chann
 		siteSettings, err := s.repo.GetSiteSettings(ctx)
 		if err != nil {
 			return nil, err
+		}
+		siteCustomization, err := s.repo.GetSiteCustomization(ctx)
+		if err != nil {
+			return nil, err
+		}
+		if len(siteCustomization) == 0 {
+			siteCustomization = json.RawMessage("{}")
 		}
 		catalogProducts, err := s.repo.GetCatalogProducts(ctx)
 		if err != nil {
@@ -146,6 +153,7 @@ func (s *DashboardService) GetBootstrapJSON(ctx context.Context, rangeKey, chann
 			PriceHistory:         priceHistory,
 			HeroContent:          heroContent,
 			SiteSettings:         siteSettings,
+			SiteCustomization:    siteCustomization,
 			CatalogProducts:      catalogProducts,
 			Menus:                menus,
 			Branches:             branches,
@@ -377,6 +385,28 @@ func (s *DashboardService) SaveSiteSettings(ctx context.Context, cfg model.SiteS
 	return updated, nil
 }
 
+func (s *DashboardService) GetSiteCustomizationJSON(ctx context.Context) ([]byte, string, error) {
+	return s.cache.GetOrLoad("customization:1", []string{"customization", "site"}, func() ([]byte, error) {
+		raw, err := s.repo.GetSiteCustomization(ctx)
+		if err != nil {
+			return nil, err
+		}
+		if len(raw) == 0 {
+			return []byte("{}"), nil
+		}
+		return []byte(raw), nil
+	})
+}
+
+func (s *DashboardService) SaveSiteCustomization(ctx context.Context, raw json.RawMessage) (json.RawMessage, error) {
+	updated, err := s.repo.SaveSiteCustomization(ctx, raw)
+	if err != nil {
+		return nil, err
+	}
+	s.cache.Invalidate("customization", "site", "bootstrap", "public")
+	return updated, nil
+}
+
 func (s *DashboardService) GetBranchesJSON(ctx context.Context) ([]byte, string, error) {
 	return s.cache.GetOrLoad("branches:all", []string{"branches"}, func() ([]byte, error) {
 		list, err := s.repo.GetBranches(ctx, false)
@@ -411,6 +441,15 @@ func (s *DashboardService) DeleteBranch(ctx context.Context, id string) error {
 	}
 	s.cache.Invalidate("branches", "bootstrap", "public")
 	return nil
+}
+
+func (s *DashboardService) ReorderBranches(ctx context.Context, req model.ReorderBranchesRequest) ([]model.Branch, error) {
+	branches, err := s.repo.ReorderBranches(ctx, req.BranchIDs)
+	if err != nil {
+		return nil, err
+	}
+	s.cache.Invalidate("branches", "bootstrap", "public")
+	return branches, nil
 }
 
 func (s *DashboardService) GetTestimonialsJSON(ctx context.Context) ([]byte, string, error) {
@@ -449,6 +488,15 @@ func (s *DashboardService) DeleteTestimonial(ctx context.Context, id string) err
 	return nil
 }
 
+func (s *DashboardService) ReorderTestimonials(ctx context.Context, req model.ReorderTestimonialsRequest) ([]model.Testimonial, error) {
+	testimonials, err := s.repo.ReorderTestimonials(ctx, req.TestimonialIDs)
+	if err != nil {
+		return nil, err
+	}
+	s.cache.Invalidate("testimonials", "bootstrap", "public")
+	return testimonials, nil
+}
+
 func (s *DashboardService) GetInquiriesJSON(ctx context.Context) ([]byte, string, error) {
 	return s.cache.GetOrLoad("inquiries:all", []string{"inquiries"}, func() ([]byte, error) {
 		list, err := s.repo.GetContactInquiries(ctx)
@@ -477,7 +525,7 @@ func (s *DashboardService) DeleteInquiry(ctx context.Context, id string) error {
 }
 
 func (s *DashboardService) GetPublicSiteDataJSON(ctx context.Context) ([]byte, string, error) {
-	tags := []string{"public", "prices", "hero", "menus", "site", "branches", "testimonials"}
+	tags := []string{"public", "prices", "hero", "menus", "site", "customization", "branches", "testimonials"}
 	return s.cache.GetOrLoad("public:site-data", tags, func() ([]byte, error) {
 		hero, err := s.repo.GetHeroContent(ctx)
 		if err != nil {
@@ -486,6 +534,13 @@ func (s *DashboardService) GetPublicSiteDataJSON(ctx context.Context) ([]byte, s
 		site, err := s.repo.GetSiteSettings(ctx)
 		if err != nil {
 			return nil, err
+		}
+		customization, err := s.repo.GetSiteCustomization(ctx)
+		if err != nil {
+			return nil, err
+		}
+		if len(customization) == 0 {
+			customization = json.RawMessage("{}")
 		}
 		allMenus, err := s.repo.GetMenus(ctx)
 		if err != nil {
@@ -522,6 +577,7 @@ func (s *DashboardService) GetPublicSiteDataJSON(ctx context.Context) ([]byte, s
 		payload := model.PublicSiteData{
 			Hero:               hero,
 			Site:               site,
+			Customization:      customization,
 			Menus:              visibleMenus,
 			GoldPrices:         visiblePrices,
 			Branches:           branches,

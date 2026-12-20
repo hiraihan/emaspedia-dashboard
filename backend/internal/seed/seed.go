@@ -461,8 +461,8 @@ func insertSiteSettings(ctx context.Context, tx *sql.Tx) error {
 			id, brand_name, tagline, established, description,
 			address, phone_display, phone_href, whatsapp_display, whatsapp_href,
 			email, operational_hours, showroom_hours, maps_url,
-			instagram_url, tiktok_url, facebook_url, updated_at
-		) VALUES (1, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+			instagram_url, tiktok_url, facebook_url, updated_at, customization_json
+		) VALUES (1, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, '{}')`,
 		"Emaspedia",
 		"Buyback Emas & Logam Mulia",
 		"2020",

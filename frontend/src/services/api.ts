@@ -324,6 +324,19 @@ export function saveSiteSettings(site: SiteSettings): Promise<SiteSettings> {
   });
 }
 
+export function getSiteCustomization(signal?: AbortSignal): Promise<Record<string, unknown>> {
+  return apiRequest<Record<string, unknown>>('/api/v1/content/customization', { signal });
+}
+
+export function saveSiteCustomization(
+  customization: unknown
+): Promise<Record<string, unknown>> {
+  return apiRequest<Record<string, unknown>>('/api/v1/content/customization', {
+    method: 'PUT',
+    body: JSON.stringify(customization),
+  });
+}
+
 export function createBranch(payload: CreateBranchPayload): Promise<Branch> {
   return apiRequest<Branch>('/api/v1/branches', {
     method: 'POST',
@@ -341,6 +354,13 @@ export function patchBranch(id: string, payload: PatchBranchPayload): Promise<Br
 export function deleteBranch(id: string): Promise<void> {
   return apiRequest<void>(`/api/v1/branches/${encodeURIComponent(id)}`, {
     method: 'DELETE',
+  });
+}
+
+export function reorderBranches(branchIds: string[]): Promise<Branch[]> {
+  return apiRequest<Branch[]>('/api/v1/branches/reorder', {
+    method: 'PUT',
+    body: JSON.stringify({ branchIds }),
   });
 }
 
@@ -364,6 +384,13 @@ export function patchTestimonial(
 export function deleteTestimonial(id: string): Promise<void> {
   return apiRequest<void>(`/api/v1/testimonials/${encodeURIComponent(id)}`, {
     method: 'DELETE',
+  });
+}
+
+export function reorderTestimonials(testimonialIds: string[]): Promise<Testimonial[]> {
+  return apiRequest<Testimonial[]>('/api/v1/testimonials/reorder', {
+    method: 'PUT',
+    body: JSON.stringify({ testimonialIds }),
   });
 }
 

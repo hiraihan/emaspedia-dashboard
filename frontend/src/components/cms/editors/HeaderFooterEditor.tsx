@@ -1,0 +1,399 @@
+import { Info, LayoutTemplate, PanelBottom } from 'lucide-react';
+import {
+  fillTemplate,
+  type FooterServiceLink,
+} from '../../../data/siteCustomization';
+import type { CmsEditorProps } from '../types';
+import {
+  ArrayItemsEditor,
+  Field,
+  FieldsetGroup,
+  SectionCard,
+  TextInput,
+  Toggle,
+  TokenHint,
+  validateSafeUrl,
+} from '../primitives';
+
+const COPYRIGHT_TOKENS = [
+  { token: '{year}', label: 'Tahun saat ini' },
+  { token: '{brandName}', label: 'Nama brand' },
+] as const;
+
+export function HeaderFooterEditor({
+  draft,
+  update,
+  resetSection,
+  siteSettings,
+  heroContent,
+}: CmsEditorProps) {
+  const { header, footer } = draft;
+
+  const patchHeader = (patch: Partial<typeof header>) => {
+    update((d) => ({
+      ...d,
+      header: {
+        ...d.header,
+        ...patch,
+      },
+    }));
+  };
+
+  const patchFooter = (patch: Partial<typeof footer>) => {
+    update((d) => ({
+      ...d,
+      footer: {
+        ...d.footer,
+        ...patch,
+      },
+    }));
+  };
+
+  const renderedCopyright = fillTemplate(footer.copyrightText, {
+    year: String(new Date().getFullYear()),
+    brandName: siteSettings.brandName || 'Emaspedia',
+  });
+
+  const activeServiceLinks = footer.serviceLinks.filter((l) => l.enabled !== false).length;
+
+  return (
+    <div className="space-y-4">
+      {/* Header & Navigasi Atas */}
+      <SectionCard
+        title="Header & Navigasi Atas"
+        description="Atur tautan pita pengumuman, visibilitas nomor telepon, dan tombol ajakan (CTA) pada bilah navigasi."
+        icon={<LayoutTemplate className="w-4 h-4" />}
+        defaultOpen
+        onReset={() => resetSection('header')}
+        badges={[
+          {
+            label: header.ctaVisible ? `CTA: ${header.ctaLabel || 'Aktif'}` : 'CTA disembunyikan',
+            tone: header.ctaVisible ? 'accent' : 'neutral',
+          },
+          {
+            label: header.showPhone ? 'Telepon tampil' : 'Telepon disembunyikan',
+            tone: header.showPhone ? 'positive' : 'neutral',
+          },
+        ]}
+      >
+        {/* Reference to Hero tab for announcement toggle/text */}
+        <div className="rounded-xl border border-accent-border bg-accent-soft/60 p-3.5 flex items-start gap-3">
+          <Info className="w-4 h-4 text-accent-ink shrink-0 mt-0.5" aria-hidden="true" />
+          <div className="min-w-0 space-y-1 text-xs">
+            <div className="flex flex-wrap items-center gap-2">
+              <span className="font-semibold text-fg">
+                Pita Pengumuman Atas
+              </span>
+              <span
+                className={`px-2 py-0.5 text-[10px] font-medium rounded-full border ${
+                  heroContent.announcementEnabled
+                    ? 'bg-positive-soft text-positive border-positive-border'
+                    : 'bg-surface-inset text-fg-muted border-edge'
+                }`}
+              >
+                {heroContent.announcementEnabled ? 'Aktif di tab Hero' : 'Nonaktif di tab Hero'}
+              </span>
+            </div>
+            <p className="text-fg-secondary leading-relaxed">
+              Tombol aktif/nonaktif dan teks pita pengumuman tetap dikelola di tab{' '}
+              <span className="font-semibold text-fg">Hero &amp; Beranda</span>.
+              {heroContent.announcementText ? (
+                <>
+                  {' '}Teks saat ini:{' '}
+                  <span className="italic text-fg">"{heroContent.announcementText}"</span>.
+                </>
+              ) : null}{' '}
+              Di bawah ini Anda dapat menambahkan tautan opsional di samping teks pengumuman.
+            </p>
+          </div>
+        </div>
+
+        <FieldsetGroup
+          title="Tautan Opsional Pita Pengumuman"
+          description="Tampil di sebelah teks pita pengumuman bila keduanya diisi dan pita pengumuman aktif."
+        >
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+            <Field
+              label="Label Tautan Pengumuman"
+              description="Kosongkan jika pita pengumuman hanya menampilkan teks."
+            >
+              <TextInput
+                value={header.announcementLinkLabel}
+                onChange={(announcementLinkLabel) =>
+                  patchHeader({ announcementLinkLabel })
+                }
+                placeholder="Lihat Harga Hari Ini →"
+              />
+            </Field>
+            <Field
+              label="URL Tujuan Pengumuman"
+              error={
+                heroContent.announcementEnabled && header.announcementLinkHref.trim()
+                  ? validateSafeUrl(header.announcementLinkHref)
+                  : undefined
+              }
+            >
+              <TextInput
+                value={header.announcementLinkHref}
+                onChange={(announcementLinkHref) =>
+                  patchHeader({ announcementLinkHref })
+                }
+                placeholder="/harga-emas atau https://..."
+                invalid={Boolean(
+                  heroContent.announcementEnabled &&
+                    header.announcementLinkHref.trim() &&
+                    validateSafeUrl(header.announcementLinkHref)
+                )}
+              />
+            </Field>
+          </div>
+        </FieldsetGroup>
+
+        <FieldsetGroup
+          title="Aksi Bilah Navigasi Desktop"
+          description="Kontrol nomor telepon dan tombol utama di sisi kanan navbar desktop."
+        >
+          <Toggle
+            checked={header.showPhone}
+            onChange={(showPhone) => patchHeader({ showPhone })}
+            label="Tampilkan Nomor Telepon di Header"
+            description={`Menampilkan ${siteSettings.phoneDisplay || 'nomor telepon cabang'} di sebelah tombol CTA pada layar lebar.`}
+          />
+
+          <div className="pt-3 border-t border-edge-subtle space-y-3.5">
+            <Toggle
+              checked={header.ctaVisible}
+              onChange={(ctaVisible) => patchHeader({ ctaVisible })}
+              label="Tampilkan Tombol CTA Utama Desktop"
+              description="Tombol ajakan di ujung kanan bilah navigasi."
+            />
+
+            <div
+              className={`grid grid-cols-1 sm:grid-cols-2 gap-4 transition-opacity ${
+                !header.ctaVisible ? 'opacity-65' : ''
+              }`}
+            >
+              <Field
+                label="Label Tombol CTA Desktop"
+                error={
+                  header.ctaVisible && !header.ctaLabel.trim()
+                    ? 'Label tombol CTA disarankan tidak kosong saat ditampilkan.'
+                    : undefined
+                }
+              >
+                <TextInput
+                  value={header.ctaLabel}
+                  onChange={(ctaLabel) => patchHeader({ ctaLabel })}
+                  placeholder="Konsultasi"
+                />
+              </Field>
+              <Field
+                label="Tautan Tombol CTA Desktop"
+                error={
+                  header.ctaVisible
+                    ? validateSafeUrl(header.ctaHref, { allowEmpty: false, label: 'Tautan CTA' })
+                    : undefined
+                }
+              >
+                <TextInput
+                  value={header.ctaHref}
+                  onChange={(ctaHref) => patchHeader({ ctaHref })}
+                  placeholder="/kontak"
+                  invalid={Boolean(
+                    header.ctaVisible &&
+                      validateSafeUrl(header.ctaHref, { allowEmpty: false })
+                  )}
+                />
+              </Field>
+            </div>
+          </div>
+        </FieldsetGroup>
+
+        <FieldsetGroup
+          title="Tombol CTA Menu Seluler"
+          description="Tombol utama di bagian bawah laci navigasi pada layar ponsel."
+        >
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+            <Field label="Label Tombol CTA Seluler">
+              <TextInput
+                value={header.mobileCtaLabel}
+                onChange={(mobileCtaLabel) => patchHeader({ mobileCtaLabel })}
+                placeholder="Hubungi Emaspedia"
+              />
+            </Field>
+            <Field
+              label="Tautan Tombol CTA Seluler"
+              error={validateSafeUrl(header.mobileCtaHref, { allowEmpty: true })}
+            >
+              <TextInput
+                value={header.mobileCtaHref}
+                onChange={(mobileCtaHref) => patchHeader({ mobileCtaHref })}
+                placeholder="/kontak"
+                invalid={Boolean(
+                  validateSafeUrl(header.mobileCtaHref, { allowEmpty: true })
+                )}
+              />
+            </Field>
+          </div>
+        </FieldsetGroup>
+      </SectionCard>
+
+      {/* Footer Website */}
+      <SectionCard
+        title="Footer Website"
+        description="Judul kolom footer, daftar tautan layanan, watermark besar, hak cipta, dan catatan bawah."
+        icon={<PanelBottom className="w-4 h-4" />}
+        defaultOpen
+        onReset={() => resetSection('footer')}
+        badges={[
+          { label: `${activeServiceLinks} tautan aktif`, tone: 'accent' },
+          {
+            label: footer.showWatermark ? 'Watermark aktif' : 'Watermark nonaktif',
+            tone: footer.showWatermark ? 'positive' : 'neutral',
+          },
+        ]}
+      >
+        <FieldsetGroup
+          title="Judul Kolom Footer"
+          description="Label tajuk di atas daftar navigasi, layanan, dan informasi kontak."
+        >
+          <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
+            <Field label="Judul Kolom Navigasi">
+              <TextInput
+                value={footer.navTitle}
+                onChange={(navTitle) => patchFooter({ navTitle })}
+                placeholder="Navigasi"
+              />
+            </Field>
+            <Field label="Judul Kolom Layanan">
+              <TextInput
+                value={footer.servicesTitle}
+                onChange={(servicesTitle) => patchFooter({ servicesTitle })}
+                placeholder="Layanan"
+              />
+            </Field>
+            <Field label="Judul Kolom Kontak">
+              <TextInput
+                value={footer.contactTitle}
+                onChange={(contactTitle) => patchFooter({ contactTitle })}
+                placeholder="Hubungi Kami"
+              />
+            </Field>
+          </div>
+        </FieldsetGroup>
+
+        <FieldsetGroup
+          title="Daftar Tautan Layanan"
+          description="Tautan cepat di kolom Layanan. Dapat diurutkan, disembunyikan, atau ditambah tautan baru."
+        >
+          <ArrayItemsEditor<FooterServiceLink>
+            items={footer.serviceLinks}
+            onChange={(serviceLinks) => patchFooter({ serviceLinks })}
+            itemNoun="tautan layanan"
+            addLabel="Tambah Tautan Layanan"
+            emptyMessage="Belum ada tautan layanan di footer."
+            createDefaultItem={(index) => ({
+              id: `svc-custom-${index + 1}`,
+              label: 'Layanan Baru',
+              href: '/kontak',
+              enabled: true,
+            })}
+            getRowLabel={(item) => item.label || 'Tautan tanpa label'}
+            getRowSubtitle={(item) => item.href || 'Belum ada URL'}
+            renderItem={(item, _idx, updateItem) => {
+              const isEnabled = item.enabled !== false;
+              const hrefErr = isEnabled
+                ? validateSafeUrl(item.href, { allowEmpty: false, label: 'URL tautan' })
+                : undefined;
+              return (
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                  <Field
+                    label="Label Tautan"
+                    error={
+                      isEnabled && !item.label.trim()
+                        ? 'Label tautan tidak boleh kosong.'
+                        : undefined
+                    }
+                  >
+                    <TextInput
+                      value={item.label}
+                      onChange={(label) => updateItem({ label })}
+                      placeholder="Harga Emas Hari Ini"
+                    />
+                  </Field>
+                  <Field label="URL Tujuan" error={hrefErr}>
+                    <TextInput
+                      value={item.href}
+                      onChange={(href) => updateItem({ href })}
+                      placeholder="/harga-emas atau https://..."
+                      invalid={Boolean(hrefErr)}
+                    />
+                  </Field>
+                </div>
+              );
+            }}
+          />
+        </FieldsetGroup>
+
+        <FieldsetGroup
+          title="Watermark, Hak Cipta & Catatan Bawah"
+          description="Elemen penutup di bagian paling bawah website publik."
+        >
+          <Toggle
+            checked={footer.showWatermark}
+            onChange={(showWatermark) => patchFooter({ showWatermark })}
+            label="Tampilkan Watermark Tipografi Besar"
+            description="Menampilkan nama merek berukuran besar di latar belakang bagian bawah footer."
+          />
+
+          <div className={!footer.showWatermark ? 'opacity-65' : ''}>
+            <Field
+              label="Teks Watermark"
+              description="Disarankan singkat dan huruf kapital, misalnya EMASPEDIA."
+            >
+              <TextInput
+                value={footer.watermarkText}
+                onChange={(watermarkText) => patchFooter({ watermarkText })}
+                placeholder="EMASPEDIA"
+              />
+            </Field>
+          </div>
+
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 pt-2 border-t border-edge-subtle">
+            <Field
+              label="Teks Hak Cipta (Copyright)"
+              description={`Hasil tampil: ${renderedCopyright}`}
+            >
+              <TextInput
+                value={footer.copyrightText}
+                onChange={(copyrightText) => patchFooter({ copyrightText })}
+                placeholder="© {year} Emaspedia. Seluruh hak cipta dilindungi."
+              />
+              <div className="pt-1.5">
+                <TokenHint
+                  tokens={COPYRIGHT_TOKENS}
+                  onInsert={(token) =>
+                    patchFooter({
+                      copyrightText: `${footer.copyrightText}${footer.copyrightText.endsWith(' ') || !footer.copyrightText ? '' : ' '}${token}`,
+                    })
+                  }
+                />
+              </div>
+            </Field>
+
+            <Field
+              label="Catatan Kanan Bawah"
+              description="Teks catatan singkat di sisi berlawanan dari teks hak cipta."
+            >
+              <TextInput
+                value={footer.bottomNote}
+                onChange={(bottomNote) => patchFooter({ bottomNote })}
+                placeholder="Harga acuan per gram Emaspedia."
+              />
+            </Field>
+          </div>
+        </FieldsetGroup>
+      </SectionCard>
+    </div>
+  );
+}

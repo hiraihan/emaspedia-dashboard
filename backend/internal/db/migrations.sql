@@ -175,7 +175,8 @@ CREATE TABLE IF NOT EXISTS site_settings (
     instagram_url TEXT NOT NULL,
     tiktok_url TEXT NOT NULL,
     facebook_url TEXT NOT NULL,
-    updated_at TEXT NOT NULL
+    updated_at TEXT NOT NULL,
+    customization_json TEXT NOT NULL DEFAULT '{}'
 );
 
 CREATE TABLE IF NOT EXISTS branches (

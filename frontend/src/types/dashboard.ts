@@ -301,4 +301,5 @@ export interface DashboardBootstrap {
   insights: InsightsResponse;
   liveEvents: LiveEventLog[];
   mediaPresets: MediaPreset[];
+  siteCustomization?: unknown;
 }

@@ -1,5 +1,7 @@
 import { useMemo, useState } from 'react';
 import {
+  ArrowDown,
+  ArrowUp,
   Check,
   Edit3,
   Eye,
@@ -23,6 +25,7 @@ interface TestimonialManagerViewProps {
   onCreateTestimonial: (payload: CreateTestimonialPayload) => Promise<Testimonial>;
   onPatchTestimonial: (id: string, payload: PatchTestimonialPayload) => Promise<Testimonial>;
   onDeleteTestimonial: (id: string) => Promise<void>;
+  onReorderTestimonials: (testimonialIds: string[]) => Promise<void>;
   onOpenPreview: () => void;
 }
 
@@ -45,6 +48,7 @@ export function TestimonialManagerView({
   onCreateTestimonial,
   onPatchTestimonial,
   onDeleteTestimonial,
+  onReorderTestimonials,
   onOpenPreview,
 }: TestimonialManagerViewProps) {
   const defaultBranchName = branches[0]?.shortName ?? 'Seturan';
@@ -55,6 +59,9 @@ export function TestimonialManagerView({
   const [editing, setEditing] = useState<Testimonial | null>(null);
   const [form, setForm] = useState<CreateTestimonialPayload>(() => emptyTestimonial(defaultBranchName));
   const [isSubmitting, setIsSubmitting] = useState(false);
+  const [isReordering, setIsReordering] = useState(false);
+
+  const isFilterActive = branchFilter !== 'Semua' || searchQuery.trim().length > 0;
 
   const branchOptions = useMemo(() => {
     const fromBranches = branches.map((b) => b.shortName).filter(Boolean);
@@ -152,6 +159,24 @@ export function TestimonialManagerView({
     showToast(`Testimoni "${t.name}" dihapus.`);
   };
 
+  const handleMoveTestimonial = async (index: number, direction: -1 | 1) => {
+    if (isFilterActive || isReordering) return;
+    const target = index + direction;
+    if (target < 0 || target >= testimonials.length) return;
+    const nextOrder = testimonials.map((t) => t.id);
+    const [moved] = nextOrder.splice(index, 1);
+    nextOrder.splice(target, 0, moved);
+    setIsReordering(true);
+    try {
+      await onReorderTestimonials(nextOrder);
+      showToast('Urutan testimoni berhasil diperbarui.');
+    } catch {
+      // Rollback and error banner are handled by parent
+    } finally {
+      setIsReordering(false);
+    }
+  };
+
   return (
     <div className="space-y-8">
       {/* Header */}
@@ -245,7 +270,7 @@ export function TestimonialManagerView({
         </div>
       ) : (
         <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-5">
-          {filtered.map((item) => (
+          {filtered.map((item, idx) => (
             <article
               key={item.id}
               className={`bg-surface border rounded-xl p-6 flex flex-col justify-between gap-4 card-elevated ${
@@ -313,6 +338,34 @@ export function TestimonialManagerView({
                 </div>
 
                 <div className="flex items-center gap-1 shrink-0">
+                  <button
+                    type="button"
+                    disabled={isFilterActive || isReordering || idx === 0}
+                    onClick={() => void handleMoveTestimonial(idx, -1)}
+                    aria-label={`Naikkan urutan testimoni ${item.name}`}
+                    title={
+                      isFilterActive
+                        ? 'Nonaktifkan filter & pencarian untuk mengubah urutan'
+                        : 'Naikkan urutan testimoni'
+                    }
+                    className="p-1.5 text-fg-faint hover:text-accent-ink rounded-md hover:bg-surface-hover transition-colors disabled:opacity-35 disabled:cursor-not-allowed focus:outline-none focus-visible:ring-2 focus-visible:ring-ring-accent"
+                  >
+                    <ArrowUp className="w-3.5 h-3.5" />
+                  </button>
+                  <button
+                    type="button"
+                    disabled={isFilterActive || isReordering || idx === filtered.length - 1}
+                    onClick={() => void handleMoveTestimonial(idx, 1)}
+                    aria-label={`Turunkan urutan testimoni ${item.name}`}
+                    title={
+                      isFilterActive
+                        ? 'Nonaktifkan filter & pencarian untuk mengubah urutan'
+                        : 'Turunkan urutan testimoni'
+                    }
+                    className="p-1.5 text-fg-faint hover:text-accent-ink rounded-md hover:bg-surface-hover transition-colors disabled:opacity-35 disabled:cursor-not-allowed focus:outline-none focus-visible:ring-2 focus-visible:ring-ring-accent"
+                  >
+                    <ArrowDown className="w-3.5 h-3.5" />
+                  </button>
                   <button
                     type="button"
                     onClick={() => openEdit(item)}

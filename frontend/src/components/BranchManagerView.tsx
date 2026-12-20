@@ -1,5 +1,7 @@
 import { useMemo, useState } from 'react';
 import {
+  ArrowDown,
+  ArrowUp,
   Check,
   Clock,
   Edit3,
@@ -26,6 +28,7 @@ interface BranchManagerViewProps {
   onCreateBranch: (payload: CreateBranchPayload) => Promise<Branch>;
   onPatchBranch: (id: string, payload: PatchBranchPayload) => Promise<Branch>;
   onDeleteBranch: (id: string) => Promise<void>;
+  onReorderBranches: (branchIds: string[]) => Promise<void>;
   onOpenPreview: () => void;
 }
 
@@ -49,6 +52,7 @@ export function BranchManagerView({
   onCreateBranch,
   onPatchBranch,
   onDeleteBranch,
+  onReorderBranches,
   onOpenPreview,
 }: BranchManagerViewProps) {
   const [searchQuery, setSearchQuery] = useState('');
@@ -58,7 +62,10 @@ export function BranchManagerView({
   const [editingBranch, setEditingBranch] = useState<Branch | null>(null);
   const [form, setForm] = useState<CreateBranchPayload>(emptyForm);
   const [isSubmitting, setIsSubmitting] = useState(false);
+  const [isReordering, setIsReordering] = useState(false);
   const [deleteTarget, setDeleteTarget] = useState<Branch | null>(null);
+
+  const isFilterActive = regionFilter !== 'Semua' || searchQuery.trim().length > 0;
 
   const regions = useMemo(() => {
     const unique = Array.from(new Set(branches.map((b) => b.region).filter(Boolean)));
@@ -187,6 +194,24 @@ export function BranchManagerView({
     }
   };
 
+  const handleMoveBranch = async (index: number, direction: -1 | 1) => {
+    if (isFilterActive || isReordering) return;
+    const target = index + direction;
+    if (target < 0 || target >= branches.length) return;
+    const nextOrder = branches.map((b) => b.id);
+    const [moved] = nextOrder.splice(index, 1);
+    nextOrder.splice(target, 0, moved);
+    setIsReordering(true);
+    try {
+      await onReorderBranches(nextOrder);
+      showToast('Urutan cabang berhasil diperbarui.');
+    } catch {
+      // Rollback and error banner are handled by parent
+    } finally {
+      setIsReordering(false);
+    }
+  };
+
   return (
     <div className="space-y-8">
       {/* Header */}
@@ -268,7 +293,7 @@ export function BranchManagerView({
         </div>
       ) : (
         <div className="grid grid-cols-1 lg:grid-cols-2 gap-5">
-          {filtered.map((branch) => (
+          {filtered.map((branch, idx) => (
             <article
               key={branch.id}
               className={`bg-surface border rounded-xl p-6 flex flex-col justify-between gap-5 transition-colors card-elevated ${
@@ -359,23 +384,56 @@ export function BranchManagerView({
                 </div>
               </div>
 
-              <div className="flex items-center justify-end gap-2 pt-3 border-t border-edge-subtle">
-                <button
-                  type="button"
-                  onClick={() => openEdit(branch)}
-                  className="inline-flex items-center gap-1.5 h-8 px-3 text-xs font-medium text-fg-secondary bg-surface-inset hover:bg-surface-hover border border-edge rounded-lg transition-colors"
-                >
-                  <Edit3 className="w-3.5 h-3.5" />
-                  Ubah Cabang
-                </button>
-                <button
-                  type="button"
-                  onClick={() => setDeleteTarget(branch)}
-                  className="inline-flex items-center gap-1.5 h-8 px-3 text-xs font-medium text-danger bg-danger-soft hover:border-danger border border-danger-border rounded-lg transition-colors"
-                >
-                  <Trash2 className="w-3.5 h-3.5" />
-                  Hapus
-                </button>
+              <div className="flex items-center justify-between gap-2 pt-3 border-t border-edge-subtle">
+                <div className="inline-flex items-center gap-1">
+                  <button
+                    type="button"
+                    disabled={isFilterActive || isReordering || idx === 0}
+                    onClick={() => void handleMoveBranch(idx, -1)}
+                    aria-label={`Naikkan urutan cabang ${branch.name}`}
+                    title={
+                      isFilterActive
+                        ? 'Nonaktifkan filter & pencarian untuk mengubah urutan'
+                        : 'Naikkan urutan cabang'
+                    }
+                    className="p-1.5 text-fg-faint hover:text-accent-ink hover:bg-surface-hover border border-edge bg-surface-inset rounded-md transition-colors disabled:opacity-35 disabled:cursor-not-allowed focus:outline-none focus-visible:ring-2 focus-visible:ring-ring-accent"
+                  >
+                    <ArrowUp className="w-3.5 h-3.5" />
+                  </button>
+                  <button
+                    type="button"
+                    disabled={isFilterActive || isReordering || idx === filtered.length - 1}
+                    onClick={() => void handleMoveBranch(idx, 1)}
+                    aria-label={`Turunkan urutan cabang ${branch.name}`}
+                    title={
+                      isFilterActive
+                        ? 'Nonaktifkan filter & pencarian untuk mengubah urutan'
+                        : 'Turunkan urutan cabang'
+                    }
+                    className="p-1.5 text-fg-faint hover:text-accent-ink hover:bg-surface-hover border border-edge bg-surface-inset rounded-md transition-colors disabled:opacity-35 disabled:cursor-not-allowed focus:outline-none focus-visible:ring-2 focus-visible:ring-ring-accent"
+                  >
+                    <ArrowDown className="w-3.5 h-3.5" />
+                  </button>
+                </div>
+
+                <div className="flex items-center gap-2">
+                  <button
+                    type="button"
+                    onClick={() => openEdit(branch)}
+                    className="inline-flex items-center gap-1.5 h-8 px-3 text-xs font-medium text-fg-secondary bg-surface-inset hover:bg-surface-hover border border-edge rounded-lg transition-colors"
+                  >
+                    <Edit3 className="w-3.5 h-3.5" />
+                    Ubah Cabang
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => setDeleteTarget(branch)}
+                    className="inline-flex items-center gap-1.5 h-8 px-3 text-xs font-medium text-danger bg-danger-soft hover:border-danger border border-danger-border rounded-lg transition-colors"
+                  >
+                    <Trash2 className="w-3.5 h-3.5" />
+                    Hapus
+                  </button>
+                </div>
               </div>
             </article>
           ))}

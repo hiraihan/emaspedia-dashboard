@@ -32,10 +32,13 @@ import type {
 } from '../types/dashboard';
 import { formatIDR, stripPurityPercent } from '../utils/format';
 import { publicAssetUrl } from '../utils/assets';
+import { fillTemplate, mergeSiteCustomization } from '../data/siteCustomization';
+import { resolvePublicWebOrigin } from './cms/StudioPreviewPane';
 
 interface LiveStorefrontPreviewProps {
   heroContent: HeroContentConfig;
   siteSettings: SiteSettings;
+  siteCustomization?: unknown;
   goldPrices: GoldKaratPrice[];
   menuClicks: MenuClickItem[];
   branches: Branch[];
@@ -65,6 +68,7 @@ function splitHeadline(text: string): [string, string] {
 export function LiveStorefrontPreview({
   heroContent,
   siteSettings,
+  siteCustomization,
   goldPrices,
   menuClicks,
   branches,
@@ -81,6 +85,11 @@ export function LiveStorefrontPreview({
   const [lastTracked, setLastTracked] = useState<string | null>(null);
   const [iframeKey, setIframeKey] = useState(0);
   const iframeRef = useRef<HTMLIFrameElement | null>(null);
+  const targetOrigin = useMemo(() => resolvePublicWebOrigin(DEFAULT_PUBLIC_WEB_URL), []);
+  const customization = useMemo(
+    () => mergeSiteCustomization(siteCustomization),
+    [siteCustomization]
+  );
 
   const visibleMenus = useMemo(
     () => menuClicks.filter((m) => m.visibleOnWeb),
@@ -139,12 +148,12 @@ export function LiveStorefrontPreview({
 
   useEffect(() => {
     if (previewMode === 'live' && liveStatus === 'online' && syncVersion > 0) {
-      iframeRef.current?.contentWindow?.postMessage({ type: 'emaspedia:refresh' }, '*');
+      iframeRef.current?.contentWindow?.postMessage({ type: 'emaspedia:refresh' }, targetOrigin);
     }
-  }, [syncVersion, previewMode, liveStatus]);
+  }, [syncVersion, previewMode, liveStatus, targetOrigin]);
 
   const handleReloadIframe = () => {
-    iframeRef.current?.contentWindow?.postMessage({ type: 'emaspedia:refresh' }, '*');
+    iframeRef.current?.contentWindow?.postMessage({ type: 'emaspedia:refresh' }, targetOrigin);
     setIframeKey((k) => k + 1);
   };
 
@@ -386,16 +395,20 @@ export function LiveStorefrontPreview({
             <header className="px-5 lg:px-7 h-[68px] border-b border-white/[0.07] flex items-center justify-between gap-3 bg-[#0B0B0B]/95">
               <div className="inline-flex items-center gap-2.5 shrink-0 whitespace-nowrap">
                 <img
-                  src={publicAssetUrl('/brand/logo-only.png')}
+                  src={
+                    customization.appearance.logoUrl.trim()
+                      ? publicAssetUrl(customization.appearance.logoUrl.trim())
+                      : publicAssetUrl('/brand/logo-only.png')
+                  }
                   alt="Logo Emaspedia"
                   className="w-9 h-9 object-contain shrink-0"
                 />
                 <div className="flex flex-col leading-none">
                   <span className="text-[13.5px] font-semibold tracking-[0.22em] text-white uppercase">
-                    {siteSettings.brandName.toUpperCase()}
+                    {(customization.appearance.logoWordmark || siteSettings.brandName).toUpperCase()}
                   </span>
                   <span className="mt-1 text-[7px] font-medium tracking-[0.28em] text-[#B8B8B8]/80 uppercase">
-                    Logam Mulia
+                    {customization.appearance.logoSubtitle || 'Logam Mulia'}
                   </span>
                 </div>
               </div>
@@ -419,20 +432,24 @@ export function LiveStorefrontPreview({
               )}
 
               <div className="flex shrink-0 items-center gap-2.5">
-                {viewport === 'desktop' && (
+                {viewport === 'desktop' && customization.header.showPhone && (
                   <span className="hidden xl:inline-flex items-center gap-1.5 font-mono text-[11px] text-[#B8B8B8]/80 whitespace-nowrap">
                     <Phone className="w-3.5 h-3.5 text-[#D4AF37]" />
                     {siteSettings.phoneDisplay}
                   </span>
                 )}
-                <button
-                  type="button"
-                  onClick={() => triggerClick('menu-kontak', 'Konsultasi')}
-                  className="inline-flex items-center gap-1.5 h-8 px-3.5 text-[11.5px] font-medium rounded-full bg-gradient-to-r from-[#F2D675] via-[#D4AF37] to-[#AA8428] text-[#0B0B0B] whitespace-nowrap shrink-0"
-                >
-                  Konsultasi
-                  <ArrowUpRight className="w-3.5 h-3.5" />
-                </button>
+                {customization.header.ctaVisible && (
+                  <button
+                    type="button"
+                    onClick={() =>
+                      triggerClick('menu-kontak', customization.header.ctaLabel || 'Konsultasi')
+                    }
+                    className="inline-flex items-center gap-1.5 h-8 px-3.5 text-[11.5px] font-medium rounded-full bg-gradient-to-r from-[#F2D675] via-[#D4AF37] to-[#AA8428] text-[#0B0B0B] whitespace-nowrap shrink-0"
+                  >
+                    {customization.header.ctaLabel || 'Konsultasi'}
+                    <ArrowUpRight className="w-3.5 h-3.5" />
+                  </button>
+                )}
               </div>
             </header>
 
@@ -455,8 +472,12 @@ export function LiveStorefrontPreview({
             {/* Authentic Full-Bleed Storefront Hero */}
             <section className="relative overflow-hidden bg-[#0B0B0B]">
               <img
-                src={publicAssetUrl('/brand/storefront.webp')}
-                alt="Cabang Emaspedia"
+                src={
+                  customization.home.hero.imageUrl.trim()
+                    ? publicAssetUrl(customization.home.hero.imageUrl.trim())
+                    : publicAssetUrl('/brand/storefront.webp')
+                }
+                alt={customization.home.hero.imageAlt || 'Cabang Emaspedia'}
                 className="absolute inset-0 h-full w-full object-cover object-center opacity-75"
               />
               <div
@@ -833,7 +854,10 @@ export function LiveStorefrontPreview({
                 </div>
               </div>
               <p className="pt-4 text-[10.5px] text-[#B8B8B8]/40">
-                © {new Date().getFullYear()} PT Emaspedia Mulia Abadi. Seluruh hak cipta dilindungi.
+                {fillTemplate(customization.footer.copyrightText, {
+                  year: new Date().getFullYear(),
+                  brandName: siteSettings.brandName,
+                })}
               </p>
             </footer>
           </div>

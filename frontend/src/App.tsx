@@ -34,6 +34,7 @@ import type {
   HeroContentConfig,
   InsightsResponse,
   LiveEventLog,
+  MediaPreset,
   MenuClickItem,
   PatchBranchPayload,
   PatchInquiryPayload,
@@ -63,10 +64,13 @@ import {
   patchTestimonial,
   patchUser,
   publishPrices,
+  reorderBranches,
   reorderMenus,
+  reorderTestimonials,
   resetSeed,
   revertPriceHistory,
   saveHeroContent,
+  saveSiteCustomization,
   saveSiteSettings,
   trackMenuClick,
 } from './services/api';
@@ -182,6 +186,10 @@ export default function App() {
   const [priceHistory, setPriceHistory] = useState<PriceHistoryEntry[]>([]);
   const [heroContent, setHeroContent] = useState<HeroContentConfig | null>(null);
   const [siteSettings, setSiteSettings] = useState<SiteSettings | null>(null);
+  const [siteCustomization, setSiteCustomization] = useState<unknown>({});
+  const [mediaPresets, setMediaPresets] = useState<MediaPreset[]>([]);
+  const [hasUnsavedContentChanges, setHasUnsavedContentChanges] = useState(false);
+  const [pendingSection, setPendingSection] = useState<DashboardSection | null>(null);
   const [menuClicks, setMenuClicks] = useState<MenuClickItem[]>([]);
   const [branches, setBranches] = useState<Branch[]>([]);
   const [testimonials, setTestimonials] = useState<Testimonial[]>([]);
@@ -211,6 +219,8 @@ export default function App() {
     setPriceHistory(data.priceHistory);
     setHeroContent(data.heroContent);
     setSiteSettings(data.siteSettings);
+    setSiteCustomization(data.siteCustomization ?? {});
+    setMediaPresets(data.mediaPresets ?? []);
     setMenuClicks(data.menus);
     setBranches(data.branches);
     setTestimonials(data.testimonials);
@@ -454,6 +464,20 @@ export default function App() {
     }
   };
 
+  const handleSaveCustomization = async (nextCustomization: Record<string, unknown>) => {
+    setActionError(null);
+    try {
+      const saved = await saveSiteCustomization(nextCustomization);
+      setSiteCustomization(saved);
+      setPreviewSyncVersion((v) => v + 1);
+    } catch (err) {
+      if (handleSessionExpired(err)) return;
+      const msg = err instanceof Error ? err.message : 'Gagal menyimpan kustomisasi website.';
+      setActionError(msg);
+      throw err;
+    }
+  };
+
   const handlePatchMenu = async (
     id: string,
     payload: Partial<Pick<MenuClickItem, 'label' | 'visibleOnWeb'>>
@@ -531,6 +555,32 @@ export default function App() {
     }
   };
 
+  const handleReorderBranches = async (branchIds: string[]) => {
+    setActionError(null);
+    const previous = branches;
+    const byId = new Map(previous.map((b) => [b.id, b]));
+    const optimistic = branchIds
+      .map((id, idx) => {
+        const item = byId.get(id);
+        return item ? { ...item, sortOrder: idx } : null;
+      })
+      .filter((item): item is Branch => item !== null);
+    if (optimistic.length === previous.length) {
+      setBranches(optimistic);
+    }
+    try {
+      const updated = await reorderBranches(branchIds);
+      setBranches(updated);
+      setPreviewSyncVersion((v) => v + 1);
+    } catch (err) {
+      setBranches(previous);
+      if (handleSessionExpired(err)) return;
+      const msg = err instanceof Error ? err.message : 'Gagal mengurutkan cabang.';
+      setActionError(msg);
+      throw err;
+    }
+  };
+
   const handleCreateTestimonial = async (payload: CreateTestimonialPayload) => {
     setActionError(null);
     try {
@@ -570,6 +620,32 @@ export default function App() {
     } catch (err) {
       if (handleSessionExpired(err)) return;
       const msg = err instanceof Error ? err.message : 'Gagal menghapus testimoni.';
+      setActionError(msg);
+      throw err;
+    }
+  };
+
+  const handleReorderTestimonials = async (testimonialIds: string[]) => {
+    setActionError(null);
+    const previous = testimonials;
+    const byId = new Map(previous.map((t) => [t.id, t]));
+    const optimistic = testimonialIds
+      .map((id, idx) => {
+        const item = byId.get(id);
+        return item ? { ...item, sortOrder: idx } : null;
+      })
+      .filter((item): item is Testimonial => item !== null);
+    if (optimistic.length === previous.length) {
+      setTestimonials(optimistic);
+    }
+    try {
+      const updated = await reorderTestimonials(testimonialIds);
+      setTestimonials(updated);
+      setPreviewSyncVersion((v) => v + 1);
+    } catch (err) {
+      setTestimonials(previous);
+      if (handleSessionExpired(err)) return;
+      const msg = err instanceof Error ? err.message : 'Gagal mengurutkan testimoni.';
       setActionError(msg);
       throw err;
     }
@@ -667,6 +743,8 @@ export default function App() {
     try {
       const fresh = await resetSeed();
       applyBootstrap(fresh);
+      setHasUnsavedContentChanges(false);
+      setPreviewSyncVersion((v) => v + 1);
     } catch (err) {
       if (handleSessionExpired(err)) return;
       setActionError(err instanceof Error ? err.message : 'Gagal mengatur ulang data awal.');
@@ -680,8 +758,20 @@ export default function App() {
   const unreadInquiriesCount = contactInquiries.filter((q) => q.status === 'baru').length;
 
   const selectSection = (section: DashboardSection) => {
+    if (activeSection === 'content' && section !== 'content' && hasUnsavedContentChanges) {
+      setPendingSection(section);
+      setMobileNavOpen(false);
+      return;
+    }
     setActiveSection(section);
     setMobileNavOpen(false);
+  };
+
+  const confirmLeaveSection = () => {
+    if (!pendingSection) return;
+    setHasUnsavedContentChanges(false);
+    setActiveSection(pendingSection);
+    setPendingSection(null);
   };
 
   return (
@@ -875,7 +965,7 @@ export default function App() {
                   {activeSection === 'prices' ? (
                     <button
                       type="button"
-                      onClick={() => setActiveSection('preview')}
+                      onClick={() => selectSection('preview')}
                       className="btn-cta inline-flex items-center gap-1.5 h-9 px-4 text-xs font-semibold rounded-lg transition-all whitespace-nowrap shrink-0"
                     >
                       Pratinjau Harga di Web
@@ -883,7 +973,7 @@ export default function App() {
                   ) : (
                     <button
                       type="button"
-                      onClick={() => setActiveSection('prices')}
+                      onClick={() => selectSection('prices')}
                       className="btn-cta inline-flex items-center gap-1.5 h-9 px-4 text-xs font-semibold rounded-lg transition-all whitespace-nowrap shrink-0"
                     >
                       Kelola Harga Emas
@@ -984,12 +1074,17 @@ export default function App() {
                     <ContentManagerView
                       heroContent={heroContent}
                       siteSettings={siteSettings}
+                      siteCustomization={siteCustomization}
+                      mediaPresets={mediaPresets}
                       menuClicks={menuClicks}
+                      syncVersion={previewSyncVersion}
                       onSaveHero={handleSaveHero}
                       onSaveSite={handleSaveSite}
+                      onSaveCustomization={handleSaveCustomization}
                       onPatchMenu={handlePatchMenu}
                       onReorderMenus={handleReorderMenus}
-                      onOpenPreview={() => setActiveSection('preview')}
+                      onOpenPreview={() => selectSection('preview')}
+                      onDirtyChange={setHasUnsavedContentChanges}
                     />
                   )}
 
@@ -999,7 +1094,8 @@ export default function App() {
                       onCreateBranch={handleCreateBranch}
                       onPatchBranch={handlePatchBranch}
                       onDeleteBranch={handleDeleteBranch}
-                      onOpenPreview={() => setActiveSection('preview')}
+                      onReorderBranches={handleReorderBranches}
+                      onOpenPreview={() => selectSection('preview')}
                     />
                   )}
 
@@ -1010,7 +1106,8 @@ export default function App() {
                       onCreateTestimonial={handleCreateTestimonial}
                       onPatchTestimonial={handlePatchTestimonial}
                       onDeleteTestimonial={handleDeleteTestimonial}
-                      onOpenPreview={() => setActiveSection('preview')}
+                      onReorderTestimonials={handleReorderTestimonials}
+                      onOpenPreview={() => selectSection('preview')}
                     />
                   )}
 
@@ -1028,6 +1125,7 @@ export default function App() {
                     <LiveStorefrontPreview
                       heroContent={heroContent}
                       siteSettings={siteSettings}
+                      siteCustomization={siteCustomization}
                       goldPrices={goldPrices}
                       menuClicks={menuClicks}
                       branches={branches}
@@ -1036,13 +1134,72 @@ export default function App() {
                       onTrackMenuClick={(menuId, menuLabel) =>
                         void handleTrackMenuClick(menuId, menuLabel)
                       }
-                      onGoToInsights={() => setActiveSection('insights')}
+                      onGoToInsights={() => selectSection('insights')}
                     />
                   )}
                 </>
               )}
             </main>
           </div>
+
+          {/* Unsaved Changes Navigation Guard Modal */}
+          {pendingSection !== null && (
+            <div
+              className="fixed inset-0 z-50 bg-backdrop backdrop-blur-[2px] flex items-center justify-center p-4"
+              role="alertdialog"
+              aria-modal="true"
+              aria-labelledby="unsaved-nav-title"
+              aria-describedby="unsaved-nav-desc"
+              onClick={() => setPendingSection(null)}
+            >
+              <div
+                className="bg-surface border border-edge rounded-xl w-full max-w-sm card-elevated overflow-hidden"
+                onClick={(e) => e.stopPropagation()}
+              >
+                <div className="px-6 py-4 bg-card-header border-b border-edge-subtle flex items-center justify-between">
+                  <div className="flex items-center gap-2.5">
+                    <div className="w-8 h-8 rounded-lg bg-danger-soft border border-danger-border text-danger flex items-center justify-center shrink-0">
+                      <AlertCircle className="w-4 h-4" />
+                    </div>
+                    <h3 id="unsaved-nav-title" className="text-base font-semibold text-fg">
+                      Perubahan Belum Disimpan
+                    </h3>
+                  </div>
+                  <button
+                    type="button"
+                    onClick={() => setPendingSection(null)}
+                    className="text-fg-faint hover:text-fg"
+                    aria-label="Tutup peringatan navigasi"
+                  >
+                    <X className="w-4 h-4" />
+                  </button>
+                </div>
+
+                <div className="p-6">
+                  <p id="unsaved-nav-desc" className="text-sm text-fg-muted leading-relaxed">
+                    Anda memiliki perubahan yang belum disimpan di Website Studio. Jika berpindah halaman sekarang, perubahan draf akan hilang.
+                  </p>
+                </div>
+
+                <div className="px-6 py-4 bg-card-header border-t border-edge-subtle flex items-center justify-end gap-2">
+                  <button
+                    type="button"
+                    onClick={() => setPendingSection(null)}
+                    className="h-9 px-4 text-xs font-medium text-fg-secondary bg-surface-input border border-edge rounded-lg hover:bg-surface-hover"
+                  >
+                    Tetap di Studio
+                  </button>
+                  <button
+                    type="button"
+                    onClick={confirmLeaveSection}
+                    className="h-9 px-4 text-xs font-semibold text-danger bg-danger-soft border border-danger-border hover:border-danger rounded-lg transition-colors"
+                  >
+                    Tinggalkan
+                  </button>
+                </div>
+              </div>
+            </div>
+          )}
 
           {/* Logout Confirmation Modal */}
           {showLogoutModal && (

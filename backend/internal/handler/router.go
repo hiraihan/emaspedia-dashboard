@@ -3,6 +3,7 @@ package handler
 import (
 	"encoding/json"
 	"errors"
+	"io"
 	"log/slog"
 	"net/http"
 	"os"
@@ -92,6 +93,8 @@ func NewRouter(
 			protected.Put("/content/hero", h.handleSaveHero)
 			protected.Get("/content/site", h.handleGetSiteSettings)
 			protected.Put("/content/site", h.handleSaveSiteSettings)
+			protected.Get("/content/customization", h.handleGetSiteCustomization)
+			protected.Put("/content/customization", h.handleSaveSiteCustomization)
 
 			protected.Get("/catalog", h.handleGetCatalog)
 			protected.Post("/catalog", h.handleCreateCatalog)
@@ -104,11 +107,13 @@ func NewRouter(
 
 			protected.Get("/branches", h.handleGetBranches)
 			protected.Post("/branches", h.handleCreateBranch)
+			protected.Put("/branches/reorder", h.handleReorderBranches)
 			protected.Patch("/branches/{id}", h.handlePatchBranch)
 			protected.Delete("/branches/{id}", h.handleDeleteBranch)
 
 			protected.Get("/testimonials", h.handleGetTestimonials)
 			protected.Post("/testimonials", h.handleCreateTestimonial)
+			protected.Put("/testimonials/reorder", h.handleReorderTestimonials)
 			protected.Patch("/testimonials/{id}", h.handlePatchTestimonial)
 			protected.Delete("/testimonials/{id}", h.handleDeleteTestimonial)
 
@@ -567,6 +572,34 @@ func (h *apiHandler) handleSaveSiteSettings(w http.ResponseWriter, r *http.Reque
 	writeJSON(w, http.StatusOK, updated)
 }
 
+func (h *apiHandler) handleGetSiteCustomization(w http.ResponseWriter, r *http.Request) {
+	payload, etag, err := h.svc.GetSiteCustomizationJSON(r.Context())
+	if err != nil {
+		h.handleServiceError(w, err)
+		return
+	}
+	writeCachedJSON(w, r, payload, etag)
+}
+
+func (h *apiHandler) handleSaveSiteCustomization(w http.ResponseWriter, r *http.Request) {
+	defer r.Body.Close()
+	raw, err := io.ReadAll(io.LimitReader(r.Body, repository.MaxSiteCustomizationBytes+1))
+	if err != nil {
+		writeError(w, http.StatusBadRequest, "invalid request body")
+		return
+	}
+	if len(raw) > repository.MaxSiteCustomizationBytes {
+		writeError(w, http.StatusBadRequest, "customization payload exceeds 512 KiB limit")
+		return
+	}
+	updated, err := h.svc.SaveSiteCustomization(r.Context(), json.RawMessage(raw))
+	if err != nil {
+		h.handleServiceError(w, err)
+		return
+	}
+	writeJSON(w, http.StatusOK, updated)
+}
+
 func (h *apiHandler) handleGetBranches(w http.ResponseWriter, r *http.Request) {
 	payload, etag, err := h.svc.GetBranchesJSON(r.Context())
 	if err != nil {
@@ -614,6 +647,20 @@ func (h *apiHandler) handleDeleteBranch(w http.ResponseWriter, r *http.Request) 
 	w.WriteHeader(http.StatusNoContent)
 }
 
+func (h *apiHandler) handleReorderBranches(w http.ResponseWriter, r *http.Request) {
+	var req model.ReorderBranchesRequest
+	if err := decodeJSON(r, &req); err != nil {
+		writeError(w, http.StatusBadRequest, err.Error())
+		return
+	}
+	branches, err := h.svc.ReorderBranches(r.Context(), req)
+	if err != nil {
+		h.handleServiceError(w, err)
+		return
+	}
+	writeJSON(w, http.StatusOK, branches)
+}
+
 func (h *apiHandler) handleGetTestimonials(w http.ResponseWriter, r *http.Request) {
 	payload, etag, err := h.svc.GetTestimonialsJSON(r.Context())
 	if err != nil {
@@ -659,6 +706,20 @@ func (h *apiHandler) handleDeleteTestimonial(w http.ResponseWriter, r *http.Requ
 		return
 	}
 	w.WriteHeader(http.StatusNoContent)
+}
+
+func (h *apiHandler) handleReorderTestimonials(w http.ResponseWriter, r *http.Request) {
+	var req model.ReorderTestimonialsRequest
+	if err := decodeJSON(r, &req); err != nil {
+		writeError(w, http.StatusBadRequest, err.Error())
+		return
+	}
+	testimonials, err := h.svc.ReorderTestimonials(r.Context(), req)
+	if err != nil {
+		h.handleServiceError(w, err)
+		return
+	}
+	writeJSON(w, http.StatusOK, testimonials)
 }
 
 func (h *apiHandler) handleGetInquiries(w http.ResponseWriter, r *http.Request) {

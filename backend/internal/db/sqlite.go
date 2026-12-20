@@ -61,26 +61,9 @@ func OpenWithTurso(ctx context.Context, dbPath, tursoURL, tursoToken string) (*S
 			return nil, fmt.Errorf("ping turso db: %w", err)
 		}
 
-		var hasAnalytics int
-		if err := remoteDB.QueryRowContext(
-			ctx,
-			`SELECT COUNT(*) FROM sqlite_master WHERE type = 'table' AND name = 'analytics_events'`,
-		).Scan(&hasAnalytics); err != nil {
+		if err := initTursoSchema(ctx, remoteDB); err != nil {
 			_ = remoteDB.Close()
-			return nil, fmt.Errorf("check turso schema: %w", err)
-		}
-
-		if hasAnalytics == 0 {
-			if _, err := remoteDB.ExecContext(ctx, migrationsSQL); err != nil {
-				if fallbackErr := execMigrations(ctx, remoteDB, migrationsSQL); fallbackErr != nil {
-					_ = remoteDB.Close()
-					return nil, fmt.Errorf("apply turso migrations: %w", fallbackErr)
-				}
-			}
-			if err := ensureSchemaUpgrades(ctx, remoteDB); err != nil {
-				_ = remoteDB.Close()
-				return nil, fmt.Errorf("upgrade turso schema: %w", err)
-			}
+			return nil, err
 		}
 
 		return &Store{
@@ -231,14 +214,60 @@ func prepareTursoConnector(rawURL, rawToken string) (driver.Connector, error) {
 	return libsql.NewConnector(u.String(), opts...)
 }
 
+func initTursoSchema(ctx context.Context, remoteDB *sql.DB) error {
+	var hasAnalytics int
+	if err := remoteDB.QueryRowContext(
+		ctx,
+		`SELECT COUNT(*) FROM sqlite_master WHERE type = 'table' AND name = 'analytics_events'`,
+	).Scan(&hasAnalytics); err != nil {
+		return fmt.Errorf("check turso schema: %w", err)
+	}
+
+	if hasAnalytics == 0 {
+		if _, err := remoteDB.ExecContext(ctx, migrationsSQL); err != nil {
+			if fallbackErr := execMigrations(ctx, remoteDB, migrationsSQL); fallbackErr != nil {
+				return fmt.Errorf("apply turso migrations: %w", fallbackErr)
+			}
+		}
+	}
+
+	if err := ensureSchemaUpgrades(ctx, remoteDB); err != nil {
+		return fmt.Errorf("upgrade turso schema: %w", err)
+	}
+	return nil
+}
+
 func ensureSchemaUpgrades(ctx context.Context, db *sql.DB) error {
-	rows, err := db.QueryContext(ctx, `PRAGMA table_info(contact_inquiries)`)
+	if err := ensureColumn(
+		ctx,
+		db,
+		"contact_inquiries",
+		"whatsapp",
+		`ALTER TABLE contact_inquiries ADD COLUMN whatsapp TEXT NOT NULL DEFAULT ''`,
+	); err != nil {
+		return err
+	}
+	if err := ensureColumn(
+		ctx,
+		db,
+		"site_settings",
+		"customization_json",
+		`ALTER TABLE site_settings ADD COLUMN customization_json TEXT NOT NULL DEFAULT '{}'`,
+	); err != nil {
+		return err
+	}
+	return nil
+}
+
+func ensureColumn(ctx context.Context, db *sql.DB, tableName, columnName, alterSQL string) error {
+	rows, err := db.QueryContext(ctx, fmt.Sprintf(`PRAGMA table_info(%s)`, tableName))
 	if err != nil {
-		return fmt.Errorf("inspect contact_inquiries columns: %w", err)
+		return fmt.Errorf("inspect %s columns: %w", tableName, err)
 	}
 	defer rows.Close()
 
-	hasWhatsapp := false
+	colCount := 0
+	hasCol := false
 	for rows.Next() {
 		var (
 			cid        int
@@ -249,19 +278,21 @@ func ensureSchemaUpgrades(ctx context.Context, db *sql.DB) error {
 			pk         int
 		)
 		if err := rows.Scan(&cid, &name, &colType, &notNull, &defaultVal, &pk); err != nil {
-			return fmt.Errorf("scan table_info: %w", err)
+			return fmt.Errorf("scan table_info(%s): %w", tableName, err)
 		}
-		if name == "whatsapp" {
-			hasWhatsapp = true
+		colCount++
+		if name == columnName {
+			hasCol = true
 		}
 	}
 	if err := rows.Err(); err != nil {
 		return err
 	}
+	_ = rows.Close()
 
-	if !hasWhatsapp {
-		if _, err := db.ExecContext(ctx, `ALTER TABLE contact_inquiries ADD COLUMN whatsapp TEXT NOT NULL DEFAULT ''`); err != nil {
-			return fmt.Errorf("add whatsapp column to contact_inquiries: %w", err)
+	if colCount > 0 && !hasCol {
+		if _, err := db.ExecContext(ctx, alterSQL); err != nil {
+			return fmt.Errorf("add %s column to %s: %w", columnName, tableName, err)
 		}
 	}
 	return nil

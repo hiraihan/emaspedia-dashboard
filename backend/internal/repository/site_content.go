@@ -1,11 +1,13 @@
 package repository
 
 import (
+	"bytes"
 	"context"
 	"database/sql"
 	"encoding/json"
 	"errors"
 	"fmt"
+	"io"
 	"math/rand"
 	"strings"
 	"time"
@@ -13,6 +15,9 @@ import (
 
 	"emaspedia-backend/internal/model"
 )
+
+// MaxSiteCustomizationBytes caps the PUT /api/v1/content/customization payload at 512 KiB.
+const MaxSiteCustomizationBytes = 512 << 10
 
 func (r *Repository) GetSiteSettings(ctx context.Context) (model.SiteSettings, error) {
 	var s model.SiteSettings
@@ -72,6 +77,183 @@ func (r *Repository) SaveSiteSettings(ctx context.Context, s model.SiteSettings)
 		return model.SiteSettings{}, fmt.Errorf("update site_settings: %w", err)
 	}
 	return r.GetSiteSettings(ctx)
+}
+
+func hasUnsafeURLScheme(s string) bool {
+	trimmed := strings.TrimFunc(s, func(r rune) bool {
+		return unicode.IsSpace(r) || r < 0x20
+	})
+	lower := strings.ToLower(trimmed)
+	return strings.HasPrefix(lower, "javascript:") ||
+		strings.HasPrefix(lower, "vbscript:") ||
+		strings.HasPrefix(lower, "data:text/html")
+}
+
+func validateJSONStringValues(raw []byte) error {
+	type container struct {
+		kind      rune
+		expectKey bool
+	}
+
+	dec := json.NewDecoder(bytes.NewReader(raw))
+	dec.UseNumber()
+
+	var stack []container
+	for {
+		tok, err := dec.Token()
+		if errors.Is(err, io.EOF) {
+			return nil
+		}
+		if err != nil {
+			return fmt.Errorf("%w: invalid JSON customization payload", ErrInvalidInput)
+		}
+
+		if d, ok := tok.(json.Delim); ok && (d == '}' || d == ']') {
+			if len(stack) > 0 {
+				stack = stack[:len(stack)-1]
+			}
+			if len(stack) > 0 && stack[len(stack)-1].kind == '{' {
+				stack[len(stack)-1].expectKey = true
+			}
+			continue
+		}
+
+		if len(stack) > 0 && stack[len(stack)-1].kind == '{' && stack[len(stack)-1].expectKey {
+			stack[len(stack)-1].expectKey = false
+			continue
+		}
+
+		if d, ok := tok.(json.Delim); ok {
+			switch d {
+			case '{':
+				stack = append(stack, container{kind: '{', expectKey: true})
+			case '[':
+				stack = append(stack, container{kind: '[', expectKey: false})
+			}
+			continue
+		}
+
+		if s, ok := tok.(string); ok && hasUnsafeURLScheme(s) {
+			return fmt.Errorf("%w: unsafe URL scheme is not allowed in customization", ErrInvalidInput)
+		}
+
+		if len(stack) > 0 && stack[len(stack)-1].kind == '{' {
+			stack[len(stack)-1].expectKey = true
+		}
+	}
+}
+
+func validateCustomizationJSON(raw json.RawMessage) (json.RawMessage, error) {
+	if len(raw) > MaxSiteCustomizationBytes {
+		return nil, fmt.Errorf("%w: customization payload exceeds 512 KiB limit", ErrInvalidInput)
+	}
+	trimmed := bytes.TrimSpace(raw)
+	if len(trimmed) == 0 {
+		return nil, fmt.Errorf("%w: customization payload must be a JSON object", ErrInvalidInput)
+	}
+
+	var val any
+	dec := json.NewDecoder(bytes.NewReader(trimmed))
+	dec.UseNumber()
+	if err := dec.Decode(&val); err != nil {
+		return nil, fmt.Errorf("%w: invalid JSON customization payload", ErrInvalidInput)
+	}
+	if err := dec.Decode(&struct{}{}); !errors.Is(err, io.EOF) {
+		return nil, fmt.Errorf("%w: invalid JSON customization payload", ErrInvalidInput)
+	}
+
+	obj, ok := val.(map[string]any)
+	if !ok || obj == nil {
+		return nil, fmt.Errorf("%w: customization payload must be a JSON object", ErrInvalidInput)
+	}
+
+	if err := validateJSONStringValues(trimmed); err != nil {
+		return nil, err
+	}
+
+	var buf bytes.Buffer
+	enc := json.NewEncoder(&buf)
+	enc.SetEscapeHTML(false)
+	if err := enc.Encode(obj); err != nil {
+		return nil, fmt.Errorf("encode customization: %w", err)
+	}
+	encoded := bytes.TrimSuffix(buf.Bytes(), []byte("\n"))
+	if len(encoded) > MaxSiteCustomizationBytes {
+		return nil, fmt.Errorf("%w: customization payload exceeds 512 KiB limit", ErrInvalidInput)
+	}
+	return json.RawMessage(encoded), nil
+}
+
+func normalizeStoredCustomization(raw string) json.RawMessage {
+	trimmed := strings.TrimSpace(raw)
+	if trimmed == "" {
+		return json.RawMessage("{}")
+	}
+
+	var val any
+	dec := json.NewDecoder(strings.NewReader(trimmed))
+	dec.UseNumber()
+	if err := dec.Decode(&val); err != nil {
+		return json.RawMessage("{}")
+	}
+	if err := dec.Decode(&struct{}{}); !errors.Is(err, io.EOF) {
+		return json.RawMessage("{}")
+	}
+	obj, ok := val.(map[string]any)
+	if !ok || obj == nil {
+		return json.RawMessage("{}")
+	}
+
+	var compacted bytes.Buffer
+	if err := json.Compact(&compacted, []byte(trimmed)); err != nil {
+		return json.RawMessage("{}")
+	}
+	return json.RawMessage(compacted.Bytes())
+}
+
+func (r *Repository) GetSiteCustomization(ctx context.Context) (json.RawMessage, error) {
+	var raw sql.NullString
+	err := r.readDB.QueryRowContext(ctx, `
+		SELECT customization_json
+		FROM site_settings
+		WHERE id = 1
+	`).Scan(&raw)
+	if errors.Is(err, sql.ErrNoRows) {
+		return json.RawMessage("{}"), nil
+	}
+	if err != nil {
+		return nil, fmt.Errorf("get site_settings customization: %w", err)
+	}
+	if !raw.Valid {
+		return json.RawMessage("{}"), nil
+	}
+	return normalizeStoredCustomization(raw.String), nil
+}
+
+func (r *Repository) SaveSiteCustomization(ctx context.Context, raw json.RawMessage) (json.RawMessage, error) {
+	normalized, err := validateCustomizationJSON(raw)
+	if err != nil {
+		return nil, err
+	}
+
+	nowStr := model.FormatIDTimestamp(time.Now())
+	res, err := r.writeDB.ExecContext(ctx, `
+		UPDATE site_settings
+		SET customization_json = ?, updated_at = ?
+		WHERE id = 1`,
+		string(normalized), nowStr,
+	)
+	if err != nil {
+		return nil, fmt.Errorf("update site_settings customization: %w", err)
+	}
+	affected, err := res.RowsAffected()
+	if err != nil {
+		return nil, err
+	}
+	if affected == 0 {
+		return nil, ErrNotFound
+	}
+	return r.GetSiteCustomization(ctx)
 }
 
 func (r *Repository) ReorderMenus(ctx context.Context, menuIDs []string) ([]model.MenuClickItem, error) {
@@ -350,6 +532,72 @@ func (r *Repository) DeleteBranch(ctx context.Context, id string) error {
 	return nil
 }
 
+func (r *Repository) ReorderBranches(ctx context.Context, branchIDs []string) ([]model.Branch, error) {
+	if len(branchIDs) == 0 {
+		return nil, fmt.Errorf("%w: branchIds cannot be empty", ErrInvalidInput)
+	}
+
+	tx, err := r.writeDB.BeginTx(ctx, nil)
+	if err != nil {
+		return nil, fmt.Errorf("begin reorder branches tx: %w", err)
+	}
+	defer func() { _ = tx.Rollback() }()
+
+	rows, err := tx.QueryContext(ctx, `SELECT id FROM branches ORDER BY sort_order ASC, created_at ASC`)
+	if err != nil {
+		return nil, fmt.Errorf("query existing branches: %w", err)
+	}
+	existingOrder := make([]string, 0, len(branchIDs))
+	existingSet := make(map[string]struct{}, len(branchIDs))
+	for rows.Next() {
+		var id string
+		if err := rows.Scan(&id); err != nil {
+			_ = rows.Close()
+			return nil, fmt.Errorf("scan existing branch id: %w", err)
+		}
+		existingOrder = append(existingOrder, id)
+		existingSet[id] = struct{}{}
+	}
+	if err := rows.Err(); err != nil {
+		_ = rows.Close()
+		return nil, err
+	}
+	_ = rows.Close()
+
+	seen := make(map[string]struct{}, len(branchIDs))
+	ordered := make([]string, 0, len(existingOrder))
+	for _, id := range branchIDs {
+		trimmed := strings.TrimSpace(id)
+		if trimmed == "" {
+			return nil, fmt.Errorf("%w: empty branch id", ErrInvalidInput)
+		}
+		if _, dup := seen[trimmed]; dup {
+			return nil, fmt.Errorf("%w: duplicate branch id %q", ErrInvalidInput, trimmed)
+		}
+		if _, exists := existingSet[trimmed]; !exists {
+			return nil, fmt.Errorf("%w: unknown branch id %q", ErrInvalidInput, trimmed)
+		}
+		seen[trimmed] = struct{}{}
+		ordered = append(ordered, trimmed)
+	}
+	for _, id := range existingOrder {
+		if _, ok := seen[id]; !ok {
+			ordered = append(ordered, id)
+		}
+	}
+
+	for idx, id := range ordered {
+		if _, err := tx.ExecContext(ctx, `UPDATE branches SET sort_order = ? WHERE id = ?`, idx+1, id); err != nil {
+			return nil, fmt.Errorf("update branch sort_order %s: %w", id, err)
+		}
+	}
+
+	if err := tx.Commit(); err != nil {
+		return nil, fmt.Errorf("commit reorder branches tx: %w", err)
+	}
+	return r.GetBranches(ctx, false)
+}
+
 func (r *Repository) GetTestimonials(ctx context.Context, onlyVisible bool) ([]model.Testimonial, error) {
 	query := `
 		SELECT id, name, role, city, branch, rating, quote, highlight,
@@ -531,6 +779,72 @@ func (r *Repository) DeleteTestimonial(ctx context.Context, id string) error {
 		return ErrNotFound
 	}
 	return nil
+}
+
+func (r *Repository) ReorderTestimonials(ctx context.Context, testimonialIDs []string) ([]model.Testimonial, error) {
+	if len(testimonialIDs) == 0 {
+		return nil, fmt.Errorf("%w: testimonialIds cannot be empty", ErrInvalidInput)
+	}
+
+	tx, err := r.writeDB.BeginTx(ctx, nil)
+	if err != nil {
+		return nil, fmt.Errorf("begin reorder testimonials tx: %w", err)
+	}
+	defer func() { _ = tx.Rollback() }()
+
+	rows, err := tx.QueryContext(ctx, `SELECT id FROM testimonials ORDER BY sort_order ASC, created_at DESC`)
+	if err != nil {
+		return nil, fmt.Errorf("query existing testimonials: %w", err)
+	}
+	existingOrder := make([]string, 0, len(testimonialIDs))
+	existingSet := make(map[string]struct{}, len(testimonialIDs))
+	for rows.Next() {
+		var id string
+		if err := rows.Scan(&id); err != nil {
+			_ = rows.Close()
+			return nil, fmt.Errorf("scan existing testimonial id: %w", err)
+		}
+		existingOrder = append(existingOrder, id)
+		existingSet[id] = struct{}{}
+	}
+	if err := rows.Err(); err != nil {
+		_ = rows.Close()
+		return nil, err
+	}
+	_ = rows.Close()
+
+	seen := make(map[string]struct{}, len(testimonialIDs))
+	ordered := make([]string, 0, len(existingOrder))
+	for _, id := range testimonialIDs {
+		trimmed := strings.TrimSpace(id)
+		if trimmed == "" {
+			return nil, fmt.Errorf("%w: empty testimonial id", ErrInvalidInput)
+		}
+		if _, dup := seen[trimmed]; dup {
+			return nil, fmt.Errorf("%w: duplicate testimonial id %q", ErrInvalidInput, trimmed)
+		}
+		if _, exists := existingSet[trimmed]; !exists {
+			return nil, fmt.Errorf("%w: unknown testimonial id %q", ErrInvalidInput, trimmed)
+		}
+		seen[trimmed] = struct{}{}
+		ordered = append(ordered, trimmed)
+	}
+	for _, id := range existingOrder {
+		if _, ok := seen[id]; !ok {
+			ordered = append(ordered, id)
+		}
+	}
+
+	for idx, id := range ordered {
+		if _, err := tx.ExecContext(ctx, `UPDATE testimonials SET sort_order = ? WHERE id = ?`, idx+1, id); err != nil {
+			return nil, fmt.Errorf("update testimonial sort_order %s: %w", id, err)
+		}
+	}
+
+	if err := tx.Commit(); err != nil {
+		return nil, fmt.Errorf("commit reorder testimonials tx: %w", err)
+	}
+	return r.GetTestimonials(ctx, false)
 }
 
 func (r *Repository) GetContactInquiries(ctx context.Context) ([]model.ContactInquiry, error) {

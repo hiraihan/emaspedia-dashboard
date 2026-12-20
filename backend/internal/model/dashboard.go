@@ -1,6 +1,7 @@
 package model
 
 import (
+	"encoding/json"
 	"fmt"
 	"time"
 )
@@ -193,6 +194,7 @@ type DashboardBootstrap struct {
 	PriceHistory         []PriceHistoryEntry `json:"priceHistory"`
 	HeroContent          HeroContentConfig   `json:"heroContent"`
 	SiteSettings         SiteSettings        `json:"siteSettings"`
+	SiteCustomization    json.RawMessage     `json:"siteCustomization"`
 	CatalogProducts      []CatalogProduct    `json:"catalogProducts"`
 	Menus                []MenuClickItem     `json:"menus"`
 	Branches             []Branch            `json:"branches"`
@@ -374,10 +376,21 @@ type ReorderMenusRequest struct {
 	MenuIDs []string `json:"menuIds"`
 }
 
+// ReorderBranchesRequest is the payload for PUT /api/v1/branches/reorder.
+type ReorderBranchesRequest struct {
+	BranchIDs []string `json:"branchIds"`
+}
+
+// ReorderTestimonialsRequest is the payload for PUT /api/v1/testimonials/reorder.
+type ReorderTestimonialsRequest struct {
+	TestimonialIDs []string `json:"testimonialIds"`
+}
+
 // PublicSiteData aggregates all public website configuration and content in one cacheable payload.
 type PublicSiteData struct {
 	Hero               HeroContentConfig  `json:"hero"`
 	Site               SiteSettings       `json:"site"`
+	Customization      json.RawMessage    `json:"customization"`
 	Menus              []MenuClickItem    `json:"menus"`
 	GoldPrices         []GoldKaratPrice   `json:"goldPrices"`
 	Branches           []Branch           `json:"branches"`

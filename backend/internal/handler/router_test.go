@@ -856,6 +856,456 @@ func TestLegacyContactInquiriesSchemaUpgrade(t *testing.T) {
 	}
 }
 
+func doRawAuthReq(t *testing.T, r http.Handler, cookie *http.Cookie, method, path string, rawBody []byte, headers ...[2]string) *httptest.ResponseRecorder {
+	t.Helper()
+	var bodyReader io.Reader
+	if rawBody != nil {
+		bodyReader = bytes.NewReader(rawBody)
+	}
+	req := httptest.NewRequest(method, path, bodyReader)
+	if rawBody != nil {
+		req.Header.Set("Content-Type", "application/json")
+	}
+	if cookie != nil {
+		req.AddCookie(cookie)
+	}
+	for _, h := range headers {
+		req.Header.Set(h[0], h[1])
+	}
+	rr := httptest.NewRecorder()
+	r.ServeHTTP(rr, req)
+	return rr
+}
+
+func TestSiteCustomizationEndpointsValidationCachingAndResetSeed(t *testing.T) {
+	r := setupTestServer(t)
+
+	// 1. Unauthenticated access to new admin endpoints must return 401.
+	for _, tc := range []struct {
+		method string
+		path   string
+		body   []byte
+	}{
+		{http.MethodGet, "/api/v1/content/customization", nil},
+		{http.MethodPut, "/api/v1/content/customization", []byte(`{"schemaVersion":1}`)},
+		{http.MethodPut, "/api/v1/branches/reorder", []byte(`{"branchIds":["branch-seturan"]}`)},
+		{http.MethodPut, "/api/v1/testimonials/reorder", []byte(`{"testimonialIds":["testi-1"]}`)},
+	} {
+		rr := doRawAuthReq(t, r, nil, tc.method, tc.path, tc.body)
+		if rr.Code != http.StatusUnauthorized {
+			t.Fatalf("expected 401 for unauthenticated %s %s, got %d", tc.method, tc.path, rr.Code)
+		}
+	}
+
+	cookie := loginAsAdmin(t, r, "admin@emaspedia.id", "Admin123!")
+
+	// 2. Default {} exposure across GET /content/customization, /dashboard/bootstrap, and /public/site-data.
+	custRR := doAuthReq(t, r, cookie, http.MethodGet, "/api/v1/content/customization", nil)
+	if custRR.Code != http.StatusOK {
+		t.Fatalf("expected 200 on GET customization, got %d: %s", custRR.Code, custRR.Body.String())
+	}
+	if strings.TrimSpace(custRR.Body.String()) != "{}" {
+		t.Fatalf("expected default customization '{}', got %q", custRR.Body.String())
+	}
+	custETag1 := custRR.Header().Get("ETag")
+	if custETag1 == "" {
+		t.Fatal("expected ETag on GET /api/v1/content/customization")
+	}
+	if rr304 := doAuthReq(t, r, cookie, http.MethodGet, "/api/v1/content/customization", nil, [2]string{"If-None-Match", custETag1}); rr304.Code != http.StatusNotModified {
+		t.Fatalf("expected 304 on matching customization ETag, got %d", rr304.Code)
+	}
+
+	bootRR1 := doAuthReq(t, r, cookie, http.MethodGet, "/api/v1/dashboard/bootstrap?range=7d&channel=all", nil)
+	if bootRR1.Code != http.StatusOK {
+		t.Fatalf("bootstrap failed: %d", bootRR1.Code)
+	}
+	bootETag1 := bootRR1.Header().Get("ETag")
+	var boot1 model.DashboardBootstrap
+	if err := json.Unmarshal(bootRR1.Body.Bytes(), &boot1); err != nil {
+		t.Fatalf("unmarshal bootstrap: %v", err)
+	}
+	if string(bytes.TrimSpace(boot1.SiteCustomization)) != "{}" {
+		t.Fatalf("expected default bootstrap siteCustomization '{}', got %q", string(boot1.SiteCustomization))
+	}
+
+	pubRR1 := doReq(t, r, http.MethodGet, "/api/v1/public/site-data", nil)
+	if pubRR1.Code != http.StatusOK {
+		t.Fatalf("public site-data failed: %d", pubRR1.Code)
+	}
+	pubETag1 := pubRR1.Header().Get("ETag")
+	var pub1 model.PublicSiteData
+	if err := json.Unmarshal(pubRR1.Body.Bytes(), &pub1); err != nil {
+		t.Fatalf("unmarshal public site-data: %v", err)
+	}
+	if string(bytes.TrimSpace(pub1.Customization)) != "{}" {
+		t.Fatalf("expected default public customization '{}', got %q", string(pub1.Customization))
+	}
+
+	// 3. PUT validation failures must return 400 with {"error":"..."} shape.
+	oversized := `{"pad":"` + strings.Repeat("x", repository.MaxSiteCustomizationBytes) + `"}`
+	badCases := []struct {
+		name string
+		body []byte
+	}{
+		{"empty_body", []byte{}},
+		{"malformed_json", []byte(`{"a":`)},
+		{"array_not_object", []byte(`[1,2,3]`)},
+		{"null_not_object", []byte(`null`)},
+		{"string_scalar", []byte(`"hello"`)},
+		{"number_scalar", []byte(`123`)},
+		{"bool_scalar", []byte(`false`)},
+		{"exceeds_512kib", []byte(oversized)},
+		{"javascript_scheme", []byte(`{"header":{"ctaHref":"javascript:alert(1)"}}`)},
+		{"javascript_trimmed_mixed_case", []byte(`{"home":{"hero":{"cta":"  \tJaVaScRiPt:void(0)"}}}`)},
+		{"vbscript_nested_array", []byte(`{"footer":{"serviceLinks":[{"id":"1","href":"  vbscript:msgbox(1)"}]}}`)},
+		{"data_text_html_nested", []byte(`{"seo":{"ogImage":"  DATA:TEXT/HTML;base64,PHNjcmlwdD4="}}`)},
+	}
+	for _, tc := range badCases {
+		t.Run("invalid_"+tc.name, func(t *testing.T) {
+			rr := doRawAuthReq(t, r, cookie, http.MethodPut, "/api/v1/content/customization", tc.body)
+			if rr.Code != http.StatusBadRequest {
+				t.Fatalf("expected 400 for %s, got %d: %s", tc.name, rr.Code, rr.Body.String())
+			}
+			var apiErr model.APIError
+			if err := json.Unmarshal(rr.Body.Bytes(), &apiErr); err != nil || strings.TrimSpace(apiErr.Error) == "" {
+				t.Fatalf("expected JSON error shape for %s, got %q", tc.name, rr.Body.String())
+			}
+		})
+	}
+
+	// Failed PUTs must leave stored customization untouched.
+	afterBadRR := doAuthReq(t, r, cookie, http.MethodGet, "/api/v1/content/customization", nil)
+	if strings.TrimSpace(afterBadRR.Body.String()) != "{}" {
+		t.Fatalf("expected customization still '{}' after invalid PUTs, got %q", afterBadRR.Body.String())
+	}
+
+	// 4. PUT happy path persists object and invalidates bootstrap & public ETags.
+	validPayload := `{
+		"schemaVersion": 1,
+		"appearance": {"defaultTheme": "sakura", "allowVisitorThemeSwitch": false},
+		"header": {"ctaLabel": "Konsultasi Gratis", "ctaHref": "/kontak"},
+		"footer": {"copyrightText": "© {year} Emaspedia", "serviceLinks": [{"id": "s1", "label": "Harga & Buyback", "href": "https://emaspedia.id/harga?a=1&b=2", "enabled": true}]},
+		"seo": {"ogImage": "data:image/png;base64,iVBORw0KGgo=", "routeTitles": {"/": "Emaspedia Custom"}}
+	}`
+	putRR := doRawAuthReq(t, r, cookie, http.MethodPut, "/api/v1/content/customization", []byte(validPayload))
+	if putRR.Code != http.StatusOK {
+		t.Fatalf("expected 200 on valid PUT customization, got %d: %s", putRR.Code, putRR.Body.String())
+	}
+	var savedMap map[string]any
+	if err := json.Unmarshal(putRR.Body.Bytes(), &savedMap); err != nil {
+		t.Fatalf("unmarshal PUT response: %v", err)
+	}
+	appMap, _ := savedMap["appearance"].(map[string]any)
+	if appMap["defaultTheme"] != "sakura" {
+		t.Fatalf("unexpected PUT response appearance: %+v", appMap)
+	}
+
+	// GET /content/customization reflects update and new ETag.
+	custRR2 := doAuthReq(t, r, cookie, http.MethodGet, "/api/v1/content/customization", nil, [2]string{"If-None-Match", custETag1})
+	if custRR2.Code != http.StatusOK {
+		t.Fatalf("expected 200 (not 304) on GET customization after PUT, got %d", custRR2.Code)
+	}
+	if custRR2.Header().Get("ETag") == custETag1 {
+		t.Fatal("expected customization ETag to change after PUT")
+	}
+
+	// Bootstrap reflects siteCustomization and changed ETag.
+	bootRR2 := doAuthReq(t, r, cookie, http.MethodGet, "/api/v1/dashboard/bootstrap?range=7d&channel=all", nil, [2]string{"If-None-Match", bootETag1})
+	if bootRR2.Code != http.StatusOK {
+		t.Fatalf("expected 200 (not 304) on bootstrap after customization PUT, got %d", bootRR2.Code)
+	}
+	if bootRR2.Header().Get("ETag") == bootETag1 {
+		t.Fatal("expected bootstrap ETag to change after customization PUT")
+	}
+	var boot2 model.DashboardBootstrap
+	if err := json.Unmarshal(bootRR2.Body.Bytes(), &boot2); err != nil {
+		t.Fatalf("unmarshal updated bootstrap: %v", err)
+	}
+	if !strings.Contains(string(boot2.SiteCustomization), `"defaultTheme":"sakura"`) {
+		t.Fatalf("expected updated siteCustomization in bootstrap, got %s", string(boot2.SiteCustomization))
+	}
+
+	// Public site-data reflects customization and changed ETag.
+	pubRR2 := doReq(t, r, http.MethodGet, "/api/v1/public/site-data", nil, [2]string{"If-None-Match", pubETag1})
+	if pubRR2.Code != http.StatusOK {
+		t.Fatalf("expected 200 (not 304) on public site-data after customization PUT, got %d", pubRR2.Code)
+	}
+	if pubRR2.Header().Get("ETag") == pubETag1 {
+		t.Fatal("expected public site-data ETag to change after customization PUT")
+	}
+	var pub2 model.PublicSiteData
+	if err := json.Unmarshal(pubRR2.Body.Bytes(), &pub2); err != nil {
+		t.Fatalf("unmarshal updated public site-data: %v", err)
+	}
+	if !strings.Contains(string(pub2.Customization), `"defaultTheme":"sakura"`) {
+		t.Fatalf("expected updated customization in public site-data, got %s", string(pub2.Customization))
+	}
+
+	// 5. POST /api/v1/admin/reset-seed clears customization back to {}.
+	resetRR := doAuthReq(t, r, cookie, http.MethodPost, "/api/v1/admin/reset-seed", nil)
+	if resetRR.Code != http.StatusOK {
+		t.Fatalf("reset-seed failed: %d %s", resetRR.Code, resetRR.Body.String())
+	}
+	var resetBoot model.DashboardBootstrap
+	if err := json.Unmarshal(resetRR.Body.Bytes(), &resetBoot); err != nil {
+		t.Fatalf("unmarshal reset bootstrap: %v", err)
+	}
+	if string(bytes.TrimSpace(resetBoot.SiteCustomization)) != "{}" {
+		t.Fatalf("expected reset-seed siteCustomization '{}', got %q", string(resetBoot.SiteCustomization))
+	}
+
+	pubAfterReset := doReq(t, r, http.MethodGet, "/api/v1/public/site-data", nil)
+	var pub3 model.PublicSiteData
+	_ = json.Unmarshal(pubAfterReset.Body.Bytes(), &pub3)
+	if string(bytes.TrimSpace(pub3.Customization)) != "{}" {
+		t.Fatalf("expected public customization '{}' after reset-seed, got %q", string(pub3.Customization))
+	}
+}
+
+func TestBranchesAndTestimonialsReorder(t *testing.T) {
+	r := setupTestServer(t)
+	cookie := loginAsAdmin(t, r, "admin@emaspedia.id", "Admin123!")
+
+	bootBefore := doAuthReq(t, r, cookie, http.MethodGet, "/api/v1/dashboard/bootstrap?range=7d&channel=all", nil)
+	bootETagBefore := bootBefore.Header().Get("ETag")
+	pubBefore := doReq(t, r, http.MethodGet, "/api/v1/public/site-data", nil)
+	pubETagBefore := pubBefore.Header().Get("ETag")
+
+	// 1. Bad branch reorder requests -> 400.
+	for _, tc := range []struct {
+		name string
+		ids  []string
+	}{
+		{"empty", []string{}},
+		{"blank_id", []string{"branch-seturan", "   "}},
+		{"duplicate_id", []string{"branch-seturan", "branch-godean", "branch-seturan"}},
+		{"unknown_id", []string{"branch-seturan", "branch-unknown"}},
+	} {
+		rr := doAuthReq(t, r, cookie, http.MethodPut, "/api/v1/branches/reorder", model.ReorderBranchesRequest{BranchIDs: tc.ids})
+		if rr.Code != http.StatusBadRequest {
+			t.Fatalf("branches reorder %s: expected 400, got %d: %s", tc.name, rr.Code, rr.Body.String())
+		}
+		var apiErr model.APIError
+		if err := json.Unmarshal(rr.Body.Bytes(), &apiErr); err != nil || apiErr.Error == "" {
+			t.Fatalf("branches reorder %s: expected error JSON, got %q", tc.name, rr.Body.String())
+		}
+	}
+
+	// 2. Valid branch reorder persists across list, bootstrap, and public site-data, and bumps ETags.
+	newBranchOrder := []string{"branch-klaten", "branch-magelang", "branch-godean", "branch-seturan"}
+	reordBranchRR := doAuthReq(t, r, cookie, http.MethodPut, "/api/v1/branches/reorder", model.ReorderBranchesRequest{
+		BranchIDs: newBranchOrder,
+	})
+	if reordBranchRR.Code != http.StatusOK {
+		t.Fatalf("branches reorder failed: %d %s", reordBranchRR.Code, reordBranchRR.Body.String())
+	}
+	var reorderedBranches []model.Branch
+	if err := json.Unmarshal(reordBranchRR.Body.Bytes(), &reorderedBranches); err != nil {
+		t.Fatalf("unmarshal reordered branches: %v", err)
+	}
+	if len(reorderedBranches) != len(newBranchOrder) {
+		t.Fatalf("expected %d branches, got %d", len(newBranchOrder), len(reorderedBranches))
+	}
+	for i, wantID := range newBranchOrder {
+		if reorderedBranches[i].ID != wantID || reorderedBranches[i].SortOrder != i+1 {
+			t.Fatalf("branch[%d] = (%s, sort=%d), want (%s, sort=%d)",
+				i, reorderedBranches[i].ID, reorderedBranches[i].SortOrder, wantID, i+1)
+		}
+	}
+
+	bootAfterBranch := doAuthReq(t, r, cookie, http.MethodGet, "/api/v1/dashboard/bootstrap?range=7d&channel=all", nil, [2]string{"If-None-Match", bootETagBefore})
+	if bootAfterBranch.Code != http.StatusOK || bootAfterBranch.Header().Get("ETag") == bootETagBefore {
+		t.Fatalf("expected bootstrap ETag invalidated after branch reorder, status=%d", bootAfterBranch.Code)
+	}
+	var bootB model.DashboardBootstrap
+	_ = json.Unmarshal(bootAfterBranch.Body.Bytes(), &bootB)
+	if bootB.Branches[0].ID != "branch-klaten" || bootB.Branches[3].ID != "branch-seturan" {
+		t.Fatalf("bootstrap branches not in new order: %+v", bootB.Branches)
+	}
+
+	pubAfterBranch := doReq(t, r, http.MethodGet, "/api/v1/public/site-data", nil, [2]string{"If-None-Match", pubETagBefore})
+	if pubAfterBranch.Code != http.StatusOK || pubAfterBranch.Header().Get("ETag") == pubETagBefore {
+		t.Fatalf("expected public ETag invalidated after branch reorder, status=%d", pubAfterBranch.Code)
+	}
+	var pubB model.PublicSiteData
+	_ = json.Unmarshal(pubAfterBranch.Body.Bytes(), &pubB)
+	if pubB.Branches[0].ID != "branch-klaten" || pubB.Branches[3].ID != "branch-seturan" {
+		t.Fatalf("public branches not in new order: %+v", pubB.Branches)
+	}
+
+	bootETagMid := bootAfterBranch.Header().Get("ETag")
+	pubETagMid := pubAfterBranch.Header().Get("ETag")
+
+	// 3. Bad testimonial reorder requests -> 400.
+	for _, tc := range []struct {
+		name string
+		ids  []string
+	}{
+		{"empty", []string{}},
+		{"blank_id", []string{"testi-1", ""}},
+		{"duplicate_id", []string{"testi-1", "testi-2", "testi-1"}},
+		{"unknown_id", []string{"testi-1", "testi-999"}},
+	} {
+		rr := doAuthReq(t, r, cookie, http.MethodPut, "/api/v1/testimonials/reorder", model.ReorderTestimonialsRequest{TestimonialIDs: tc.ids})
+		if rr.Code != http.StatusBadRequest {
+			t.Fatalf("testimonials reorder %s: expected 400, got %d: %s", tc.name, rr.Code, rr.Body.String())
+		}
+		var apiErr model.APIError
+		if err := json.Unmarshal(rr.Body.Bytes(), &apiErr); err != nil || apiErr.Error == "" {
+			t.Fatalf("testimonials reorder %s: expected error JSON, got %q", tc.name, rr.Body.String())
+		}
+	}
+
+	// 4. Valid testimonial reorder persists across list, bootstrap, and public site-data, and bumps ETags.
+	newTestiOrder := []string{"testi-6", "testi-5", "testi-4", "testi-3", "testi-2", "testi-1"}
+	reordTestiRR := doAuthReq(t, r, cookie, http.MethodPut, "/api/v1/testimonials/reorder", model.ReorderTestimonialsRequest{
+		TestimonialIDs: newTestiOrder,
+	})
+	if reordTestiRR.Code != http.StatusOK {
+		t.Fatalf("testimonials reorder failed: %d %s", reordTestiRR.Code, reordTestiRR.Body.String())
+	}
+	var reorderedTestis []model.Testimonial
+	if err := json.Unmarshal(reordTestiRR.Body.Bytes(), &reorderedTestis); err != nil {
+		t.Fatalf("unmarshal reordered testimonials: %v", err)
+	}
+	if len(reorderedTestis) != len(newTestiOrder) {
+		t.Fatalf("expected %d testimonials, got %d", len(newTestiOrder), len(reorderedTestis))
+	}
+	for i, wantID := range newTestiOrder {
+		if reorderedTestis[i].ID != wantID || reorderedTestis[i].SortOrder != i+1 {
+			t.Fatalf("testimonial[%d] = (%s, sort=%d), want (%s, sort=%d)",
+				i, reorderedTestis[i].ID, reorderedTestis[i].SortOrder, wantID, i+1)
+		}
+	}
+
+	bootAfterTesti := doAuthReq(t, r, cookie, http.MethodGet, "/api/v1/dashboard/bootstrap?range=7d&channel=all", nil, [2]string{"If-None-Match", bootETagMid})
+	if bootAfterTesti.Code != http.StatusOK || bootAfterTesti.Header().Get("ETag") == bootETagMid {
+		t.Fatalf("expected bootstrap ETag invalidated after testimonial reorder, status=%d", bootAfterTesti.Code)
+	}
+	var bootT model.DashboardBootstrap
+	_ = json.Unmarshal(bootAfterTesti.Body.Bytes(), &bootT)
+	if bootT.Testimonials[0].ID != "testi-6" || bootT.Testimonials[5].ID != "testi-1" {
+		t.Fatalf("bootstrap testimonials not in new order: %+v", bootT.Testimonials)
+	}
+
+	pubAfterTesti := doReq(t, r, http.MethodGet, "/api/v1/public/site-data", nil, [2]string{"If-None-Match", pubETagMid})
+	if pubAfterTesti.Code != http.StatusOK || pubAfterTesti.Header().Get("ETag") == pubETagMid {
+		t.Fatalf("expected public ETag invalidated after testimonial reorder, status=%d", pubAfterTesti.Code)
+	}
+	var pubT model.PublicSiteData
+	_ = json.Unmarshal(pubAfterTesti.Body.Bytes(), &pubT)
+	if pubT.Testimonials[0].ID != "testi-6" || pubT.Testimonials[5].ID != "testi-1" {
+		t.Fatalf("public testimonials not in new order: %+v", pubT.Testimonials)
+	}
+}
+
+func TestLegacySiteSettingsMigrationThroughHTTP(t *testing.T) {
+	ctx := context.Background()
+	dbPath := filepath.Join(t.TempDir(), "legacy_http.db")
+
+	// 1. Create a realistic seeded DB, then downgrade site_settings to the pre-upgrade schema
+	// (no customization_json column) with custom data to simulate an existing production database.
+	initStore, err := db.Open(ctx, dbPath)
+	if err != nil {
+		t.Fatalf("open initial db: %v", err)
+	}
+	if err := seed.SeedIfEmpty(ctx, initStore.WriteDB); err != nil {
+		t.Fatalf("seed initial db: %v", err)
+	}
+	if err := seed.SeedAdminUsersIfEmpty(ctx, initStore.WriteDB, "Admin123!"); err != nil {
+		t.Fatalf("seed admin users: %v", err)
+	}
+	_, err = initStore.WriteDB.ExecContext(ctx, `
+		DROP TABLE site_settings;
+		CREATE TABLE site_settings (
+			id INTEGER PRIMARY KEY CHECK (id = 1),
+			brand_name TEXT NOT NULL,
+			tagline TEXT NOT NULL,
+			established TEXT NOT NULL,
+			description TEXT NOT NULL,
+			address TEXT NOT NULL,
+			phone_display TEXT NOT NULL,
+			phone_href TEXT NOT NULL,
+			whatsapp_display TEXT NOT NULL,
+			whatsapp_href TEXT NOT NULL,
+			email TEXT NOT NULL,
+			operational_hours TEXT NOT NULL,
+			showroom_hours TEXT NOT NULL,
+			maps_url TEXT NOT NULL,
+			instagram_url TEXT NOT NULL,
+			tiktok_url TEXT NOT NULL,
+			facebook_url TEXT NOT NULL,
+			updated_at TEXT NOT NULL
+		);
+		INSERT INTO site_settings (
+			id, brand_name, tagline, established, description,
+			address, phone_display, phone_href, whatsapp_display, whatsapp_href,
+			email, operational_hours, showroom_hours, maps_url,
+			instagram_url, tiktok_url, facebook_url, updated_at
+		) VALUES (
+			1, 'Emaspedia Existing', 'Tagline Existing', '2020', 'Desc',
+			'Seturan', '0895-2917-7177', '+6289529177177', '0895-2917-7177', '6289529177177',
+			'halo@emaspedia.id', '09.30 - 19.00', '09.30 - 18.00', '', '', '', '', '10 Des 2026'
+		);
+	`)
+	if err != nil {
+		t.Fatalf("downgrade site_settings: %v", err)
+	}
+	_ = initStore.Close()
+
+	// 2. Re-open as server startup does: db.Open + SeedIfEmpty + HTTP router.
+	store, err := db.Open(ctx, dbPath)
+	if err != nil {
+		t.Fatalf("db.Open on legacy db failed: %v", err)
+	}
+	defer store.Close()
+	if err := seed.SeedIfEmpty(ctx, store.WriteDB); err != nil {
+		t.Fatalf("SeedIfEmpty on upgraded db failed: %v", err)
+	}
+
+	repo := repository.NewRepository(store.ReadDB, store.WriteDB)
+	svc := service.NewDashboardService(repo, store.WriteDB, cache.NewStore())
+	r := handler.NewRouter(svc, filepath.Join("..", "..", "assets"), []string{"http://localhost:3000"}, false, slog.New(slog.NewTextHandler(io.Discard, nil)))
+
+	// 3. Public site-data preserves existing site settings row and defaults customization to {}.
+	pubRR := doReq(t, r, http.MethodGet, "/api/v1/public/site-data", nil)
+	if pubRR.Code != http.StatusOK {
+		t.Fatalf("public site-data on upgraded db failed: %d %s", pubRR.Code, pubRR.Body.String())
+	}
+	var pubData model.PublicSiteData
+	if err := json.Unmarshal(pubRR.Body.Bytes(), &pubData); err != nil {
+		t.Fatalf("unmarshal public site-data: %v", err)
+	}
+	if pubData.Site.BrandName != "Emaspedia Existing" {
+		t.Fatalf("expected preserved brandName 'Emaspedia Existing', got %q", pubData.Site.BrandName)
+	}
+	if string(bytes.TrimSpace(pubData.Customization)) != "{}" {
+		t.Fatalf("expected default '{}' after migration, got %q", string(pubData.Customization))
+	}
+
+	// 4. Admin can read bootstrap and write customization onto the upgraded DB.
+	cookie := loginAsAdmin(t, r, "admin@emaspedia.id", "Admin123!")
+	bootRR := doAuthReq(t, r, cookie, http.MethodGet, "/api/v1/dashboard/bootstrap", nil)
+	if bootRR.Code != http.StatusOK {
+		t.Fatalf("bootstrap on upgraded db failed: %d %s", bootRR.Code, bootRR.Body.String())
+	}
+	var boot model.DashboardBootstrap
+	if err := json.Unmarshal(bootRR.Body.Bytes(), &boot); err != nil {
+		t.Fatalf("unmarshal bootstrap: %v", err)
+	}
+	if boot.SiteSettings.BrandName != "Emaspedia Existing" || string(bytes.TrimSpace(boot.SiteCustomization)) != "{}" {
+		t.Fatalf("unexpected upgraded bootstrap: brand=%q custom=%q", boot.SiteSettings.BrandName, string(boot.SiteCustomization))
+	}
+
+	putRR := doRawAuthReq(t, r, cookie, http.MethodPut, "/api/v1/content/customization", []byte(`{"schemaVersion":1,"appearance":{"defaultTheme":"nordic"}}`))
+	if putRR.Code != http.StatusOK {
+		t.Fatalf("PUT customization on upgraded db failed: %d %s", putRR.Code, putRR.Body.String())
+	}
+	if !strings.Contains(putRR.Body.String(), `"defaultTheme":"nordic"`) {
+		t.Fatalf("unexpected PUT customization response: %s", putRR.Body.String())
+	}
+}
+
 func loginBenchCookie(b *testing.B, r http.Handler) *http.Cookie {
 	b.Helper()
 	var buf bytes.Buffer
