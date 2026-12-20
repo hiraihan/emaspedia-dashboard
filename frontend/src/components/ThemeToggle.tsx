@@ -19,19 +19,31 @@ type PolarityFilter = 'all' | 'light' | 'dark';
 const LIGHT_THEMES = THEME_OPTIONS.filter((t) => t.polarity === 'light');
 const DARK_THEMES = THEME_OPTIONS.filter((t) => t.polarity === 'dark');
 
-function isLightHex(hex: string): boolean {
+function relativeLuminance(hex: string): number {
   const clean = hex.replace('#', '');
-  if (clean.length !== 6) return false;
-  const r = parseInt(clean.slice(0, 2), 16);
-  const g = parseInt(clean.slice(2, 4), 16);
-  const b = parseInt(clean.slice(4, 6), 16);
-  return (0.299 * r + 0.587 * g + 0.114 * b) / 255 > 0.62;
+  if (clean.length !== 6) return 0;
+  const [r, g, b] = [0, 2, 4].map((offset) => {
+    const channel = parseInt(clean.slice(offset, offset + 2), 16) / 255;
+    return channel <= 0.03928 ? channel / 12.92 : ((channel + 0.055) / 1.055) ** 2.4;
+  });
+  return 0.2126 * r + 0.7152 * g + 0.0722 * b;
+}
+
+function contrastRatio(hexA: string, hexB: string): number {
+  const lumA = relativeLuminance(hexA);
+  const lumB = relativeLuminance(hexB);
+  return (Math.max(lumA, lumB) + 0.05) / (Math.min(lumA, lumB) + 0.05);
+}
+
+function isLightHex(hex: string): boolean {
+  return relativeLuminance(hex) > 0.36;
 }
 
 function MiniThemeTile({ option }: { option: ThemeOption }) {
   const [sidebar, canvas, accent, secondary] = option.swatches;
   const sidebarIsLight = isLightHex(sidebar);
   const isDarkTheme = option.polarity === 'dark';
+  const sidebarDotColor = contrastRatio(accent, sidebar) >= 2.8 ? accent : canvas;
 
   return (
     <span
@@ -39,7 +51,7 @@ function MiniThemeTile({ option }: { option: ThemeOption }) {
       className="relative w-12 h-9 rounded-md overflow-hidden shrink-0 flex border shadow-2xs"
       style={{
         backgroundColor: canvas,
-        borderColor: isDarkTheme ? 'rgba(255,255,255,0.20)' : 'rgba(24,24,27,0.16)',
+        borderColor: isDarkTheme ? 'rgba(255,255,255,0.20)' : 'rgba(24,24,27,0.18)',
       }}
     >
       {/* Contrasting sidebar strip */}
@@ -47,23 +59,28 @@ function MiniThemeTile({ option }: { option: ThemeOption }) {
         className="w-[13px] h-full shrink-0 flex flex-col items-center gap-[2.5px] py-1.5 border-r"
         style={{
           backgroundColor: sidebar,
-          borderColor: sidebarIsLight ? 'rgba(24,24,27,0.12)' : 'rgba(255,255,255,0.14)',
+          borderColor: sidebarIsLight ? 'rgba(24,24,27,0.18)' : 'rgba(255,255,255,0.16)',
         }}
       >
         <span
           className="block w-1.5 h-1.5 rounded-full"
-          style={{ backgroundColor: accent }}
-        />
-        <span
-          className="block w-2 h-[2px] rounded-full"
           style={{
-            backgroundColor: sidebarIsLight ? 'rgba(24,24,27,0.38)' : 'rgba(255,255,255,0.52)',
+            backgroundColor: sidebarDotColor,
+            boxShadow: sidebarIsLight
+              ? '0 0 0 0.5px rgba(24,24,27,0.14)'
+              : '0 0 0 0.5px rgba(255,255,255,0.16)',
           }}
         />
         <span
           className="block w-2 h-[2px] rounded-full"
           style={{
-            backgroundColor: sidebarIsLight ? 'rgba(24,24,27,0.22)' : 'rgba(255,255,255,0.30)',
+            backgroundColor: sidebarIsLight ? 'rgba(24,24,27,0.56)' : 'rgba(255,255,255,0.58)',
+          }}
+        />
+        <span
+          className="block w-2 h-[2px] rounded-full"
+          style={{
+            backgroundColor: sidebarIsLight ? 'rgba(24,24,27,0.32)' : 'rgba(255,255,255,0.34)',
           }}
         />
       </span>
@@ -115,6 +132,7 @@ export function ThemeToggle({
   const containerRef = useRef<HTMLDivElement>(null);
   const triggerRef = useRef<HTMLButtonElement>(null);
   const popoverRef = useRef<HTMLDivElement>(null);
+  const scrollBodyRef = useRef<HTMLDivElement>(null);
   const activeOption = getThemeOption(theme);
 
   useEffect(() => {
@@ -180,6 +198,11 @@ export function ThemeToggle({
       }
       return !prev;
     });
+  };
+
+  const handleFilterChange = (nextFilter: PolarityFilter) => {
+    setFilter(nextFilter);
+    scrollBodyRef.current?.scrollTo({ top: 0 });
   };
 
   const handleSelect = (next: ThemeMode) => {
@@ -375,7 +398,7 @@ export function ThemeToggle({
                     role="tab"
                     aria-selected={isSelected}
                     data-polarity-filter={tab.id}
-                    onClick={() => setFilter(tab.id)}
+                    onClick={() => handleFilterChange(tab.id)}
                     className={`inline-flex items-center justify-center gap-1.5 h-7 px-2 rounded-md text-[11px] font-medium transition-colors whitespace-nowrap ${
                       isSelected
                         ? 'bg-accent-solid text-accent-solid-fg shadow-xs'
@@ -401,7 +424,10 @@ export function ThemeToggle({
           </div>
 
           {/* Scrollable 2-column theme grid */}
-          <div className="flex-1 min-h-0 max-h-[min(540px,76vh)] overflow-y-auto p-2.5 space-y-3">
+          <div
+            ref={scrollBodyRef}
+            className="flex-1 min-h-0 max-h-[min(540px,76vh)] overflow-y-auto overscroll-contain scroll-smooth p-2.5 space-y-3"
+          >
             {(filter === 'all' || filter === 'light') &&
               renderGridSection('Tema Terang', LIGHT_THEMES)}
             {filter === 'all' && <div className="border-t border-edge-subtle" />}

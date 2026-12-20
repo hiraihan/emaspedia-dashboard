@@ -17,7 +17,17 @@ export type ThemeMode =
   | 'canary'
   | 'chartreuse'
   | 'twilight'
-  | 'orchid';
+  | 'orchid'
+  | 'cobalt'
+  | 'sunflower'
+  | 'mint'
+  | 'tangerine'
+  | 'indigo'
+  | 'mulberry'
+  | 'pistachio'
+  | 'coral'
+  | 'glacier'
+  | 'terracotta';
 
 export type ThemePolarity = 'light' | 'dark';
 
@@ -406,6 +416,236 @@ export const THEME_OPTIONS: readonly ThemeOption[] = [
       tooltipBg: '#3B104F',
       tooltipBorder: '#7D2E9E',
       tooltipFg: '#FAF2FC',
+    },
+  },
+  {
+    id: 'cobalt',
+    label: 'Kobalt Mediterania',
+    subtitle: 'Biru kobalt cerah, langit sejuk & anggrek aurora',
+    polarity: 'light',
+    swatches: ['#0B4CB0', '#D6EBFF', '#0854B8', '#8A3C7C'],
+    canvaSource: {
+      name: 'Spring Aurora',
+      url: 'https://www.canva.com/colors/color-palettes/spring-aurora/',
+      hexes: ['#0C60B7', '#D19FC6', '#95BBD3', '#395F1B'],
+    },
+    chart: {
+      grid: '#A3C8F0',
+      tick: '#39597D',
+      primary: '#0854B8',
+      secondary: '#8A3C7C',
+      bar: '#0C60B7',
+      barSecondary: '#A85699',
+      tooltipBg: '#FBFEFF',
+      tooltipBorder: '#74A8E0',
+      tooltipFg: '#0D1E36',
+    },
+  },
+  {
+    id: 'sunflower',
+    label: 'Surya Mentari',
+    subtitle: 'Kuning mentari cerah, mentega hangat & ungu royal',
+    polarity: 'light',
+    swatches: ['#F5CE33', '#FCF2B8', '#8F5A00', '#4A26B5'],
+    canvaSource: {
+      name: 'A Royal Bouquet',
+      url: 'https://www.canva.com/colors/color-palettes/a-royal-bouquet/',
+      hexes: ['#FDE002', '#4120A9', '#685956', '#C4A994'],
+    },
+    chart: {
+      grid: '#DFC97A',
+      tick: '#635224',
+      primary: '#8F5A00',
+      secondary: '#4A26B5',
+      bar: '#B57600',
+      barSecondary: '#623CD4',
+      tooltipBg: '#FFFDF4',
+      tooltipBorder: '#C4A84E',
+      tooltipFg: '#211A06',
+    },
+  },
+  {
+    id: 'mint',
+    label: 'Mint Spearmint',
+    subtitle: 'Hijau spearmint giok, kabut mint & biru samudra',
+    polarity: 'light',
+    swatches: ['#0B5E46', '#D0F4E8', '#0A7351', '#076399'],
+    canvaSource: {
+      name: 'Intricate Metal Work',
+      url: 'https://www.canva.com/colors/color-palettes/intricate-metal-work/',
+      hexes: ['#077AB2', '#062425', '#2E765E', '#88CDB2'],
+    },
+    chart: {
+      grid: '#95D6BF',
+      tick: '#2F6654',
+      primary: '#0A7351',
+      secondary: '#076399',
+      bar: '#0E8F66',
+      barSecondary: '#077AB2',
+      tooltipBg: '#FAFFFD',
+      tooltipBorder: '#64BE9F',
+      tooltipFg: '#09241B',
+    },
+  },
+  {
+    id: 'tangerine',
+    label: 'Jeruk Mandarin',
+    subtitle: 'Oranye mandarin menyala, baja obsidian & biru kobalt',
+    polarity: 'light',
+    swatches: ['#121A17', '#FFE6C7', '#C24500', '#0A66AB'],
+    canvaSource: {
+      name: 'Made of Steel',
+      url: 'https://www.canva.com/colors/color-palettes/made-of-steel/',
+      hexes: ['#1181C8', '#FFB85D', '#FF5412', '#030A04'],
+    },
+    chart: {
+      grid: '#E5BE94',
+      tick: '#6E4A26',
+      primary: '#C24500',
+      secondary: '#0A66AB',
+      bar: '#E05208',
+      barSecondary: '#1181C8',
+      tooltipBg: '#FFFDF9',
+      tooltipBorder: '#CC9B68',
+      tooltipFg: '#211205',
+    },
+  },
+  {
+    id: 'indigo',
+    label: 'Indigo Nilam',
+    subtitle: 'Biru indigo elektrik, periwinkle lembut & hijau daun',
+    polarity: 'light',
+    swatches: ['#22198A', '#DFE2FC', '#3922BA', '#3B6E08'],
+    canvaSource: {
+      name: 'Flower Enamor',
+      url: 'https://www.canva.com/colors/color-palettes/flower-enamor/',
+      hexes: ['#2D1674', '#A40004', '#6AA511', '#9BC8EF'],
+    },
+    chart: {
+      grid: '#B4BBF0',
+      tick: '#474A82',
+      primary: '#3922BA',
+      secondary: '#3B6E08',
+      bar: '#4D34DB',
+      barSecondary: '#56910E',
+      tooltipBg: '#FCFDFF',
+      tooltipBorder: '#8D96E0',
+      tooltipFg: '#141136',
+    },
+  },
+  {
+    id: 'mulberry',
+    label: 'Mulberi Fuksia',
+    subtitle: 'Fuksia mulberi cerah, kelopak anggrek & zamrud toska',
+    polarity: 'light',
+    swatches: ['#8C0863', '#FAD8F0', '#AD0676', '#00755E'],
+    canvaSource: {
+      name: 'Hide My Face',
+      url: 'https://www.canva.com/colors/color-palettes/hide-my-face/',
+      hexes: ['#00AF8E', '#CC088A', '#FFE400', '#F6E2E3'],
+    },
+    chart: {
+      grid: '#E2A6D2',
+      tick: '#733763',
+      primary: '#AD0676',
+      secondary: '#00755E',
+      bar: '#CC088A',
+      barSecondary: '#00997B',
+      tooltipBg: '#FFFBFD',
+      tooltipBorder: '#C97CB4',
+      tooltipFg: '#290A20',
+    },
+  },
+  {
+    id: 'pistachio',
+    label: 'Limau Pistachio',
+    subtitle: 'Hijau limau segar, daun sitrus & fuksia beri',
+    polarity: 'light',
+    swatches: ['#1D5C07', '#ECF9BE', '#3B6B00', '#AE0676'],
+    canvaSource: {
+      name: 'Petals and Leaves',
+      url: 'https://www.canva.com/colors/color-palettes/petals-and-leaves/',
+      hexes: ['#AEE804', '#CC088A', '#E9DAEF', '#1C6709'],
+    },
+    chart: {
+      grid: '#C4DC7E',
+      tick: '#4E631D',
+      primary: '#3B6B00',
+      secondary: '#AE0676',
+      bar: '#528F04',
+      barSecondary: '#CC088A',
+      tooltipBg: '#FDFFF5',
+      tooltipBorder: '#A0C246',
+      tooltipFg: '#162404',
+    },
+  },
+  {
+    id: 'coral',
+    label: 'Koral Pesisir',
+    subtitle: 'Koral hangat, pasir pantai & biru sabak pesisir',
+    polarity: 'light',
+    swatches: ['#364B61', '#FCE6DC', '#C23B2B', '#855E1E'],
+    canvaSource: {
+      name: 'Beach Bound',
+      url: 'https://www.canva.com/colors/color-palettes/beach-bound/',
+      hexes: ['#FBE5C0', '#F88379', '#D0E6F0', '#4C5D70'],
+    },
+    chart: {
+      grid: '#E6BFB0',
+      tick: '#704C40',
+      primary: '#C23B2B',
+      secondary: '#855E1E',
+      bar: '#E05246',
+      barSecondary: '#A67728',
+      tooltipBg: '#FFFDFC',
+      tooltipBorder: '#CF9A86',
+      tooltipFg: '#261612',
+    },
+  },
+  {
+    id: 'glacier',
+    label: 'Gletser Arktik',
+    subtitle: 'Biru langit arktik, salju kristal & sinar lemon',
+    polarity: 'light',
+    swatches: ['#56CCF0', '#D0F2FC', '#0068A0', '#6B6B00'],
+    canvaSource: {
+      name: 'Sunrise Downhill',
+      url: 'https://www.canva.com/colors/color-palettes/sunrise-downhill/',
+      hexes: ['#F0F9F9', '#F7F9A7', '#68CDE7', '#0086CB'],
+    },
+    chart: {
+      grid: '#95D3E8',
+      tick: '#2E5E73',
+      primary: '#0068A0',
+      secondary: '#6B6B00',
+      bar: '#0086CB',
+      barSecondary: '#8A8C06',
+      tooltipBg: '#FAFEFF',
+      tooltipBorder: '#66B7D4',
+      tooltipFg: '#082230',
+    },
+  },
+  {
+    id: 'terracotta',
+    label: 'Terakota Tanah Liat',
+    subtitle: 'Tanah liat terakota, ungu mauve & kaktus gurun',
+    polarity: 'light',
+    swatches: ['#8F4418', '#F5E9E0', '#784485', '#496E1E'],
+    canvaSource: {
+      name: 'Made with Clay',
+      url: 'https://www.canva.com/colors/color-palettes/made-with-clay/',
+      hexes: ['#F29367', '#A98AB0', '#EFEDE4', '#8FA259'],
+    },
+    chart: {
+      grid: '#D9C2B2',
+      tick: '#695244',
+      primary: '#784485',
+      secondary: '#496E1E',
+      bar: '#9658A6',
+      barSecondary: '#6A8F32',
+      tooltipBg: '#FFFDFB',
+      tooltipBorder: '#BD9E8A',
+      tooltipFg: '#261810',
     },
   },
 ] as const;
