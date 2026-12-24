@@ -12,7 +12,6 @@ import {
   PhoneCall,
   Plus,
   RotateCcw,
-  ShieldCheck,
   Sparkles,
   TrendingUp,
   X,
@@ -23,7 +22,6 @@ import type {
   CmsIconStatItem,
   CmsLabelItem,
   CmsTextItem,
-  CmsTrustStatItem,
   HomeSectionId,
 } from '../../../data/siteCustomization';
 import type { CmsEditorProps } from '../types';
@@ -58,11 +56,6 @@ const HOME_SECTION_META: Record<HomeSectionId, SectionMeta> = {
     title: 'Pita Harga Berjalan (Ticker)',
     description: 'Label pita harga berjalan yang tampil tepat di bawah Hero.',
     icon: <TrendingUp className="w-4 h-4" />,
-  },
-  trustStats: {
-    title: 'Statistik Kepercayaan',
-    description: 'Empat angka kunci kepercayaan pelanggan (pengalaman, XRF, tanpa surat, cabang).',
-    icon: <ShieldCheck className="w-4 h-4" />,
   },
   pricePreview: {
     title: 'Pratinjau Harga Emas',
@@ -106,7 +99,7 @@ const BRANCH_TOKENS = [
   { token: '{branchNames}', label: 'Daftar cabang' },
 ] as const;
 
-const COMMON_KARAT_PRESETS = ['lm-antam-2026', 'k24', 'k22', 'k18', 'k16', 'k10'];
+const COMMON_KARAT_PRESETS = ['lm-antam-2026', 'lm-galeri24', 'lm-perak', 'k24', 'k22', 'k18', 'k16', 'k10'];
 
 export function HomeSectionsEditor({
   draft,
@@ -187,13 +180,6 @@ export function HomeSectionsEditor({
               ? 'Strip aktif di Hero'
               : 'Strip nonaktif di Hero',
             tone: heroContent.showLivePriceStrip ? 'positive' : 'neutral',
-          },
-        ];
-      case 'trustStats':
-        return [
-          {
-            label: `${home.trustStats.items.filter((i) => i.enabled !== false).length}/${home.trustStats.items.length} aktif`,
-            tone: 'neutral',
           },
         ];
       case 'pricePreview':
@@ -281,9 +267,9 @@ export function HomeSectionsEditor({
                 onChange={(imageUrl) => patchHero({ imageUrl })}
                 mediaPresets={mediaPresets}
                 label="Foto Latar Hero"
-                description="Kosongkan untuk mempertahankan foto cabang malam hari bawaan (storefront.webp)."
-                defaultLabel="Menggunakan foto bawaan website (storefront.webp)"
-                defaultPreviewUrl="/brand/storefront.webp"
+                description="Kosongkan untuk mempertahankan foto interior gerai bawaan (storefront-interior.jpg)."
+                defaultLabel="Menggunakan foto bawaan website (storefront-interior.jpg)"
+                defaultPreviewUrl="/brand/storefront-interior.jpg"
                 skipValidation={!isEnabled}
               />
 
@@ -291,7 +277,7 @@ export function HomeSectionsEditor({
                 <TextInput
                   value={sec.imageAlt}
                   onChange={(imageAlt) => patchHero({ imageAlt })}
-                  placeholder="Cabang Emaspedia saat malam hari"
+                  placeholder="Interior gerai Emaspedia dengan logo di dinding"
                 />
               </Field>
 
@@ -303,7 +289,7 @@ export function HomeSectionsEditor({
                   <TextInput
                     value={sec.primaryCtaHref}
                     onChange={(primaryCtaHref) => patchHero({ primaryCtaHref })}
-                    placeholder="/harga-emas"
+                    placeholder="#tabel-harga"
                     invalid={Boolean(checkUrl(sec.primaryCtaHref, false))}
                   />
                 </Field>
@@ -316,6 +302,24 @@ export function HomeSectionsEditor({
                     onChange={(secondaryCtaHref) => patchHero({ secondaryCtaHref })}
                     placeholder="/kalkulator"
                     invalid={Boolean(checkUrl(sec.secondaryCtaHref, false))}
+                  />
+                </Field>
+                <Field label="Label Tombol Ketiga (Lokasi)">
+                  <TextInput
+                    value={sec.tertiaryCtaLabel}
+                    onChange={(tertiaryCtaLabel) => patchHero({ tertiaryCtaLabel })}
+                    placeholder="Cek Lokasi Terdekat Kami"
+                  />
+                </Field>
+                <Field
+                  label="Tautan Tombol Ketiga (Lokasi)"
+                  error={checkUrl(sec.tertiaryCtaHref, true)}
+                >
+                  <TextInput
+                    value={sec.tertiaryCtaHref}
+                    onChange={(tertiaryCtaHref) => patchHero({ tertiaryCtaHref })}
+                    placeholder="/lokasi-cabang"
+                    invalid={Boolean(checkUrl(sec.tertiaryCtaHref, true))}
                   />
                 </Field>
               </div>
@@ -395,7 +399,7 @@ export function HomeSectionsEditor({
                       <TextInput
                         value={item.value}
                         onChange={(value) => updateItem({ value })}
-                        placeholder="6+"
+                        placeholder="8+"
                       />
                     </Field>
                     <Field label="Keterangan">
@@ -495,71 +499,7 @@ export function HomeSectionsEditor({
         );
       }
 
-      /* 3. TRUST STATS */
-      case 'trustStats': {
-        const sec = home.trustStats;
-        return (
-          <div className="space-y-3">
-            <TokenHint tokens={BRANCH_TOKENS} />
-            <ArrayItemsEditor<CmsTrustStatItem>
-              items={sec.items}
-              onChange={(items) =>
-                update((d) => ({ ...d, home: { ...d.home, trustStats: { items } } }))
-              }
-              itemNoun="statistik"
-              addLabel="Tambah Statistik Kepercayaan"
-              createDefaultItem={(i) => ({
-                id: `trust-stat-${i + 1}`,
-                value: '100',
-                suffix: '%',
-                label: 'Keunggulan baru',
-                description: 'Deskripsi singkat kepercayaan pelanggan.',
-                enabled: true,
-              })}
-              getRowLabel={(item) =>
-                `${item.value}${item.suffix} — ${item.label || 'Tanpa judul'}`
-              }
-              getRowSubtitle={(item) => item.description}
-              renderItem={(item, _idx, updateItem) => (
-                <div className="space-y-3">
-                  <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
-                    <Field label="Nilai (Angka / Teks)">
-                      <TextInput
-                        value={item.value}
-                        onChange={(value) => updateItem({ value })}
-                        placeholder="6 atau {branchCount}"
-                      />
-                    </Field>
-                    <Field label="Akhiran (Suffix)">
-                      <TextInput
-                        value={item.suffix}
-                        onChange={(suffix) => updateItem({ suffix })}
-                        placeholder="+ atau %"
-                      />
-                    </Field>
-                    <Field label="Label Judul">
-                      <TextInput
-                        value={item.label}
-                        onChange={(label) => updateItem({ label })}
-                        placeholder="Tahun pengalaman"
-                      />
-                    </Field>
-                  </div>
-                  <Field label="Deskripsi">
-                    <TextArea
-                      rows={2}
-                      value={item.description}
-                      onChange={(description) => updateItem({ description })}
-                    />
-                  </Field>
-                </div>
-              )}
-            />
-          </div>
-        );
-      }
-
-      /* 4. PRICE PREVIEW */
+      /* 3. PRICE PREVIEW */
       case 'pricePreview': {
         const sec = home.pricePreview;
         const patchPP = (patch: Partial<typeof sec>) =>
@@ -734,6 +674,42 @@ export function HomeSectionsEditor({
                   />
                 </Field>
               </div>
+            </FieldsetGroup>
+
+            <FieldsetGroup
+              title="Tabel Pricelist di Beranda (#tabel-harga)"
+              description="Tabel daftar harga lengkap yang tampil langsung di bawah grafik pratinjau."
+            >
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                <Field label="Eyebrow Tabel">
+                  <TextInput
+                    value={sec.tableEyebrow}
+                    onChange={(tableEyebrow) => patchPP({ tableEyebrow })}
+                    placeholder="Pricelist Update Hari Ini"
+                  />
+                </Field>
+                <Field label="Judul Tabel">
+                  <TextInput
+                    value={sec.tableTitle}
+                    onChange={(tableTitle) => patchPP({ tableTitle })}
+                    placeholder="Harga Emas Perhiasan & Logam Mulia"
+                  />
+                </Field>
+              </div>
+              <Field label="Deskripsi Tabel">
+                <TextArea
+                  rows={2}
+                  value={sec.tableDescription}
+                  onChange={(tableDescription) => patchPP({ tableDescription })}
+                />
+              </Field>
+              <Field label="Catatan / Disclaimer Tabel">
+                <TextArea
+                  rows={2}
+                  value={sec.tableDisclaimer}
+                  onChange={(tableDisclaimer) => patchPP({ tableDisclaimer })}
+                />
+              </Field>
             </FieldsetGroup>
           </div>
         );
@@ -1528,8 +1504,8 @@ export function HomeSectionsEditor({
             <Toggle
               checked={sec.showPhoneCta}
               onChange={(showPhoneCta) => patchCta({ showPhoneCta })}
-              label="Tampilkan Tombol Telepon Langsung"
-              description={`Menampilkan tombol panggil ${siteSettings.phoneDisplay || 'nomor telepon resmi'} di samping CTA utama.`}
+              label="Tampilkan Tombol WhatsApp Cabang Utama"
+              description={`Menampilkan tombol chat WhatsApp (${siteSettings.whatsappDisplay || '0895-2917-7177'}) di samping CTA utama.`}
             />
 
             <FieldsetGroup title="Daftar Jaminan Layanan (Assurances)">
@@ -1567,7 +1543,7 @@ export function HomeSectionsEditor({
         <div className="min-w-0">
           <div className="flex flex-wrap items-center gap-2">
             <h2 className="text-sm font-semibold text-fg">
-              Susunan &amp; Konten 10 Seksi Beranda
+              Susunan &amp; Konten 9 Seksi Beranda
             </h2>
             <span className="px-2 py-0.5 text-[11px] font-medium rounded-full bg-accent-soft border border-accent-border text-accent-ink tabular-nums">
               {enabledCount}/{home.sections.length} tampil

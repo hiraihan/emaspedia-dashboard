@@ -9,11 +9,11 @@
  *
  * Image fields convention:
  * - Any `imageUrl` or `logoUrl` field defaults to `''`, which means
- *   "use the built-in bundled asset" (`logo.png`, `storefront.webp`,
+ *   "use the built-in bundled asset" (`logo.png`, `storefront-interior.jpg`,
  *   `xrf-analyzer.jpg`, `logo-brand.webp`, `gold-detail.jpg`).
  * - A non-empty string is treated as a URL override.
  * - Note for Hero: `home.hero.imageUrl` (when non-empty) overrides bundled
- *   `storefront.webp`; do not replace `storefront.webp` with the legacy seeded
+ *   `storefront-interior.jpg`; do not replace `storefront-interior.jpg` with the legacy seeded
  *   `hero.heroImage` (`/assets/images/hero_gold_atelier_1797324171065.jpg`).
  *
  * Split-accent heading convention:
@@ -46,12 +46,11 @@
 export const HOME_SECTION_IDS = Object.freeze([
   'hero',
   'priceTicker',
-  'trustStats',
   'pricePreview',
   'features',
   'calculator',
-  'aboutPreview',
   'testimonials',
+  'aboutPreview',
   'branches',
   'contactCta',
 ] as const);
@@ -81,7 +80,9 @@ export const CMS_ICON_NAMES = Object.freeze([
   'Compass',
   'Eye',
   'Gem',
+  'GoldBar',
   'HandCoins',
+  'Heart',
   'HeartHandshake',
   'Info',
   'Mail',
@@ -127,13 +128,6 @@ export interface CmsIconStatItem extends CmsToggleItem {
 export interface CmsKpiItem extends CmsToggleItem {
   value: string;
   label: string;
-}
-
-export interface CmsTrustStatItem extends CmsToggleItem {
-  value: string;
-  suffix: string;
-  label: string;
-  description: string;
 }
 
 export interface CmsIconCardItem extends CmsToggleItem {
@@ -216,6 +210,8 @@ export interface HomeHeroCustomization {
   imageAlt: string;
   primaryCtaHref: string;
   secondaryCtaHref: string;
+  tertiaryCtaLabel: string;
+  tertiaryCtaHref: string;
   miniStats: CmsIconStatItem[];
   badges: CmsIconLabelItem[];
   showPriceCard: boolean;
@@ -229,10 +225,6 @@ export interface HomePriceTickerCustomization {
   buybackPrefix: string;
 }
 
-export interface HomeTrustStatsCustomization {
-  items: CmsTrustStatItem[];
-}
-
 export interface HomePricePreviewCustomization {
   eyebrow: string;
   title: string;
@@ -244,6 +236,10 @@ export interface HomePricePreviewCustomization {
   ctaHref: string;
   chartLabel: string;
   chartFootnote: string;
+  tableEyebrow: string;
+  tableTitle: string;
+  tableDescription: string;
+  tableDisclaimer: string;
 }
 
 export interface HomeFeaturesSpotlightCustomization {
@@ -341,7 +337,6 @@ export interface HomeCustomization {
   sections: HomeSectionEntry[];
   hero: HomeHeroCustomization;
   priceTicker: HomePriceTickerCustomization;
-  trustStats: HomeTrustStatsCustomization;
   pricePreview: HomePricePreviewCustomization;
   features: HomeFeaturesCustomization;
   calculator: HomeCalculatorCustomization;
@@ -662,7 +657,7 @@ export const DEFAULT_SITE_CUSTOMIZATION: SiteCustomization = deepFreeze<SiteCust
   schemaVersion: 1,
 
   appearance: {
-    defaultTheme: 'dark',
+    defaultTheme: 'light',
     allowVisitorThemeSwitch: true,
     logoUrl: '',
     logoWordmark: 'EMASPEDIA',
@@ -729,37 +724,50 @@ export const DEFAULT_SITE_CUSTOMIZATION: SiteCustomization = deepFreeze<SiteCust
     sections: [
       { id: 'hero', enabled: true },
       { id: 'priceTicker', enabled: true },
-      { id: 'trustStats', enabled: true },
       { id: 'pricePreview', enabled: true },
-      { id: 'features', enabled: true },
       { id: 'calculator', enabled: true },
-      { id: 'aboutPreview', enabled: true },
-      { id: 'testimonials', enabled: true },
+      { id: 'features', enabled: true },
       { id: 'branches', enabled: true },
+      { id: 'testimonials', enabled: true },
+      { id: 'aboutPreview', enabled: true },
       { id: 'contactCta', enabled: true },
     ],
 
     hero: {
       kicker: '',
       imageUrl: '',
-      imageAlt: 'Cabang Emaspedia saat malam hari',
-      primaryCtaHref: '/harga-emas',
+      imageAlt: 'Interior gerai Emaspedia dengan logo di dinding',
+      primaryCtaHref: '#tabel-harga',
       secondaryCtaHref: '/kalkulator',
+      tertiaryCtaLabel: 'Cek Lokasi Terdekat Kami',
+      tertiaryCtaHref: '/lokasi-cabang',
       miniStats: [
-        { id: 'hero-stat-exp', icon: 'Gem', value: '6+', label: 'Tahun pengalaman', enabled: true },
-        { id: 'hero-stat-xrf', icon: 'ScanLine', value: 'XRF', label: 'Uji kadar', enabled: true },
+        { id: 'hero-stat-fast', icon: 'Clock', value: 'Transaksi', label: '15 menit dana cair', enabled: true },
+        { id: 'hero-stat-xrf', icon: 'ScanLine', value: 'Mesin XRF', label: 'Cek kadar gratis', enabled: true },
         {
           id: 'hero-stat-nosurat',
-          icon: 'HandCoins',
-          value: 'Bisa',
-          label: 'Jual emas tanpa surat',
+          icon: 'Gem',
+          value: 'Perhiasan / Batangan',
+          label: 'Terima segala kondisi emas',
+          enabled: true,
+        },
+        { id: 'hero-stat-exp', icon: 'Heart', value: '8+', label: 'Terpercaya lebih dari 8 tahun', enabled: true },
+        {
+          id: 'hero-stat-price',
+          icon: 'TrendingUp',
+          value: 'Harga tinggi',
+          label: 'Bandingkan di tempat lain, harga yang lain',
+          enabled: true,
+        },
+        {
+          id: 'hero-stat-privacy',
+          icon: 'ShieldCheck',
+          value: 'Keamanan',
+          label: 'Menjaga privasi customer',
           enabled: true,
         },
       ],
-      badges: [
-        { id: 'hero-badge-sni', icon: 'BadgeCheck', label: 'SNI Standard', enabled: true },
-        { id: 'hero-badge-branches', icon: 'MapPin', label: '{branchCount} cabang resmi', enabled: true },
-      ],
+      badges: [],
       showPriceCard: true,
       priceCardLabel: 'Harga 1 gram · 24K',
       priceCardLinkLabel: 'Hari ini',
@@ -769,44 +777,6 @@ export const DEFAULT_SITE_CUSTOMIZATION: SiteCustomization = deepFreeze<SiteCust
     priceTicker: {
       badgeLabel: 'Harga Hari Ini',
       buybackPrefix: 'Buyback',
-    },
-
-    trustStats: {
-      items: [
-        {
-          id: 'trust-experience',
-          value: '6',
-          suffix: '+',
-          label: 'Tahun pengalaman',
-          description: 'Melayani pembeli dan penjual emas sejak 2020.',
-          enabled: true,
-        },
-        {
-          id: 'trust-xrf',
-          value: '100',
-          suffix: '%',
-          label: 'Emas diuji XRF',
-          description: 'Setiap emas melewati uji kadar dengan mesin XRF sebelum transaksi.',
-          enabled: true,
-        },
-        {
-          id: 'trust-no-cert',
-          value: 'Bisa',
-          suffix: '',
-          label: 'Jual emas tanpa surat',
-          description:
-            'Emas tanpa surat atau sertifikat tetap kami terima, dengan kadar yang diuji XRF di depan Anda.',
-          enabled: true,
-        },
-        {
-          id: 'trust-branches',
-          value: '{branchCount}',
-          suffix: '',
-          label: 'Cabang resmi',
-          description: '{branchNames}.',
-          enabled: true,
-        },
-      ],
     },
 
     pricePreview: {
@@ -837,6 +807,12 @@ export const DEFAULT_SITE_CUSTOMIZATION: SiteCustomization = deepFreeze<SiteCust
       ctaHref: '/harga-emas',
       chartLabel: 'Emas 24K / gram',
       chartFootnote: '*Acuan harga resmi per gram dari dashboard Emaspedia.',
+      tableEyebrow: 'Pricelist Update Hari Ini',
+      tableTitle: 'Harga Emas Perhiasan & Logam Mulia',
+      tableDescription:
+        'Kami pastikan harga kami tertinggi dibandingkan tempat lain, negosiasikan apabila diperlukan.',
+      tableDisclaimer:
+        'Seluruh harga merupakan acuan per gram. Konfirmasi transaksi final dilakukan oleh advisor Emaspedia.',
     },
 
     features: {
@@ -848,48 +824,57 @@ export const DEFAULT_SITE_CUSTOMIZATION: SiteCustomization = deepFreeze<SiteCust
       linkLabel: 'Kenali standar kami',
       linkHref: '/tentang',
       spotlight: {
-        icon: 'BadgeCheck',
+        icon: 'ScanLine',
         imageUrl: '',
-        title: 'Kemurnian tanpa kompromi',
+        title: 'Mesin XRF, cek kadar gratis',
         description:
-          'Setiap gram emas Emaspedia melewati uji kadar dengan mesin XRF dan disertai sertifikat. Anda tidak hanya membeli logam mulia — Anda memiliki kepastian.',
+          'Setiap emas yang Anda bawa diuji kadar dengan mesin XRF di depan mata Anda — tanpa biaya, tanpa merusak perhiasan, dan hasilnya bisa langsung Anda lihat. Kadar dan berat menjadi dasar perhitungan yang jujur, bukan perkiraan.',
         tags: [
           { id: 'spot-tag-1', label: 'XRF Analyzer', enabled: true },
-          { id: 'spot-tag-2', label: '99,99% Fine Gold', enabled: true },
-          { id: 'spot-tag-3', label: 'Sertifikat Digital', enabled: true },
+          { id: 'spot-tag-2', label: 'Cek Kadar Gratis', enabled: true },
+          { id: 'spot-tag-3', label: 'Tanpa Merusak Emas', enabled: true },
         ],
-        footerCaption: 'Fine gold 999.9 · sejak 2020',
+        footerCaption: 'Uji kadar akurat · gratis untuk Anda',
       },
       items: [
         {
-          id: 'feat-buyback',
-          icon: 'ArrowLeftRight',
-          title: 'Buyback transparan',
+          id: 'feat-fast',
+          icon: 'Clock',
+          title: 'Transaksi 15 menit, dana cair',
           description:
-            'Nilai buyback dihitung di depan Anda, tanpa potongan tersembunyi. Dana dibayarkan pada hari yang sama.',
+            'Setelah kadar dan berat disepakati, proses pembayaran berlangsung cepat — sekitar 15 menit dan dana langsung cair, tunai maupun transfer. Tidak perlu menunggu berjam-jam untuk menjual emas Anda.',
           enabled: true,
         },
         {
-          id: 'feat-xrf',
-          icon: 'ScanLine',
-          title: 'Uji kadar XRF',
-          description:
-            'Setiap emas diuji dengan mesin XRF di depan Anda. Kadar terbaca akurat tanpa merusak koleksi.',
-          enabled: true,
-        },
-        {
-          id: 'feat-private',
+          id: 'feat-gold',
           icon: 'Gem',
-          title: 'Layanan privat',
+          title: 'Perhiasan / Batangan',
           description:
-            'Konsultasi satu lawan satu di ruang cabang yang tenang, atau dari rumah melalui video call.',
+            'Kami menerima perhiasan, logam mulia batangan, maupun emas dalam kondisi apa pun — dengan atau tanpa surat. Semua dihitung berdasarkan kadar dan berat, bukan bentuk fisiknya.',
           enabled: true,
         },
         {
-          id: 'feat-branches',
-          icon: 'MapPin',
-          title: 'Empat cabang resmi',
-          description: 'Seturan, Godean, Magelang, dan Klaten — dekat dengan tempat Anda.',
+          id: 'feat-trust',
+          icon: 'Heart',
+          title: '8+ Terpercaya lebih dari 8 tahun',
+          description:
+            'Lebih dari 8 tahun melayani jual-beli emas di Seturan, Godean, Magelang, dan Klaten. Kepercayaan pelanggan dibangun dari transaksi yang jelas, harga terbuka, dan layanan yang konsisten.',
+          enabled: true,
+        },
+        {
+          id: 'feat-price',
+          icon: 'TrendingUp',
+          title: 'Harga tinggi',
+          description:
+            'Harga beli emas kami bersaing dan mengikuti pergerakan harga pasar harian. Bandingkan di tempat lain — kami siap menunjukkan perhitungannya secara terbuka di depan Anda.',
+          enabled: true,
+        },
+        {
+          id: 'feat-secure',
+          icon: 'ShieldCheck',
+          title: 'Keamanan, menjaga privasi customer',
+          description:
+            'Transaksi dilakukan di ruang cabang yang nyaman dan diskusi bersifat privat. Data serta nominal transaksi Anda dijaga kerahasiaannya — kami fokus pada kebutuhan Anda, bukan sekadar jual-beli.',
           enabled: true,
         },
       ],
@@ -897,10 +882,10 @@ export const DEFAULT_SITE_CUSTOMIZATION: SiteCustomization = deepFreeze<SiteCust
 
     calculator: {
       eyebrow: 'Kalkulator Emas',
-      title: 'Tahu nilai emas Anda\ndalam',
-      titleAccent: 'hitungan detik.',
+      title: 'Perkirakan Nilai Emas Anda',
+      titleAccent: 'Dalam Hitungan Detik',
       description:
-        'Perkirakan nilai logam mulia batangan maupun perhiasan sebelum Anda mengambil keputusan.',
+        'Kalkulator emas di bawah ini mengikuti harga realtime toko kami di semua cabang.',
       ctaLabel: 'Buka Kalkulator Lengkap',
       ctaHref: '/kalkulator',
       points: [
@@ -992,10 +977,10 @@ export const DEFAULT_SITE_CUSTOMIZATION: SiteCustomization = deepFreeze<SiteCust
 
     branches: {
       eyebrow: 'Lokasi Cabang',
-      title: 'Temui kami di',
-      titleAccent: 'cabang terdekat.',
+      title: 'Kami Tunggu Kedatangan Anda di',
+      titleAccent: 'Cabang Terdekat Kami',
       description:
-        'Ruang privat untuk melihat koleksi, berkonsultasi, atau menguji kadar emas dengan mesin XRF sebelum buyback.',
+        'Ruang private yang aman dan nyaman untuk berkonsultasi, edukasi, dan mengecek kadar secara gratis sebelum memutuskan menjual emas Anda di tempat kami.',
       linkLabel: 'Semua cabang',
       linkHref: '/lokasi-cabang',
       maxDisplayed: 4,
@@ -1015,7 +1000,6 @@ export const DEFAULT_SITE_CUSTOMIZATION: SiteCustomization = deepFreeze<SiteCust
       showPhoneCta: true,
       assurances: [
         { id: 'cta-asr-1', label: 'Uji Kadar XRF', enabled: true },
-        { id: 'cta-asr-2', label: 'SNI Standard', enabled: true },
         { id: 'cta-asr-3', label: 'Buyback hari yang sama', enabled: true },
       ],
     },
@@ -1390,7 +1374,7 @@ export const DEFAULT_SITE_CUSTOMIZATION: SiteCustomization = deepFreeze<SiteCust
           'Kami menjaga rantai pasok, verifikasi, dan layanan purna jual dengan standar yang sama seperti kami memilih setiap koleksi.',
         ctaLabel: 'Mulai Konsultasi',
         ctaHref: '/kontak',
-        badgeText: 'Uji Kadar XRF · SNI Standard',
+        badgeText: 'Uji Kadar XRF · 100%',
       },
     },
 

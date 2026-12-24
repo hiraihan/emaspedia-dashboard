@@ -1605,7 +1605,10 @@ export function PagesEditor({
                       }
                     />
                   </Field>
-                  <Field label="Label Koordinat Peta">
+                  <Field
+                    label="Label Koordinat Peta (Opsional / Legacy)"
+                    description="Website kini memakai embed Google Maps asli per cabang."
+                  >
                     <TextInput
                       value={p.mapCoordinates}
                       onChange={(mapCoordinates) => patch({ mapCoordinates })}

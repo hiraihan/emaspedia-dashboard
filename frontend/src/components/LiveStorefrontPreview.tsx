@@ -8,15 +8,11 @@ import {
   CheckCircle2,
   Clock,
   ExternalLink,
-  Gem,
   Globe,
   Layers,
-  MapPin,
+  MessageCircle,
   Monitor,
-  Phone,
   RefreshCw,
-  ScanLine,
-  ShieldCheck,
   Smartphone,
   Sparkles,
   Star,
@@ -30,9 +26,10 @@ import type {
   SiteSettings,
   Testimonial,
 } from '../types/dashboard';
-import { formatIDR, stripPurityPercent } from '../utils/format';
+import { formatIDR } from '../utils/format';
 import { publicAssetUrl } from '../utils/assets';
 import { fillTemplate, mergeSiteCustomization } from '../data/siteCustomization';
+import { renderCmsIcon } from './cms/primitives';
 import { resolvePublicWebOrigin } from './cms/StudioPreviewPane';
 
 interface LiveStorefrontPreviewProps {
@@ -434,8 +431,8 @@ export function LiveStorefrontPreview({
               <div className="flex shrink-0 items-center gap-2.5">
                 {viewport === 'desktop' && customization.header.showPhone && (
                   <span className="hidden xl:inline-flex items-center gap-1.5 font-mono text-[11px] text-[#B8B8B8]/80 whitespace-nowrap">
-                    <Phone className="w-3.5 h-3.5 text-[#D4AF37]" />
-                    {siteSettings.phoneDisplay}
+                    <MessageCircle className="w-3.5 h-3.5 text-[#D4AF37]" />
+                    {siteSettings.whatsappDisplay}
                   </span>
                 )}
                 {customization.header.ctaVisible && (
@@ -475,9 +472,9 @@ export function LiveStorefrontPreview({
                 src={
                   customization.home.hero.imageUrl.trim()
                     ? publicAssetUrl(customization.home.hero.imageUrl.trim())
-                    : publicAssetUrl('/brand/storefront.webp')
+                    : publicAssetUrl('/brand/storefront-interior.jpg')
                 }
-                alt={customization.home.hero.imageAlt || 'Cabang Emaspedia'}
+                alt={customization.home.hero.imageAlt || 'Interior gerai Emaspedia dengan logo di dinding'}
                 className="absolute inset-0 h-full w-full object-cover object-center opacity-75"
               />
               <div
@@ -536,25 +533,22 @@ export function LiveStorefrontPreview({
                       </button>
                     </div>
 
-                    <div className="mt-6 flex flex-wrap items-center gap-6">
-                      {[
-                        { icon: Gem, val: '6+', label: 'Tahun pengalaman' },
-                        { icon: ScanLine, val: 'XRF', label: 'Uji kadar' },
-                        { icon: ShieldCheck, val: '99,99%', label: 'Kemurnian emas' },
-                      ].map((s) => {
-                        const Icon = s.icon;
-                        return (
-                          <div key={s.label} className="flex items-start gap-2">
-                            <Icon className="w-4 h-4 text-[#D4AF37]/80 mt-0.5" />
-                            <div>
-                              <p className="text-sm font-semibold text-white leading-none">{s.val}</p>
-                              <p className="mt-1 font-mono text-[8.5px] tracking-[0.08em] text-[#B8B8B8]/70 uppercase">
+                    <div className="mt-6 grid grid-cols-2 sm:grid-cols-3 gap-x-4 gap-y-4">
+                      {customization.home.hero.miniStats
+                        .filter((s) => s.enabled !== false)
+                        .map((s) => (
+                          <div key={s.id} className="flex items-start gap-2">
+                            <span className="grid h-7 w-7 shrink-0 place-items-center rounded-md border border-[#D4AF37]/30 bg-[#D4AF37]/10 text-[#F2D675]">
+                              {renderCmsIcon(s.icon, 'w-3.5 h-3.5')}
+                            </span>
+                            <div className="min-w-0">
+                              <p className="text-xs font-semibold text-white leading-tight">{s.value}</p>
+                              <p className="mt-0.5 font-mono text-[8.5px] leading-snug tracking-[0.06em] text-[#B8B8B8]/75 uppercase">
                                 {s.label}
                               </p>
                             </div>
                           </div>
-                        );
-                      })}
+                        ))}
                     </div>
                   </div>
 
@@ -608,29 +602,6 @@ export function LiveStorefrontPreview({
               </div>
             )}
 
-            {/* TrustStats Bar */}
-            <div
-              className={`border-b border-white/[0.06] px-6 sm:px-10 py-8 grid gap-6 ${
-                viewport === 'mobile' ? 'grid-cols-2' : 'grid-cols-4'
-              }`}
-            >
-              {[
-                { val: '6+', label: 'Tahun pengalaman' },
-                { val: '100%', label: 'Emas diuji XRF' },
-                { val: '99,99%', label: 'Kemurnian emas' },
-                { val: String(visibleBranches.length), label: 'Cabang resmi' },
-              ].map((st) => (
-                <div key={st.label}>
-                  <p className="text-2xl sm:text-3xl font-medium bg-gradient-to-r from-[#F7E7A8] via-[#F2D675] to-[#AA8428] bg-clip-text text-transparent">
-                    {st.val}
-                  </p>
-                  <p className="mt-1.5 font-mono text-[9px] tracking-[0.14em] text-[#B8B8B8]/70 uppercase">
-                    {st.label}
-                  </p>
-                </div>
-              ))}
-            </div>
-
             {/* Live Gold Price Table Section */}
             <div className="p-6 sm:p-10 border-b border-white/[0.06] bg-[#0E0E0E]">
               <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4 mb-5">
@@ -680,7 +651,7 @@ export function LiveStorefrontPreview({
                   <tbody className="divide-y divide-white/[0.06]">
                     {filteredPrices.map((row) => {
                       const diff = row.sellPrice - row.previousSellPrice;
-                      const cleanPurityLabel = stripPurityPercent(row.purityLabel);
+                      const cleanPurityLabel = row.purityLabel;
                       return (
                         <tr key={row.id} className="hover:bg-[#D4AF37]/[0.04]">
                           <td className="py-3 px-4">
@@ -846,10 +817,9 @@ export function LiveStorefrontPreview({
                 </div>
                 <div className="space-y-1 text-[11px] font-mono">
                   <p className="text-white/80">{siteSettings.email}</p>
-                  <p className="text-[#F2D675]">{siteSettings.phoneDisplay}</p>
-                  <p className="flex items-center gap-1.5 text-[#B8B8B8]/60">
-                    <MapPin className="w-3 h-3 text-[#D4AF37]" />
-                    {siteSettings.operationalHours}
+                  <p className="flex items-center gap-1.5 text-[#F2D675]">
+                    <MessageCircle className="w-3 h-3 text-[#D4AF37]" />
+                    WhatsApp {siteSettings.whatsappDisplay}
                   </p>
                 </div>
               </div>

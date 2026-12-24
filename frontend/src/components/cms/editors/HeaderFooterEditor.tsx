@@ -71,7 +71,7 @@ export function HeaderFooterEditor({
             tone: header.ctaVisible ? 'accent' : 'neutral',
           },
           {
-            label: header.showPhone ? 'Telepon tampil' : 'Telepon disembunyikan',
+            label: header.showPhone ? 'WhatsApp tampil' : 'WhatsApp disembunyikan',
             tone: header.showPhone ? 'positive' : 'neutral',
           },
         ]}
@@ -156,8 +156,8 @@ export function HeaderFooterEditor({
           <Toggle
             checked={header.showPhone}
             onChange={(showPhone) => patchHeader({ showPhone })}
-            label="Tampilkan Nomor Telepon di Header"
-            description={`Menampilkan ${siteSettings.phoneDisplay || 'nomor telepon cabang'} di sebelah tombol CTA pada layar lebar.`}
+            label="Tampilkan Kontak WhatsApp di Header"
+            description={`Menampilkan WhatsApp cabang utama (${siteSettings.whatsappDisplay || '0895-2917-7177'}) di sebelah tombol CTA pada layar lebar.`}
           />
 
           <div className="pt-3 border-t border-edge-subtle space-y-3.5">

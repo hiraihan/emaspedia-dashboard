@@ -144,8 +144,8 @@ func TestHealthAndBootstrapAndETag(t *testing.T) {
 	if err := json.Unmarshal(rr.Body.Bytes(), &boot); err != nil {
 		t.Fatalf("unmarshal bootstrap: %v", err)
 	}
-	if len(boot.GoldPrices) != 17 {
-		t.Fatalf("expected 17 gold prices, got %d", len(boot.GoldPrices))
+	if len(boot.GoldPrices) != 19 {
+		t.Fatalf("expected 19 gold prices, got %d", len(boot.GoldPrices))
 	}
 	if len(boot.PriceHistory) != 3 {
 		t.Fatalf("expected 3 price history rows, got %d", len(boot.PriceHistory))
@@ -332,8 +332,8 @@ func TestPublishPricesCustomKaratAndRevert(t *testing.T) {
 	if err := json.Unmarshal(pubRR.Body.Bytes(), &pubResp); err != nil {
 		t.Fatalf("unmarshal publish response: %v", err)
 	}
-	if len(pubResp.GoldPrices) != 18 {
-		t.Fatalf("expected 18 karats after custom add, got %d", len(pubResp.GoldPrices))
+	if len(pubResp.GoldPrices) != 20 {
+		t.Fatalf("expected 20 karats after custom add, got %d", len(pubResp.GoldPrices))
 	}
 	if pubResp.GoldPrices[0].PreviousSellPrice != orig24Sell {
 		t.Fatalf("expected previousSellPrice %d, got %d", orig24Sell, pubResp.GoldPrices[0].PreviousSellPrice)
@@ -357,7 +357,7 @@ func TestPublishPricesCustomKaratAndRevert(t *testing.T) {
 	_ = json.Unmarshal(prodRR.Body.Bytes(), &createdProd)
 
 	delFailRR := doAuthReq(t, r, cookie, http.MethodPut, "/api/v1/prices/publish", model.PublishPricesRequest{
-		Prices: pubResp.GoldPrices[:17],
+		Prices: pubResp.GoldPrices[:19],
 		Note:   "Should fail because karat is in use",
 	})
 	if delFailRR.Code != http.StatusConflict {
@@ -368,7 +368,7 @@ func TestPublishPricesCustomKaratAndRevert(t *testing.T) {
 		t.Fatalf("delete product failed: %d", rr.Code)
 	}
 	delOkRR := doAuthReq(t, r, cookie, http.MethodPut, "/api/v1/prices/publish", model.PublishPricesRequest{
-		Prices: pubResp.GoldPrices[:17],
+		Prices: pubResp.GoldPrices[:19],
 		Note:   "Remove unused custom karat",
 	})
 	if delOkRR.Code != http.StatusOK {
@@ -512,7 +512,7 @@ func TestPublicEndpointsAndEmaspediaContentCRUD(t *testing.T) {
 	if err := json.Unmarshal(pubRR.Body.Bytes(), &pubData); err != nil {
 		t.Fatalf("unmarshal public site-data: %v", err)
 	}
-	if len(pubData.Menus) != 7 || len(pubData.GoldPrices) != 17 || len(pubData.Branches) != 4 || len(pubData.Testimonials) != 6 {
+	if len(pubData.Menus) != 7 || len(pubData.GoldPrices) != 19 || len(pubData.Branches) != 4 || len(pubData.Testimonials) != 6 {
 		t.Fatalf("unexpected public site-data counts: menus=%d prices=%d branches=%d testi=%d",
 			len(pubData.Menus), len(pubData.GoldPrices), len(pubData.Branches), len(pubData.Testimonials))
 	}

@@ -25,6 +25,7 @@ import {
   Gift,
   Globe,
   HandCoins,
+  Heart,
   HeartHandshake,
   HelpCircle,
   Image as ImageIcon,
@@ -1074,7 +1075,28 @@ export function MediaPicker({
 /* IconSelect (Lucide icon map + searchable picker)                           */
 /* -------------------------------------------------------------------------- */
 
-export const CMS_ICON_MAP: Record<string, LucideIcon> = {
+function GoldBar({ className = 'w-4 h-4', ...props }: React.SVGProps<SVGSVGElement>) {
+  return (
+    <svg
+      xmlns="http://www.w3.org/2000/svg"
+      viewBox="0 0 24 24"
+      fill="none"
+      stroke="currentColor"
+      strokeWidth={1.5}
+      strokeLinecap="round"
+      strokeLinejoin="round"
+      className={className}
+      {...props}
+    >
+      <path d="M8.5 5h7l5.2 12.2a1.2 1.2 0 0 1-1.1 1.8H4.4a1.2 1.2 0 0 1-1.1-1.8z" />
+      <path d="M6.5 10.5h11" />
+    </svg>
+  );
+}
+
+type CmsIconComponent = LucideIcon | React.ComponentType<React.SVGProps<SVGSVGElement>>;
+
+export const CMS_ICON_MAP: Record<string, CmsIconComponent> = {
   ArrowLeft,
   ArrowLeftRight,
   ArrowRight,
@@ -1094,7 +1116,9 @@ export const CMS_ICON_MAP: Record<string, LucideIcon> = {
   Gem,
   Gift,
   Globe,
+  GoldBar,
   HandCoins,
+  Heart,
   HeartHandshake,
   HelpCircle,
   Info,

@@ -477,7 +477,7 @@ export function ContentManagerView({
   const compactHeroImageSrc =
     heroImageTrimmed && !isUnsafeUrl(heroImageTrimmed) && !heroPreviewImgBroken
       ? publicAssetUrl(heroImageTrimmed)
-      : publicAssetUrl('/brand/storefront.webp');
+      : publicAssetUrl('/brand/storefront-interior.jpg');
 
   const editorProps: CmsEditorProps = useMemo(
     () => ({
@@ -737,8 +737,8 @@ export function ContentManagerView({
                     mediaPresets={mediaPresets}
                     label="Gambar Latar Hero"
                     description="Pilih foto studio bawaan atau masukkan URL gambar khusus untuk latar Hero."
-                    defaultLabel="Menggunakan gambar latar bawaan (storefront)"
-                    defaultPreviewUrl={publicAssetUrl('/brand/storefront.webp')}
+                    defaultLabel="Menggunakan gambar latar bawaan (storefront-interior.jpg)"
+                    defaultPreviewUrl={publicAssetUrl('/brand/storefront-interior.jpg')}
                   />
                 </div>
 

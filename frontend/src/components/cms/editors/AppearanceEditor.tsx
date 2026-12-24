@@ -24,7 +24,7 @@ export function AppearanceEditor({
   const [logoPreviewBroken, setLogoPreviewBroken] = useState(false);
 
   const selectedTheme = getThemeOption(
-    (appearance.defaultTheme as ThemeMode) || 'dark'
+    (appearance.defaultTheme as ThemeMode) || 'light'
   );
 
   useEffect(() => {

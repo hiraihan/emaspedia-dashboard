@@ -879,7 +879,7 @@ export default function App() {
               {/* Compact Reference Price Summary */}
               <div className="mx-4 mt-2 p-3 rounded-xl border border-sidebar-card-border bg-sidebar-card-bg">
                 <p className="text-xs text-sidebar-muted">
-                  Acuan 24K · {base24K?.karat ?? 'Antam 2026'}
+                  Acuan 24K · {base24K?.karat ?? 'Antam 2026 - 2027'}
                 </p>
                 <p className="mt-1 text-base font-semibold font-mono tabular-nums text-sidebar-accent">
                   {base24K ? formatIDR(base24K.sellPrice) : '-'}

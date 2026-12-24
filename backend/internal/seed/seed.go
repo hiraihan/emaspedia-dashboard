@@ -288,25 +288,27 @@ func insertGoldPrices(ctx context.Context, tx *sql.Tx) error {
 		order        int
 		updatedAt    string
 	}{
-		// Logam Mulia (5 seri sesuai kalkulator & halaman harga emas)
-		{"lm-antam-2026", "Antam 2026", "Certicard baru", 0.9999, "Logam Mulia", 1485000, 1372000, 1472500, 1, 0, 1, "16 Des 2026, 09.15"},
-		{"lm-antam-retro", "Antam Retro", "Non-RM", 0.9999, "Logam Mulia", 1463000, 1351000, 1451000, 1, 0, 2, "16 Des 2026, 09.15"},
-		{"lm-antam-old", "Antam Old", "Seri lama", 0.9999, "Logam Mulia", 1440000, 1331000, 1428000, 1, 0, 3, "16 Des 2026, 09.15"},
+		// Logam Mulia (7 seri sesuai kalkulator & halaman harga emas)
+		{"lm-antam-2026", "Antam 2026 - 2027", "Certicard baru", 0.9999, "Logam Mulia", 1485000, 1372000, 1472500, 1, 0, 1, "16 Des 2026, 09.15"},
+		{"lm-antam-retro", "Antam Retro/Non-RM", "Kemasan tahun 2020 kebawah", 0.9999, "Logam Mulia", 1463000, 1351000, 1451000, 1, 0, 2, "16 Des 2026, 09.15"},
+		{"lm-antam-old", "Antam Old", "Berbagai kemasan tahun 2025 kebawah", 0.9999, "Logam Mulia", 1440000, 1331000, 1428000, 1, 0, 3, "16 Des 2026, 09.15"},
 		{"lm-harta-ubs", "Harta / UBS", "Galeri24 & ritel", 0.999, "Logam Mulia", 1455000, 1345000, 1443000, 1, 0, 4, "16 Des 2026, 09.15"},
-		{"lm-brand-lain", "Brand lain", "Tanpa sertifikat", 0.999, "Logam Mulia", 1418000, 1310000, 1406000, 1, 0, 5, "16 Des 2026, 09.15"},
+		{"lm-galeri24", "Galeri24", "Segala jenis merk Galeri24 Pegadaian", 0.999, "Logam Mulia", 1448000, 1338000, 1436000, 1, 0, 5, "16 Des 2026, 09.15"},
+		{"lm-brand-lain", "Brand lain", "Emas batangan berbagai merk kadar 99,99%", 0.999, "Logam Mulia", 1418000, 1310000, 1406000, 1, 0, 6, "16 Des 2026, 09.15"},
+		{"lm-perak", "Perak", "Menerima Perak 99,99% dan Berbagai Kadar lainnya", 0.9999, "Logam Mulia", 32000, 27000, 31500, 1, 0, 7, "16 Des 2026, 09.15"},
 		// Perhiasan (12 kadar karat sesuai kalkulator emaspedia)
-		{"k24", "24K", "", 0.999, "Perhiasan", 1365000, 1262000, 1354000, 1, 0, 6, "16 Des 2026, 09.15"},
-		{"k23", "23K", "", 0.958, "Perhiasan", 1308000, 1209000, 1297000, 1, 0, 7, "16 Des 2026, 09.15"},
-		{"k22", "22K", "", 0.916, "Perhiasan", 1251000, 1157000, 1241000, 1, 0, 8, "16 Des 2026, 09.15"},
-		{"k21", "21K", "", 0.875, "Perhiasan", 1194000, 1104000, 1184000, 1, 0, 9, "16 Des 2026, 09.15"},
-		{"k20", "20K", "", 0.833, "Perhiasan", 1137000, 1052000, 1128000, 1, 0, 10, "16 Des 2026, 09.15"},
-		{"k18", "18K", "", 0.75, "Perhiasan", 1024000, 947000, 1015000, 1, 0, 11, "16 Des 2026, 09.15"},
-		{"k17", "17K", "", 0.708, "Perhiasan", 967000, 894000, 959000, 1, 0, 12, "16 Des 2026, 09.15"},
-		{"k16", "16K", "", 0.667, "Perhiasan", 910000, 841000, 902000, 1, 0, 13, "16 Des 2026, 09.15"},
-		{"k14", "14K", "", 0.585, "Perhiasan", 796000, 736000, 789000, 1, 0, 14, "16 Des 2026, 09.15"},
-		{"k12", "12K", "", 0.50, "Perhiasan", 683000, 631000, 677000, 1, 0, 15, "16 Des 2026, 09.15"},
-		{"k10", "10K", "", 0.417, "Perhiasan", 569000, 526000, 564000, 1, 0, 16, "16 Des 2026, 09.15"},
-		{"k8", "8K", "", 0.333, "Perhiasan", 455000, 421000, 451000, 1, 0, 17, "16 Des 2026, 09.15"},
+		{"k24", "24K", "", 0.999, "Perhiasan", 1365000, 1262000, 1354000, 1, 0, 8, "16 Des 2026, 09.15"},
+		{"k23", "23K", "", 0.958, "Perhiasan", 1308000, 1209000, 1297000, 1, 0, 9, "16 Des 2026, 09.15"},
+		{"k22", "22K", "", 0.916, "Perhiasan", 1251000, 1157000, 1241000, 1, 0, 10, "16 Des 2026, 09.15"},
+		{"k21", "21K", "", 0.875, "Perhiasan", 1194000, 1104000, 1184000, 1, 0, 11, "16 Des 2026, 09.15"},
+		{"k20", "20K", "", 0.833, "Perhiasan", 1137000, 1052000, 1128000, 1, 0, 12, "16 Des 2026, 09.15"},
+		{"k18", "18K", "", 0.75, "Perhiasan", 1024000, 947000, 1015000, 1, 0, 13, "16 Des 2026, 09.15"},
+		{"k17", "17K", "", 0.708, "Perhiasan", 967000, 894000, 959000, 1, 0, 14, "16 Des 2026, 09.15"},
+		{"k16", "16K", "", 0.667, "Perhiasan", 910000, 841000, 902000, 1, 0, 15, "16 Des 2026, 09.15"},
+		{"k14", "14K", "", 0.585, "Perhiasan", 796000, 736000, 789000, 1, 0, 16, "16 Des 2026, 09.15"},
+		{"k12", "12K", "", 0.50, "Perhiasan", 683000, 631000, 677000, 1, 0, 17, "16 Des 2026, 09.15"},
+		{"k10", "10K", "", 0.417, "Perhiasan", 569000, 526000, 564000, 1, 0, 18, "16 Des 2026, 09.15"},
+		{"k8", "8K", "", 0.333, "Perhiasan", 455000, 421000, 451000, 1, 0, 19, "16 Des 2026, 09.15"},
 	}
 
 	var placeholders strings.Builder
@@ -349,7 +351,7 @@ func insertPriceHistory(ctx context.Context, tx *sql.Tx) error {
 		createdAt  int64
 	}{
 		{
-			"hist-1", "lm-antam-2026", "16 Des 2026, 09.15", "Raka Pratama", "Antam 2026",
+			"hist-1", "lm-antam-2026", "16 Des 2026, 09.15", "Raka Pratama", "Antam 2026 - 2027",
 			1472500, 1485000, 1360000, 1372000,
 			"Penyesuaian acuan harga emas 24K & buyback pagi", 1797412500000,
 		},
@@ -472,7 +474,7 @@ func insertSiteSettings(ctx context.Context, tx *sql.Tx) error {
 		"+6289529177177",
 		"0895-2917-7177",
 		"6289529177177",
-		"halo@emaspedia.id",
+		"emaspedia38@gmail.com",
 		"Seturan · Senin – Jumat, 09.30 – 19.00 WIB",
 		"Sabtu 09.30 – 18.00 · Minggu 09.30 – 17.00 WIB",
 		"https://maps.app.goo.gl/pgEvxEXUZeGoVT52A?g_st=ac",
