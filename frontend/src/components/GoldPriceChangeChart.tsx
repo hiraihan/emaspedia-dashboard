@@ -1,11 +1,11 @@
-import { useCallback, useEffect, useMemo, useState } from 'react';
+import { useCallback, useEffect, useId, useMemo, useState } from 'react';
 import {
+  Area,
+  AreaChart,
   Bar,
   BarChart,
   CartesianGrid,
   Cell,
-  Line,
-  LineChart,
   ReferenceLine,
   ResponsiveContainer,
   Tooltip,
@@ -178,6 +178,7 @@ export function GoldPriceChangeChart({
   const [selectedKaratId, setSelectedKaratId] = useState<string>(defaultKaratId);
   const [range, setRange] = useState<PriceChartRange>('30d');
   const [viewMode, setViewMode] = useState<ChartViewMode>('price');
+  const rawGradientId = useId();
 
   const [remoteHistory, setRemoteHistory] = useState<PriceHistoryEntry[]>([]);
   const [fetchedForKaratId, setFetchedForKaratId] = useState<string>('');
@@ -249,6 +250,8 @@ export function GoldPriceChangeChart({
 
   const themeOption = getThemeOption(theme);
   const chartTokens = themeOption.chart;
+  const isDarkTheme = themeOption.polarity === 'dark';
+  const areaGradientId = `price-change-area-${themeOption.id}-${rawGradientId.replace(/:/g, '')}`;
   const tooltipColors: TooltipBoxColors = {
     bg: chartTokens.tooltipBg,
     border: chartTokens.tooltipBorder,
@@ -462,10 +465,25 @@ export function GoldPriceChangeChart({
         ) : viewMode === 'price' ? (
           <div className="h-[264px] sm:h-[288px] w-full min-w-0">
             <ResponsiveContainer width="100%" height="100%" minWidth={0}>
-              <LineChart
+              <AreaChart
                 data={chartData.linePoints}
                 margin={{ top: 12, right: 16, left: 4, bottom: 4 }}
               >
+                <defs>
+                  <linearGradient id={areaGradientId} x1="0" y1="0" x2="0" y2="1">
+                    <stop
+                      offset="0%"
+                      stopColor={chartTokens.primary}
+                      stopOpacity={isDarkTheme ? 0.30 : 0.22}
+                    />
+                    <stop
+                      offset="60%"
+                      stopColor={chartTokens.primary}
+                      stopOpacity={isDarkTheme ? 0.10 : 0.06}
+                    />
+                    <stop offset="100%" stopColor={chartTokens.primary} stopOpacity={0} />
+                  </linearGradient>
+                </defs>
                 <CartesianGrid
                   vertical={false}
                   stroke={chartTokens.grid}
@@ -518,11 +536,12 @@ export function GoldPriceChangeChart({
                   }}
                   content={<PriceLineTooltip colors={tooltipColors} />}
                 />
-                <Line
-                  type="stepAfter"
+                <Area
+                  type="monotone"
                   dataKey="price"
                   stroke={chartTokens.primary}
-                  strokeWidth={2}
+                  strokeWidth={2.2}
+                  fill={`url(#${areaGradientId})`}
                   isAnimationActive={false}
                   dot={
                     showSparseDots
@@ -556,7 +575,7 @@ export function GoldPriceChangeChart({
                     strokeWidth: 2,
                   }}
                 />
-              </LineChart>
+              </AreaChart>
             </ResponsiveContainer>
           </div>
         ) : chartData.deltaBars.length === 0 ? (

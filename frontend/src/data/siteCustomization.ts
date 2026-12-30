@@ -241,6 +241,7 @@ export interface HomePricePreviewCustomization {
   featuredKaratIds: string[];
   ctaLabel: string;
   ctaHref: string;
+  showChart: boolean;
   chartLabel: string;
   chartFootnote: string;
   tableEyebrow: string;
@@ -370,6 +371,7 @@ export interface GoldPricePageCustomization {
     syncedPillLabel: string;
     fallbackPillLabel: string;
   };
+  showChart: boolean;
   chartTitle: string;
   chartFootnote: string;
   table: {
@@ -727,6 +729,7 @@ export const DEFAULT_SITE_CUSTOMIZATION: SiteCustomization = deepFreeze<SiteCust
       featuredKaratIds: ['lm-antam-2026', 'k24', 'k22', 'k18'],
       ctaLabel: 'Lihat Semua Kadar',
       ctaHref: '/harga-emas',
+      showChart: true,
       chartLabel: 'Emas 24K / gram',
       chartFootnote: '*Acuan harga resmi per gram dari dashboard Emaspedia.',
       tableEyebrow: 'Pricelist Update Hari Ini',
@@ -954,6 +957,7 @@ export const DEFAULT_SITE_CUSTOMIZATION: SiteCustomization = deepFreeze<SiteCust
         syncedPillLabel: 'Tersinkron dengan dashboard Emaspedia',
         fallbackPillLabel: 'Acuan harga Emaspedia per gram',
       },
+      showChart: true,
       chartTitle: 'Pergerakan Harga · 24K / Gram',
       chartFootnote: 'Grafik pergerakan acuan 24K per gram untuk referensi pemantauan tren.',
       table: {

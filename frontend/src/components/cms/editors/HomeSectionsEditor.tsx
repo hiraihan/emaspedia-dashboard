@@ -653,6 +653,17 @@ export function HomeSectionsEditor({
                     invalid={Boolean(checkUrl(sec.ctaHref, false))}
                   />
                 </Field>
+              </div>
+              <Toggle
+                checked={sec.showChart}
+                onChange={(showChart) => patchPP({ showChart })}
+                label="Tampilkan Grafik Perubahan Harga Emas"
+              />
+              <div
+                className={`grid grid-cols-1 sm:grid-cols-2 gap-4 ${
+                  !sec.showChart ? 'opacity-65' : ''
+                }`}
+              >
                 <Field label="Label Grafik">
                   <TextInput
                     value={sec.chartLabel}

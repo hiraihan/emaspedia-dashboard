@@ -32,6 +32,7 @@ import {
   SectionCard,
   TextArea,
   TextInput,
+  Toggle,
   TokenHint,
   validateSafeUrl,
 } from '../primitives';
@@ -193,13 +194,23 @@ export function PagesEditor({
               onReset={() => {
                 const def = DEFAULT_SITE_CUSTOMIZATION.pages.goldPrice;
                 patch({
+                  showChart: def.showChart,
                   chartTitle: def.chartTitle,
                   chartFootnote: def.chartFootnote,
                   table: { ...def.table },
                 });
               }}
             >
-              <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+              <Toggle
+                checked={p.showChart}
+                onChange={(showChart) => patch({ showChart })}
+                label="Tampilkan Grafik Perubahan Harga Emas"
+              />
+              <div
+                className={`grid grid-cols-1 sm:grid-cols-2 gap-4 ${
+                  !p.showChart ? 'opacity-65' : ''
+                }`}
+              >
                 <Field label="Judul Grafik">
                   <TextInput
                     value={p.chartTitle}
