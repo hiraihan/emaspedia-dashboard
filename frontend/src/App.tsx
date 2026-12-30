@@ -1062,7 +1062,6 @@ export default function App() {
                     <GoldPriceManagerView
                       publishedPrices={goldPrices}
                       priceHistory={priceHistory}
-                      theme={theme}
                       onPublishPrices={handlePublishPrices}
                       onRevertHistory={handleRevertHistory}
                     />

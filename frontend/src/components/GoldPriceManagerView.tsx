@@ -18,14 +18,11 @@ import {
   X,
 } from 'lucide-react';
 import type { GoldKaratPrice, PriceHistoryEntry } from '../types/dashboard';
-import type { ThemeMode } from '../hooks/useTheme';
 import { formatIDR, stripPurityPercent } from '../utils/format';
-import { GoldPriceChangeChart } from './GoldPriceChangeChart';
 
 interface GoldPriceManagerViewProps {
   publishedPrices: GoldKaratPrice[];
   priceHistory: PriceHistoryEntry[];
-  theme?: ThemeMode;
   onPublishPrices: (updatedPrices: GoldKaratPrice[], note: string) => Promise<void>;
   onRevertHistory: (entry: PriceHistoryEntry) => Promise<void>;
 }
@@ -68,7 +65,6 @@ function buildFormFromRow(row: GoldKaratPrice): KaratFormState {
 export function GoldPriceManagerView({
   publishedPrices,
   priceHistory,
-  theme = 'light',
   onPublishPrices,
   onRevertHistory,
 }: GoldPriceManagerViewProps) {
@@ -571,13 +567,6 @@ export function GoldPriceManagerView({
           </div>
         )}
       </section>
-
-      {/* Gold Price Change Chart */}
-      <GoldPriceChangeChart
-        publishedPrices={publishedPrices}
-        recentHistory={priceHistory}
-        theme={theme}
-      />
 
       {/* Main Editable Karat Price Table */}
       <section className="bg-surface border border-edge rounded-xl overflow-hidden card-elevated">
