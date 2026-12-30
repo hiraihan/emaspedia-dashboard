@@ -17,6 +17,7 @@ import {
   X,
 } from 'lucide-react';
 import type {
+  CmsFaqItem,
   CmsIconCardItem,
   CmsIconLabelItem,
   CmsIconStatItem,
@@ -73,8 +74,8 @@ const HOME_SECTION_META: Record<HomeSectionId, SectionMeta> = {
     icon: <Calculator className="w-4 h-4" />,
   },
   aboutPreview: {
-    title: 'Ringkasan Tentang Kami',
-    description: 'Foto & kutipan brand, dua paragraf kisah, nilai utama, serta dua tombol CTA.',
+    title: 'Ringkasan Tentang Kami & FAQ',
+    description: 'Tajuk tentang Emaspedia, tombol CTA, serta akordeon Tanya Jawab (FAQ) pelanggan.',
     icon: <Layers className="w-4 h-4" />,
   },
   testimonials: {
@@ -206,7 +207,7 @@ export function HomeSectionsEditor({
       case 'aboutPreview':
         return [
           {
-            label: `${home.aboutPreview.values.filter((i) => i.enabled !== false).length} nilai`,
+            label: `${home.aboutPreview.faq.items.filter((i) => i.enabled !== false).length} FAQ`,
             tone: 'neutral',
           },
         ];
@@ -479,22 +480,13 @@ export function HomeSectionsEditor({
               </span>
             </div>
 
-            <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-              <Field label="Label Badge Kiri">
-                <TextInput
-                  value={sec.badgeLabel}
-                  onChange={(badgeLabel) => patchTicker({ badgeLabel })}
-                  placeholder="Harga Hari Ini"
-                />
-              </Field>
-              <Field label="Awalan Harga Buyback">
-                <TextInput
-                  value={sec.buybackPrefix}
-                  onChange={(buybackPrefix) => patchTicker({ buybackPrefix })}
-                  placeholder="Buyback"
-                />
-              </Field>
-            </div>
+            <Field label="Label Badge Kiri">
+              <TextInput
+                value={sec.badgeLabel}
+                onChange={(badgeLabel) => patchTicker({ badgeLabel })}
+                placeholder="Harga Hari Ini"
+              />
+            </Field>
           </div>
         );
       }
@@ -1135,7 +1127,7 @@ export function HomeSectionsEditor({
         );
       }
 
-      /* 7. ABOUT PREVIEW */
+      /* 7. ABOUT PREVIEW + FAQ */
       case 'aboutPreview': {
         const sec = home.aboutPreview;
         const patchAbout = (patch: Partial<typeof sec>) =>
@@ -1143,35 +1135,12 @@ export function HomeSectionsEditor({
             ...d,
             home: { ...d.home, aboutPreview: { ...d.home.aboutPreview, ...patch } },
           }));
+        const patchFaq = (patch: Partial<typeof sec.faq>) =>
+          patchAbout({ faq: { ...sec.faq, ...patch } });
 
         return (
           <div className="space-y-4">
-            <FieldsetGroup title="Visual & Kutipan Brand">
-              <MediaPicker
-                value={sec.imageUrl}
-                onChange={(imageUrl) => patchAbout({ imageUrl })}
-                mediaPresets={mediaPresets}
-                label="Gambar Seksi Tentang Kami"
-                defaultLabel="Menggunakan visual brand bawaan (logo-brand.webp)"
-                skipValidation={!isEnabled}
-              />
-              <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-                <Field label="Teks Alternatif Gambar (Alt Text)">
-                  <TextInput
-                    value={sec.imageAlt}
-                    onChange={(imageAlt) => patchAbout({ imageAlt })}
-                  />
-                </Field>
-                <Field label="Kutipan Brand">
-                  <TextInput
-                    value={sec.quote}
-                    onChange={(quote) => patchAbout({ quote })}
-                  />
-                </Field>
-              </div>
-            </FieldsetGroup>
-
-            <FieldsetGroup title="Teks Kisah & Tombol CTA">
+            <FieldsetGroup title="Teks Tentang Kami & Tombol CTA">
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                 <Field label="Eyebrow">
                   <TextInput
@@ -1192,18 +1161,11 @@ export function HomeSectionsEditor({
                   onChange={(title) => patchAbout({ title })}
                 />
               </Field>
-              <Field label="Paragraf 1">
+              <Field label="Deskripsi Pembuka">
                 <TextArea
                   rows={3}
                   value={sec.paragraph1}
                   onChange={(paragraph1) => patchAbout({ paragraph1 })}
-                />
-              </Field>
-              <Field label="Paragraf 2">
-                <TextArea
-                  rows={3}
-                  value={sec.paragraph2}
-                  onChange={(paragraph2) => patchAbout({ paragraph2 })}
                 />
               </Field>
 
@@ -1237,40 +1199,63 @@ export function HomeSectionsEditor({
               </div>
             </FieldsetGroup>
 
-            <FieldsetGroup title="Nilai Utama (Values)">
-              <ArrayItemsEditor<CmsIconCardItem>
-                items={sec.values}
-                onChange={(values) => patchAbout({ values })}
-                itemNoun="nilai"
-                addLabel="Tambah Nilai Utama"
+            <FieldsetGroup title="Tanya Jawab Pelanggan (FAQ · Anchor #faq)">
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                <Field label="Eyebrow FAQ">
+                  <TextInput
+                    value={sec.faq.eyebrow}
+                    onChange={(eyebrow) => patchFaq({ eyebrow })}
+                    placeholder="FAQ"
+                  />
+                </Field>
+                <Field label="Label Tombol Penutup WhatsApp">
+                  <TextInput
+                    value={sec.faq.closingCtaLabel}
+                    onChange={(closingCtaLabel) => patchFaq({ closingCtaLabel })}
+                    placeholder="Hubungi Admin"
+                  />
+                </Field>
+              </div>
+              <Field label="Judul Seksi FAQ">
+                <TextInput
+                  value={sec.faq.title}
+                  onChange={(title) => patchFaq({ title })}
+                />
+              </Field>
+              <Field label="Catatan Penutup FAQ">
+                <TextArea
+                  rows={2}
+                  value={sec.faq.closingNote}
+                  onChange={(closingNote) => patchFaq({ closingNote })}
+                />
+              </Field>
+
+              <ArrayItemsEditor<CmsFaqItem>
+                items={sec.faq.items}
+                onChange={(items) => patchFaq({ items })}
+                itemNoun="pertanyaan FAQ"
+                addLabel="Tambah Pertanyaan FAQ"
                 createDefaultItem={(i) => ({
-                  id: `about-prev-val-${i + 1}`,
-                  icon: 'ShieldCheck',
-                  title: 'Nilai Baru',
-                  description: 'Penjelasan singkat nilai perusahaan.',
+                  id: `faq-custom-${i + 1}`,
+                  question: 'Pertanyaan Baru?',
+                  answer: 'Jawaban singkat untuk pelanggan.',
                   enabled: true,
                 })}
-                getRowLabel={(item) => item.title || 'Nilai tanpa judul'}
-                getRowSubtitle={(item) => item.description}
+                getRowLabel={(item) => item.question || 'Pertanyaan kosong'}
+                getRowSubtitle={(item) => item.answer}
                 renderItem={(item, _idx, updateItem) => (
                   <div className="space-y-3">
-                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-                      <IconSelect
-                        value={item.icon}
-                        onChange={(icon) => updateItem({ icon })}
+                    <Field label="Pertanyaan">
+                      <TextInput
+                        value={item.question}
+                        onChange={(question) => updateItem({ question })}
                       />
-                      <Field label="Judul Nilai">
-                        <TextInput
-                          value={item.title}
-                          onChange={(title) => updateItem({ title })}
-                        />
-                      </Field>
-                    </div>
-                    <Field label="Deskripsi">
+                    </Field>
+                    <Field label="Jawaban">
                       <TextArea
-                        rows={2}
-                        value={item.description}
-                        onChange={(description) => updateItem({ description })}
+                        rows={3}
+                        value={item.answer}
+                        onChange={(answer) => updateItem({ answer })}
                       />
                     </Field>
                   </div>

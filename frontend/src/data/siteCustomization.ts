@@ -147,10 +147,17 @@ export interface CmsMilestoneItem extends CmsToggleItem {
   description: string;
 }
 
-export interface FooterServiceLink extends CmsToggleItem {
+export interface CmsFaqItem extends CmsToggleItem {
+  question: string;
+  answer: string;
+}
+
+export interface FooterLink extends CmsToggleItem {
   label: string;
   href: string;
 }
+
+export type FooterServiceLink = FooterLink;
 
 export interface HomeSectionEntry {
   id: HomeSectionId;
@@ -186,10 +193,11 @@ export interface SeoCustomization {
 }
 
 export interface FooterCustomization {
+  description: string;
   navTitle: string;
-  servicesTitle: string;
   contactTitle: string;
-  serviceLinks: FooterServiceLink[];
+  navLinks: FooterLink[];
+  secondaryLinks: FooterLink[];
   showWatermark: boolean;
   watermarkText: string;
   copyrightText: string;
@@ -222,7 +230,6 @@ export interface HomeHeroCustomization {
 
 export interface HomePriceTickerCustomization {
   badgeLabel: string;
-  buybackPrefix: string;
 }
 
 export interface HomePricePreviewCustomization {
@@ -283,16 +290,23 @@ export interface HomeCalculatorCustomization {
   disclaimer: string;
 }
 
+export interface HomeFaqCustomization {
+  eyebrow: string;
+  title: string;
+  items: CmsFaqItem[];
+  closingNote: string;
+  closingCtaLabel: string;
+}
+
 export interface HomeAboutPreviewCustomization {
   imageUrl: string;
   imageAlt: string;
-  quote: string;
   eyebrow: string;
   title: string;
   titleAccent: string;
   paragraph1: string;
   paragraph2: string;
-  values: CmsIconCardItem[];
+  faq: HomeFaqCustomization;
   primaryCtaLabel: string;
   primaryCtaHref: string;
   secondaryCtaLabel: string;
@@ -408,22 +422,6 @@ export interface AboutPageCustomization {
     title: string;
     titleAccent: string;
     description: string;
-    kpis: CmsKpiItem[];
-  };
-  story: {
-    imageUrl: string;
-    imageAlt: string;
-    quote: string;
-    eyebrow: string;
-    title: string;
-    titleAccent: string;
-    paragraph1: string;
-    paragraph2: string;
-    paragraph3: string;
-    primaryCtaLabel: string;
-    primaryCtaHref: string;
-    secondaryCtaLabel: string;
-    secondaryCtaHref: string;
   };
   servicesSection: {
     eyebrow: string;
@@ -432,55 +430,6 @@ export interface AboutPageCustomization {
     description: string;
     items: CmsIconCardItem[];
     perks: CmsTextItem[];
-  };
-  xrfSection: {
-    imageUrl: string;
-    imageAlt: string;
-    overlayTitle: string;
-    overlayDescription: string;
-    eyebrow: string;
-    title: string;
-    titleAccent: string;
-    description: string;
-    points: CmsStepItem[];
-    primaryCtaLabel: string;
-    primaryCtaHref: string;
-    secondaryCtaLabel: string;
-    secondaryCtaHref: string;
-  };
-  visionMission: {
-    eyebrow: string;
-    title: string;
-    description: string;
-    visionLabel: string;
-    visionText: string;
-    missionLabel: string;
-    missions: CmsTextItem[];
-  };
-  valuesSection: {
-    eyebrow: string;
-    title: string;
-    titleAccent: string;
-    description: string;
-    items: CmsIconCardItem[];
-  };
-  journey: {
-    eyebrow: string;
-    title: string;
-    titleAccent: string;
-    description: string;
-    periodLabel: string;
-    milestones: CmsMilestoneItem[];
-  };
-  commitment: {
-    imageUrl: string;
-    eyebrow: string;
-    title: string;
-    titleAccent: string;
-    description: string;
-    ctaLabel: string;
-    ctaHref: string;
-    badgeText: string;
   };
 }
 
@@ -492,24 +441,6 @@ export interface BranchesPageCustomization {
     titleAccent: string;
     description: string;
     pills: CmsIconLabelItem[];
-  };
-  flagshipCardLabel: string;
-  flagshipMapsLinkLabel: string;
-  mapCoordinates: string;
-  privateVisit: {
-    eyebrow: string;
-    title: string;
-    titleAccent: string;
-    description: string;
-    checklist: CmsTextItem[];
-    primaryCtaLabel: string;
-    primaryCtaHref: string;
-  };
-  servicesSection: {
-    eyebrow: string;
-    title: string;
-    description: string;
-    items: CmsIconCardItem[];
   };
 }
 
@@ -552,10 +483,6 @@ export interface ContactPageCustomization {
   quickResponseTitle: string;
   quickResponsePrefix: string;
   quickResponseSuffix: string;
-  mapCardEyebrow: string;
-  mapCardTitle: string;
-  mapCardCtaLabel: string;
-  mapFootnote: string;
   form: {
     eyebrow: string;
     title: string;
@@ -696,19 +623,26 @@ export const DEFAULT_SITE_CUSTOMIZATION: SiteCustomization = deepFreeze<SiteCust
   },
 
   footer: {
-    navTitle: 'Navigasi',
-    servicesTitle: 'Layanan',
+    description:
+      'Emaspedia rekomendasi dari tahun 2020. Tempat terpercaya, aman, nyaman, jual beli emas terdekat dengan harga berani paling tinggi menggunakan metode modern pengecekan penimbangan lebih detail dan akurat.',
+    navTitle: 'Layanan Kami',
     contactTitle: 'Hubungi Kami',
-    serviceLinks: [
-      { id: 'svc-gold-price', label: 'Harga Emas Hari Ini', href: '/harga-emas', enabled: true },
-      { id: 'svc-calculator', label: 'Kalkulator Nilai Emas', href: '/kalkulator', enabled: true },
-      { id: 'svc-buyback', label: 'Buyback & Tukar Tambah', href: '/kontak', enabled: true },
-      { id: 'svc-xrf', label: 'Sertifikasi Kemurnian XRF', href: '/tentang', enabled: true },
+    navLinks: [
+      { id: 'fnav-home', label: 'Beranda Utama', href: '/', enabled: true },
+      { id: 'fnav-gold-price', label: 'Harga Emas Hari Ini', href: '/harga-emas', enabled: true },
+      { id: 'fnav-calculator', label: 'Kalkulator Emas', href: '/kalkulator', enabled: true },
+      { id: 'fnav-testimoni', label: 'Testimoni', href: '/testimoni', enabled: true },
+    ],
+    secondaryLinks: [
+      { id: 'fsec-branches', label: 'Lokasi Cabang Kami', href: '/lokasi-cabang', enabled: true },
+      { id: 'fsec-contact', label: 'Kontak Kami', href: '/kontak', enabled: true },
+      { id: 'fsec-about', label: 'Tentang Kami', href: '/tentang', enabled: true },
+      { id: 'fsec-faq', label: 'Tanya Jawab Customer', href: '/#faq', enabled: true },
     ],
     showWatermark: true,
     watermarkText: 'EMASPEDIA',
     copyrightText: '© {year} Emaspedia. Seluruh hak cipta dilindungi.',
-    bottomNote: 'Harga acuan per gram Emaspedia.',
+    bottomNote: '',
   },
 
   whatsapp: {
@@ -734,7 +668,7 @@ export const DEFAULT_SITE_CUSTOMIZATION: SiteCustomization = deepFreeze<SiteCust
     ],
 
     hero: {
-      kicker: '',
+      kicker: 'Buyback Perhiasan Emas & Logam Mulia',
       imageUrl: '',
       imageAlt: 'Interior gerai Emaspedia dengan logo di dinding',
       primaryCtaHref: '#tabel-harga',
@@ -742,28 +676,34 @@ export const DEFAULT_SITE_CUSTOMIZATION: SiteCustomization = deepFreeze<SiteCust
       tertiaryCtaLabel: 'Cek Lokasi Terdekat Kami',
       tertiaryCtaHref: '/lokasi-cabang',
       miniStats: [
-        { id: 'hero-stat-fast', icon: 'Clock', value: 'Transaksi', label: '15 menit dana cair', enabled: true },
-        { id: 'hero-stat-xrf', icon: 'ScanLine', value: 'Mesin XRF', label: 'Cek kadar gratis', enabled: true },
+        { id: 'hero-stat-fast', icon: 'Clock', value: 'Transaksi Cepat', label: '15 menit dana cair', enabled: true },
         {
           id: 'hero-stat-nosurat',
           icon: 'Gem',
-          value: 'Perhiasan / Batangan',
-          label: 'Terima segala kondisi emas',
+          value: 'Emas & Logam Mulia',
+          label: 'Terima segala jenis dan kondisi emas',
           enabled: true,
         },
-        { id: 'hero-stat-exp', icon: 'Heart', value: '8+', label: 'Terpercaya lebih dari 8 tahun', enabled: true },
         {
           id: 'hero-stat-price',
           icon: 'TrendingUp',
-          value: 'Harga tinggi',
-          label: 'Bandingkan di tempat lain, harga yang lain',
+          value: 'Harga Tinggi',
+          label: 'Bandingkan harga kami, dari tempat lain',
+          enabled: true,
+        },
+        { id: 'hero-stat-xrf', icon: 'ScanLine', value: 'Mesin XRF', label: 'Metode cek kadar alat canggih', enabled: true },
+        {
+          id: 'hero-stat-trust',
+          icon: 'Heart',
+          value: 'Transparan Terpercaya',
+          label: 'Pengecekan, timbang berat langsung di depan Anda',
           enabled: true,
         },
         {
           id: 'hero-stat-privacy',
           icon: 'ShieldCheck',
           value: 'Keamanan',
-          label: 'Menjaga privasi customer',
+          label: 'Transaksi aman & nyaman',
           enabled: true,
         },
       ],
@@ -776,32 +716,14 @@ export const DEFAULT_SITE_CUSTOMIZATION: SiteCustomization = deepFreeze<SiteCust
 
     priceTicker: {
       badgeLabel: 'Harga Hari Ini',
-      buybackPrefix: 'Buyback',
     },
 
     pricePreview: {
       eyebrow: 'Harga Emas Hari Ini',
-      title: 'Harga yang jujur, diperbarui setiap hari.',
+      title: 'Harga Emas Tertinggi Update Setiap Hari',
       titleAccent: '',
-      description:
-        'Kami menampilkan harga beli dan buyback per gram untuk logam mulia dan perhiasan berdampingan, tanpa kejutan.',
-      highlights: [
-        {
-          id: 'pp-hl-1',
-          text: 'Harga beli dan buyback yang transparan untuk semua kadar',
-          enabled: true,
-        },
-        {
-          id: 'pp-hl-2',
-          text: 'Riwayat pergerakan harga hingga satu tahun',
-          enabled: true,
-        },
-        {
-          id: 'pp-hl-3',
-          text: 'Pembaruan acuan harga langsung dari dashboard Emaspedia',
-          enabled: true,
-        },
-      ],
+      description: 'Kami menampilkan harga beli perhiasan emas dan logam mulia dengan transparan.',
+      highlights: [],
       featuredKaratIds: ['lm-antam-2026', 'k24', 'k22', 'k18'],
       ctaLabel: 'Lihat Semua Kadar',
       ctaHref: '/harga-emas',
@@ -812,23 +734,23 @@ export const DEFAULT_SITE_CUSTOMIZATION: SiteCustomization = deepFreeze<SiteCust
       tableDescription:
         'Kami pastikan harga kami tertinggi dibandingkan tempat lain, negosiasikan apabila diperlukan.',
       tableDisclaimer:
-        'Seluruh harga merupakan acuan per gram. Konfirmasi transaksi final dilakukan oleh advisor Emaspedia.',
+        'Seluruh harga merupakan acuan per gram. Konfirmasi harga lebih lanjut dengan menghubungi admin Emaspedia.',
     },
 
     features: {
-      eyebrow: 'Mengapa Emaspedia',
-      title: 'Standar yang membedakan\nsebuah',
-      titleAccent: 'warisan.',
+      eyebrow: 'Mengapa Mempercayakan Emaspedia',
+      title: 'Kami Hadir Memberikan Nilai Lebih Tentang',
+      titleAccent: 'Investasi, Jual & Beli Emas & Logam Mulia',
       description:
-        'Kami percaya kemewahan sejati lahir dari ketenangan: harga yang jelas, kualitas yang bisa dibuktikan, dan layanan yang tidak terburu-buru.',
-      linkLabel: 'Kenali standar kami',
+        'Emaspedia bukan hanya tentang jual beli emas tetapi kami memberikan edukasi saran investasi jangka panjang yang benar-benar aman dan menguntungkan buat Anda yang sedang merencanakan masa depan yang lebih baik',
+      linkLabel: 'Selengkapnya',
       linkHref: '/tentang',
       spotlight: {
         icon: 'ScanLine',
         imageUrl: '',
-        title: 'Mesin XRF, cek kadar gratis',
+        title: 'Mesin Canggih XRF Terbaru',
         description:
-          'Setiap emas yang Anda bawa diuji kadar dengan mesin XRF di depan mata Anda — tanpa biaya, tanpa merusak perhiasan, dan hasilnya bisa langsung Anda lihat. Kadar dan berat menjadi dasar perhitungan yang jujur, bukan perkiraan.',
+          'Pengecekan kadar di tempat. Kami menggunakan mesin XRF terbaru — lebih detail dan akurat, jadi hasil dari uji kadar emas Anda adalah nilai pasti, bukan ilmu perkiraan.',
         tags: [
           { id: 'spot-tag-1', label: 'XRF Analyzer', enabled: true },
           { id: 'spot-tag-2', label: 'Cek Kadar Gratis', enabled: true },
@@ -838,43 +760,27 @@ export const DEFAULT_SITE_CUSTOMIZATION: SiteCustomization = deepFreeze<SiteCust
       },
       items: [
         {
-          id: 'feat-fast',
-          icon: 'Clock',
-          title: 'Transaksi 15 menit, dana cair',
+          id: 'feat-price',
+          icon: 'TrendingUp',
+          title: 'Harga Tinggi 100% Tanpa Potongan',
           description:
-            'Setelah kadar dan berat disepakati, proses pembayaran berlangsung cepat — sekitar 15 menit dan dana langsung cair, tunai maupun transfer. Tidak perlu menunggu berjam-jam untuk menjual emas Anda.',
-          enabled: true,
-        },
-        {
-          id: 'feat-gold',
-          icon: 'Gem',
-          title: 'Perhiasan / Batangan',
-          description:
-            'Kami menerima perhiasan, logam mulia batangan, maupun emas dalam kondisi apa pun — dengan atau tanpa surat. Semua dihitung berdasarkan kadar dan berat, bukan bentuk fisiknya.',
+            'Perhiasan dan emas Anda kami beli dengan harga tinggi sesuai pasaran kadar hari ini. Jika ada yang lebih tinggi dari kami, silakan negosiasikan langsung di kios cabang terdekat di kota Anda.',
           enabled: true,
         },
         {
           id: 'feat-trust',
           icon: 'Heart',
-          title: '8+ Terpercaya lebih dari 8 tahun',
+          title: 'Transparansi, Kepercayaan & Pengalaman',
           description:
-            'Lebih dari 8 tahun melayani jual-beli emas di Seturan, Godean, Magelang, dan Klaten. Kepercayaan pelanggan dibangun dari transaksi yang jelas, harga terbuka, dan layanan yang konsisten.',
-          enabled: true,
-        },
-        {
-          id: 'feat-price',
-          icon: 'TrendingUp',
-          title: 'Harga tinggi',
-          description:
-            'Harga beli emas kami bersaing dan mengikuti pergerakan harga pasar harian. Bandingkan di tempat lain — kami siap menunjukkan perhitungannya secara terbuka di depan Anda.',
+            'Sudah lebih dari 6 tahun Emaspedia melayani customer, memberikan edukasi dan layanan bersama tim Emaspedia yang sangat paham dan mengenal arti sebuah nilai emas dan logam mulia.',
           enabled: true,
         },
         {
           id: 'feat-secure',
           icon: 'ShieldCheck',
-          title: 'Keamanan, menjaga privasi customer',
+          title: 'Keamanan & Kenyamanan',
           description:
-            'Transaksi dilakukan di ruang cabang yang nyaman dan diskusi bersifat privat. Data serta nominal transaksi Anda dijaga kerahasiaannya — kami fokus pada kebutuhan Anda, bukan sekadar jual-beli.',
+            'Emaspedia berkomitmen memberikan rasa aman dan nyaman saat Anda bertransaksi dan berkunjung di kios-kios kami.',
           enabled: true,
         },
       ],
@@ -907,7 +813,7 @@ export const DEFAULT_SITE_CUSTOMIZATION: SiteCustomization = deepFreeze<SiteCust
       ],
       badges: [
         { id: 'calc-badge-1', icon: 'ShieldCheck', label: 'Perhitungan transparan', enabled: true },
-        { id: 'calc-badge-2', icon: 'Gem', label: 'Standar kadar nasional', enabled: true },
+        { id: 'calc-badge-2', icon: 'Gem', label: 'Standar kadar internasional dunia', enabled: true },
         { id: 'calc-badge-3', icon: 'Sparkles', label: 'Estimasi tanpa biaya', enabled: true },
       ],
       widgetKicker: 'Simulasi Nilai',
@@ -916,7 +822,7 @@ export const DEFAULT_SITE_CUSTOMIZATION: SiteCustomization = deepFreeze<SiteCust
       quickWeights: [0.5, 1, 2, 5, 10, 25, 50, 100],
       allowManualPrice: true,
       submitLabel: 'Hitung Estimasi',
-      emptyTitle: 'Nilai emas Anda',
+      emptyTitle: 'Nilai Emas Anda',
       emptyDescription:
         'Pilih logam mulia atau perhiasan, isi berat, lalu tekan hitung untuk melihat estimasi.',
       whatsappCtaLabel: 'Konsultasi via WhatsApp',
@@ -927,38 +833,72 @@ export const DEFAULT_SITE_CUSTOMIZATION: SiteCustomization = deepFreeze<SiteCust
     aboutPreview: {
       imageUrl: '',
       imageAlt: 'Logo Emaspedia — buyback emas & logam mulia',
-      quote: '“Kemurnian adalah janji, bukan sekadar klaim.”',
-      eyebrow: 'Tentang Emaspedia',
-      title: 'Bukan sekadar toko emas.',
-      titleAccent: 'Sebuah rumah untuk nilai Anda.',
+      eyebrow: 'Tentang Kami',
+      title: 'Emaspedia Edukasi & Pusat',
+      titleAccent: 'Jual Beli Emas Logam Mulia',
       paragraph1:
-        'Berdiri sejak 2020, Emaspedia lahir dari keyakinan sederhana: emas seharusnya dapat dimiliki dengan tenang. Kami memadukan pengetahuan pasar, uji kadar XRF, dan layanan yang personal — agar setiap keputusan Anda terasa yakin.',
+        'Emaspedia hadir untuk mempermudah, membantu, dan memberikan pengalaman dalam jual beli emas yang lebih baik.',
       paragraph2:
-        'Dari emas batangan untuk investasi hingga perhiasan untuk momen istimewa, setiap koleksi dipilih dengan cermat dan disertai panduan yang jujur. Kami juga menerima emas perhiasan dan logam mulia dalam kondisi apa pun — tanpa surat sekalipun — dengan harga yang dihitung dari kadar dan berat.',
-      values: [
-        {
-          id: 'about-prev-val-1',
-          icon: 'ShieldCheck',
-          title: 'Integritas',
-          description: 'Setiap angka dan sertifikat dapat dipertanggungjawabkan.',
-          enabled: true,
-        },
-        {
-          id: 'about-prev-val-2',
-          icon: 'Gem',
-          title: 'Kemurnian',
-          description: 'Standar fine gold yang diuji kadar dengan mesin XRF.',
-          enabled: true,
-        },
-        {
-          id: 'about-prev-val-3',
-          icon: 'HeartHandshake',
-          title: 'Warisan',
-          description: 'Membantu Anda membangun nilai untuk generasi berikutnya.',
-          enabled: true,
-        },
-      ],
-      primaryCtaLabel: 'Kisah Kami',
+        'Dipercaya semua toko kami dari tahun 2020, terbukti memberikan nilai lebih, rasa aman, nyaman, dan kejujuran kepada semua customer kami.',
+      faq: {
+        eyebrow: 'FAQ',
+        title: 'Tanya Jawab Yang Mungkin Bisa Membantu Calon Customer Kami',
+        items: [
+          {
+            id: 'faq-1',
+            question: 'Apakah Bisa Menjual Emas Tanpa Surat?',
+            answer:
+              'Iya, bisa. Semua jenis dan kondisi emas, dengan surat maupun tanpa surat, kami terima dengan harga tertinggi hari ini, 100% tanpa potongan.',
+            enabled: true,
+          },
+          {
+            id: 'faq-2',
+            question: 'Apakah Emaspedia Menerima Batangan Logam Mulia Dan Perak Tanpa Surat?',
+            answer:
+              'Iya, sangat benar sekali. Kami menerima segala jenis batangan logam mulia berbagai merek dan perak dengan harga mengikuti pasaran emas dunia.',
+            enabled: true,
+          },
+          {
+            id: 'faq-3',
+            question: 'Pengecekan Kadar Menggunakan Metode Apa?',
+            answer:
+              'Pengecekan kadar emas dan perak dilakukan di tempat. Kami menggunakan mesin XRF terbaru dengan tingkat akurasi tinggi, tanpa merusak logam tersebut.',
+            enabled: true,
+          },
+          {
+            id: 'faq-4',
+            question: 'Apa Saja Syarat Menjual Emas Di Emaspedia?',
+            answer:
+              'Tentunya wajib membawa identitas diri, umur minimal 21 tahun, dan perhiasan emas atau logam mulia tersebut benar milik pribadi, bukan dari hasil kejahatan atau tindak kriminal.',
+            enabled: true,
+          },
+          {
+            id: 'faq-5',
+            question: 'Bagaimana Untuk Pembayaran Saat Transaksi?',
+            answer:
+              'Setelah perhiasan dan logam mulia kita cek, kita timbang, lalu estimasi harga. Jika deal, uang langsung saat itu juga kita transfer ke nomor rekening sesuai dengan identitas diri sendiri yang Anda bawa.',
+            enabled: true,
+          },
+          {
+            id: 'faq-6',
+            question: 'Apakah Bisa COD Untuk Proses Jual Emas?',
+            answer:
+              'Ya, sangat bisa. Bagi Anda yang sedang sibuk atau repot untuk keluar rumah, tim dari Emaspedia akan ke rumah Anda atau lokasi yang aman dan nyaman untuk bertransaksi emas sesuai dengan kesepakatan.',
+            enabled: true,
+          },
+          {
+            id: 'faq-7',
+            question: 'Bisa Tebus Gadai Dan Jual Langsung?',
+            answer:
+              'Sangat bisa, dan itu membantu Anda jika perhiasan atau emas logam mulia masih di Pegadaian. Kita bantu tebus lalu dijual ke tempat kami. Jadi Anda tidak perlu mengeluarkan biaya untuk penebusan di Pegadaian.',
+            enabled: true,
+          },
+        ],
+        closingNote:
+          'Ada pertanyaan lain yang mungkin masih perlu Anda tanyakan atau sampaikan dan komunikasikan kepada kami? Silakan hubungi admin dari Emaspedia sesuai lokasi cabang kami.',
+        closingCtaLabel: 'Hubungi Admin',
+      },
+      primaryCtaLabel: 'Selengkapnya',
       primaryCtaHref: '/tentang',
       secondaryCtaLabel: 'Kunjungi Cabang',
       secondaryCtaHref: '/lokasi-cabang',
@@ -966,8 +906,8 @@ export const DEFAULT_SITE_CUSTOMIZATION: SiteCustomization = deepFreeze<SiteCust
 
     testimonials: {
       eyebrow: 'Testimoni Pelanggan',
-      title: 'Kepercayaan yang\ntumbuh dari',
-      titleAccent: 'pengalaman.',
+      title: 'Kepercayaan Yang\nTumbuh Dari',
+      titleAccent: 'Pengalaman.',
       description:
         'Cerita nyata dari mereka yang telah menjadikan Emaspedia bagian dari rencana dan momen berharga.',
       verifiedLabel: 'ulasan terverifikasi',
@@ -977,7 +917,7 @@ export const DEFAULT_SITE_CUSTOMIZATION: SiteCustomization = deepFreeze<SiteCust
 
     branches: {
       eyebrow: 'Lokasi Cabang',
-      title: 'Kami Tunggu Kedatangan Anda di',
+      title: 'Kami Tunggu Kedatangan Anda Di',
       titleAccent: 'Cabang Terdekat Kami',
       description:
         'Ruang private yang aman dan nyaman untuk berkonsultasi, edukasi, dan mengecek kadar secara gratis sebelum memutuskan menjual emas Anda di tempat kami.',
@@ -990,18 +930,15 @@ export const DEFAULT_SITE_CUSTOMIZATION: SiteCustomization = deepFreeze<SiteCust
 
     contactCta: {
       imageUrl: '',
-      eyebrow: 'Mulai Perjalanan Anda',
-      title: 'Mari mulai langkah pertama',
-      titleAccent: 'menuju emas Anda.',
+      eyebrow: 'Kesimpulan',
+      title: 'Lahir Tercipta Dari Kejujuran,',
+      titleAccent: 'Kepercayaan Dan Nilai Dari Sebuah Pengalaman.',
       description:
-        'Konsultasi privat tanpa biaya bersama advisor Emaspedia. Kami akan membantu Anda memahami pilihan, bukan mendorong keputusan.',
-      primaryCtaLabel: 'Jadwalkan Konsultasi',
+        'Emaspedia sangat melarang keras dan tidak menerima emas perhiasan logam mulia dari tindak kejahatan.',
+      primaryCtaLabel: 'Kontak Kami',
       primaryCtaHref: '/kontak',
       showPhoneCta: true,
-      assurances: [
-        { id: 'cta-asr-1', label: 'Uji Kadar XRF', enabled: true },
-        { id: 'cta-asr-3', label: 'Buyback hari yang sama', enabled: true },
-      ],
+      assurances: [],
     },
   },
 
@@ -1010,53 +947,45 @@ export const DEFAULT_SITE_CUSTOMIZATION: SiteCustomization = deepFreeze<SiteCust
       hero: {
         eyebrow: 'Harga Emas Hari Ini',
         breadcrumb: 'Harga Emas',
-        title: 'Harga yang jelas,\nuntuk keputusan yang',
-        titleAccent: 'tenang.',
+        title: 'Harga Yang Jelas,\nUntuk Keputusan Yang',
+        titleAccent: 'Tenang.',
         description:
-          'Daftar lengkap harga beli dan buyback per gram untuk seluruh seri Logam Mulia dan kadar Perhiasan resmi Emaspedia.',
+          'Daftar lengkap harga beli per gram untuk seluruh seri Logam Mulia dan kadar Perhiasan resmi Emaspedia.',
         syncedPillLabel: 'Tersinkron dengan dashboard Emaspedia',
         fallbackPillLabel: 'Acuan harga Emaspedia per gram',
       },
-      chartTitle: 'Pergerakan Harga · 24K / gram',
+      chartTitle: 'Pergerakan Harga · 24K / Gram',
       chartFootnote: 'Grafik pergerakan acuan 24K per gram untuk referensi pemantauan tren.',
       table: {
         eyebrow: 'Daftar Harga Lengkap',
-        title: 'Harga emas per kadar & seri',
+        title: 'Harga Emas Per Kadar & Seri',
         description:
           'Seluruh seri Logam Mulia dan kadar Perhiasan per gram sesuai pembaruan resmi dari dashboard Emaspedia.',
         ctaLabel: 'Hitung nilai emas',
         ctaHref: '/kalkulator',
         disclaimer:
-          'Seluruh harga merupakan acuan per gram. Konfirmasi transaksi final dilakukan oleh advisor Emaspedia.',
+          'Seluruh harga merupakan acuan per gram. Konfirmasi harga lebih lanjut dengan menghubungi admin Emaspedia.',
       },
       infoCards: [
         {
           id: 'gp-info-buy',
           icon: 'TrendingUp',
-          title: 'Harga beli',
+          title: 'Harga Beli Per Gram',
           description:
             'Harga yang berlaku saat Anda membeli emas dari Emaspedia, sudah termasuk standar kualitas dan sertifikasi.',
           enabled: true,
         },
         {
-          id: 'gp-info-buyback',
-          icon: 'ShieldCheck',
-          title: 'Harga buyback',
-          description:
-            'Harga pembelian kembali oleh Emaspedia. Transparan, tanpa potongan tersembunyi, dan dibayarkan pada hari yang sama.',
-          enabled: true,
-        },
-        {
           id: 'gp-info-update',
           icon: 'Clock',
-          title: 'Waktu pembaruan',
+          title: 'Waktu Pembaruan',
           description:
             'Acuan harga diperbarui secara berkala dari dashboard Emaspedia untuk menjaga transparansi di seluruh cabang.',
           enabled: true,
         },
       ],
       bottomCta: {
-        title: 'Ingin menghitung nilai emas Anda?',
+        title: 'Ingin Menghitung Nilai Emas Anda?',
         description:
           'Gunakan kalkulator simulasi untuk memperkirakan nilai berdasarkan berat dan kadar.',
         ctaLabel: 'Buka Kalkulator',
@@ -1068,8 +997,8 @@ export const DEFAULT_SITE_CUSTOMIZATION: SiteCustomization = deepFreeze<SiteCust
       hero: {
         eyebrow: 'Kalkulator Emas',
         breadcrumb: 'Kalkulator Emas',
-        title: 'Nilai emas Anda,\ndalam',
-        titleAccent: 'satu perhitungan.',
+        title: 'Nilai Emas Anda,\nDalam',
+        titleAccent: 'Satu Perhitungan.',
         description:
           'Perkirakan nilai logam mulia batangan maupun perhiasan berdasarkan kategori, berat, dan harga acuan per gram. Semua perhitungan dilakukan langsung di perangkat Anda menggunakan data simulasi.',
         pills: [
@@ -1082,34 +1011,34 @@ export const DEFAULT_SITE_CUSTOMIZATION: SiteCustomization = deepFreeze<SiteCust
           {
             id: 'calc-pill-2',
             icon: 'Sparkles',
-            label: 'Acuan buyback {buybackPrice}/gram',
+            label: 'Acuan harga beli Emaspedia per gram',
             enabled: true,
           },
         ],
       },
-      guideTitle: 'Panduan singkat',
+      guideTitle: 'Panduan Singkat',
       steps: [
         {
           id: 'calc-step-1',
-          title: 'Pilih jenis emas',
+          title: 'Pilih Jenis Emas',
           description:
             'Logam mulia batangan (Antam, UBS, Harta) atau perhiasan sesuai kadar karat.',
           enabled: true,
         },
         {
           id: 'calc-step-2',
-          title: 'Masukkan berat',
+          title: 'Masukkan Berat',
           description: 'Tentukan berat dalam gram — boleh pakai koma, misalnya 10,5 gram.',
           enabled: true,
         },
         {
           id: 'calc-step-3',
-          title: 'Lihat estimasi',
+          title: 'Lihat Estimasi',
           description: 'Nilai dihitung dari berat × harga acuan kategori yang Anda pilih.',
           enabled: true,
         },
       ],
-      priceGuideTitle: 'Acuan buyback',
+      priceGuideTitle: 'Harga Beli Per Gram',
       priceGuideFootnote: 'Per gram · acuan Emaspedia',
       noteTitle: 'Catatan',
       noteBody:
@@ -1118,7 +1047,7 @@ export const DEFAULT_SITE_CUSTOMIZATION: SiteCustomization = deepFreeze<SiteCust
       sidebarCtaHref: '/harga-emas',
       appraisalCta: {
         icon: 'ScanLine',
-        title: 'Butuh penilaian yang lebih personal?',
+        title: 'Butuh Penilaian Yang Lebih Personal?',
         description:
           'Bawa koleksi Anda ke cabang kami untuk diuji kadar dengan mesin XRF dan dinilai langsung oleh appraiser. Konsultasi privat, tanpa kewajiban membeli.',
         ctaLabel: 'Temukan Cabang',
@@ -1130,71 +1059,80 @@ export const DEFAULT_SITE_CUSTOMIZATION: SiteCustomization = deepFreeze<SiteCust
       hero: {
         eyebrow: 'Tentang Kami',
         breadcrumb: 'Tentang Kami',
-        title: 'Kemilau yang lahir\ndari',
-        titleAccent: 'kepercayaan.',
+        title: 'Emaspedia Edukasi & Pusat',
+        titleAccent: 'Jual Beli Emas Logam Mulia',
         description:
-          'Buyback emas & logam mulia, jual emas terpercaya. Sejak 2020, Emaspedia melayani Seturan, Godean, Magelang, dan Klaten dengan uji kadar XRF serta harga yang bisa dijelaskan.',
-        kpis: [
-          { id: 'about-kpi-1', value: '2020', label: 'Tahun berdiri', enabled: true },
-          { id: 'about-kpi-2', value: '{branchCount}', label: 'Cabang resmi', enabled: true },
-          { id: 'about-kpi-3', value: 'XRF', label: 'Uji kadar', enabled: true },
-        ],
-      },
-      story: {
-        imageUrl: '',
-        imageAlt: 'Logo Emaspedia — buyback emas & logam mulia',
-        quote: '“Kemurnian adalah janji, bukan sekadar klaim.”',
-        eyebrow: 'Kisah Kami',
-        title: 'Dimulai dari satu\nkeyakinan',
-        titleAccent: 'sederhana.',
-        paragraph1:
-          'Pendiri Emaspedia membuka cabang pertama di Seturan pada 2020 setelah melihat banyak orang membeli emas tanpa benar-benar memahami apa yang mereka miliki. Harga sering berubah tanpa penjelasan, dan nilai buyback kerap menjadi kejutan. Dari pengalaman itu, Emaspedia hadir sebagai portal edukasi, informasi, dan layanan buyback emas perhiasan serta logam mulia segala kondisi.',
-        paragraph2:
-          'Kami memilih arah yang berbeda: menjelaskan dengan sabar, menguji kadar dengan mesin XRF, menampilkan harga dua arah, dan membangun hubungan jangka panjang. Dari satu cabang kecil di Seturan, Emaspedia tumbuh menjadi rumah emas dengan empat cabang resmi — berpusat di Kios Emaspedia Seturan, Sleman, serta hadir di Godean, Magelang, dan Klaten.',
-        paragraph3:
-          'Hari ini, prinsipnya tetap sama — emas yang baik layak disertai penjelasan dan pembuktian yang baik.',
-        primaryCtaLabel: 'Kunjungi Cabang',
-        primaryCtaHref: '/lokasi-cabang',
-        secondaryCtaLabel: 'Hubungi Kami',
-        secondaryCtaHref: '/kontak',
+          'Emaspedia hadir untuk mempermudah, membantu, dan memberikan pengalaman dalam jual beli emas yang lebih baik.',
       },
       servicesSection: {
         eyebrow: 'Layanan Kami',
-        title: 'Ada yang bisa kami',
-        titleAccent: 'bantu?',
+        title: 'Emaspedia Tempat Jual Emas',
+        titleAccent: 'Segala Kondisi',
         description:
-          'Solusi cepat, mudah, aman, dan terpercaya untuk kebutuhan emas Anda — mulai dari menjual emas tanpa surat hingga jual beli logam mulia.',
+          'Solusi cepat, mudah, aman, dan terpercaya untuk mengenal, menjual, membeli, dan edukasi tentang Perhiasan Emas dan Logam Mulia.',
         items: [
           {
             id: 'about-svc-1',
             icon: 'HandCoins',
-            title: 'Jual emas segala kondisi',
+            title: 'Terima Emas Segala Kondisi',
             description:
-              'Perhiasan emas, emas tanpa surat, surat luar kota atau luar negeri, emas rusak berbagai kadar, hingga batangan bermerk maupun non-merk — kami beli sesuai kadar dan berat, tanpa potongan.',
+              'Kami menerima perhiasan emas rusak, patah, surat hilang dengan berbagai kondisi, 100% tanpa potongan.',
             enabled: true,
           },
           {
             id: 'about-svc-2',
-            icon: 'Coins',
-            title: 'Jual beli logam mulia',
+            icon: 'GoldBar',
+            title: 'Terima Emas Logam Mulia',
             description:
-              'Melayani jual beli logam mulia Antam, UBS, Dinar, King Halim, Gift Series, dan emas batangan lain dengan harga pasaran hari ini.',
+              'Kami melayani jual beli emas logam mulia berbagai merek Antam, UBS, Dinar, King Halim, dan ataupun tanpa merek tetap kita terima dengan harga tertinggi terbaik hari ini.',
             enabled: true,
           },
           {
             id: 'about-svc-3',
-            icon: 'ScanLine',
-            title: 'Cek kadar & timbang gratis',
+            icon: 'Gem',
+            title: 'Terima Logam Perak / Silver',
             description:
-              'Timbang digital dilakukan di depan Anda dan kadar emas diuji dengan mesin XRF — gratis saat berkunjung ke cabang.',
+              'Emaspedia juga menerima perhiasan dan batangan perak atau silver dengan berbagai kadar, kondisi surat maupun non-surat, dengan harga terbaik tertinggi sesuai pasaran hari ini.',
             enabled: true,
           },
           {
             id: 'about-svc-4',
             icon: 'Wallet',
-            title: 'Pembayaran aman & COD',
+            title: 'Bisa Tebus Gadai',
             description:
-              'Pembayaran tunai atau transfer M-Banking langsung di lokasi (BCA, BNI, Mandiri, BRI, BSI). Layanan COD tersedia untuk area Yogyakarta–Jawa Tengah.',
+              'Emaspedia juga membantu Anda saat akan menjual perhiasan ataupun logam mulia, tetapi barang masih di Pegadaian. Bisa kita bantu tebuskan lalu dihitung untuk dijual di tempat kami.',
+            enabled: true,
+          },
+          {
+            id: 'about-svc-5',
+            icon: 'ScanLine',
+            title: 'Cek Kadar & Timbang Gratis',
+            description:
+              'Jangan kuatir, di tempat kami cek kadar dan timbang gratis. Jadi, sebelum memutuskan untuk menjual barang Anda, bisa dicek terlebih dahulu untuk mengetahui berat dan estimasi total nilai perhiasan dan logam mulia Anda.',
+            enabled: true,
+          },
+          {
+            id: 'about-svc-6',
+            icon: 'Clock',
+            title: 'Proses Transaksi 15 Menit',
+            description:
+              'Kami menjamin semua proses transaksi di tempat kami sangat cepat, aman, nyaman, dan akurat tanpa customer menunggu berjam-jam hanya untuk menjual emas dan logam mulia. Kurang lebih 15 menit transaksi dan proses uang cair langsung ke rekening Anda.',
+            enabled: true,
+          },
+          {
+            id: 'about-svc-7',
+            icon: 'MapPin',
+            title: 'COD ke Lokasi Anda',
+            description:
+              'Layanan yang sangat membantu bagi Anda yang mungkin sedang sibuk atau repot untuk keluar rumah. Kami, pihak dari Emaspedia, siap datang ke rumah Anda untuk proses transaksi jual emas.',
+            enabled: true,
+          },
+          {
+            id: 'about-svc-8',
+            icon: 'ArrowLeftRight',
+            title: 'Jual Beli Logam Mulia',
+            description:
+              'Emaspedia juga melayani jual dan beli berbagai merek logam mulia mulai dari Antam, UBS, dan merek lainnya.',
             enabled: true,
           },
         ],
@@ -1209,180 +1147,13 @@ export const DEFAULT_SITE_CUSTOMIZATION: SiteCustomization = deepFreeze<SiteCust
           { id: 'about-perk-4', text: 'Cek kadar & timbang gratis', enabled: true },
         ],
       },
-      xrfSection: {
-        imageUrl: '',
-        imageAlt: 'Pengujian kadar emas dengan mesin XRF di Emaspedia',
-        overlayTitle: 'XRF Gold Analyzer',
-        overlayDescription: 'Kadar dibaca langsung dari logam, tanpa merusak emas Anda.',
-        eyebrow: 'Uji Kadar XRF',
-        title: 'Kemurnian yang bisa',
-        titleAccent: 'Anda lihat sendiri.',
-        description:
-          'Kami tidak meminta Anda percaya pada klaim. Setiap emas yang masuk ke Emaspedia diuji kadar dengan mesin XRF, dan hasilnya dapat Anda saksikan langsung di cabang.',
-        points: [
-          {
-            id: 'xrf-pt-1',
-            title: 'Akurasi kadar',
-            description:
-              'Mesin XRF membaca komposisi logam mulia dan perhiasan hingga kadar sepersekian persen.',
-            enabled: true,
-          },
-          {
-            id: 'xrf-pt-2',
-            title: 'Tanpa merusak emas',
-            description:
-              'Pengujian non-destruktif — bentuk, berat, dan kilau koleksi Anda tetap utuh setelah diuji.',
-            enabled: true,
-          },
-          {
-            id: 'xrf-pt-3',
-            title: 'Hasil di depan Anda',
-            description:
-              'Pengujian dilakukan saat Anda berada di cabang, dan hasilnya menjadi dasar perhitungan buyback.',
-            enabled: true,
-          },
-        ],
-        primaryCtaLabel: 'Uji di Cabang Terdekat',
-        primaryCtaHref: '/lokasi-cabang',
-        secondaryCtaLabel: 'Tanya Advisor',
-        secondaryCtaHref: '/kontak',
-      },
-      visionMission: {
-        eyebrow: 'Visi & Misi',
-        title: 'Arah yang kami jaga.',
-        description:
-          'Bukan sekadar menjadi besar, tetapi menjadi tempat yang layak dipercaya untuk nilai keluarga.',
-        visionLabel: 'Visi',
-        visionText:
-          'Menjadi rumah emas paling dipercaya di Indonesia — tempat setiap keluarga dapat menyimpan dan mewariskan nilai dengan tenang.',
-        missionLabel: 'Misi',
-        missions: [
-          {
-            id: 'mission-1',
-            text: 'Menyediakan emas bersertifikat dengan proses verifikasi yang jelas dan dapat dipertanggungjawabkan.',
-            enabled: true,
-          },
-          {
-            id: 'mission-2',
-            text: 'Menghadirkan pengalaman membeli dan menjual emas yang tenang, personal, dan bebas tekanan.',
-            enabled: true,
-          },
-          {
-            id: 'mission-3',
-            text: 'Mendampingi pelanggan memahami emas sebagai bagian dari perencanaan nilai jangka panjang.',
-            enabled: true,
-          },
-        ],
-      },
-      valuesSection: {
-        eyebrow: 'Nilai Perusahaan',
-        title: 'Empat prinsip yang\ntidak kami',
-        titleAccent: 'kompromikan.',
-        description:
-          'Nilai-nilai ini menjadi dasar setiap keputusan — dari memilih pemasok hingga menyusun kalimat dalam halaman ini.',
-        items: [
-          {
-            id: 'about-val-1',
-            icon: 'Scale',
-            title: 'Integritas',
-            description:
-              'Kami menyampaikan apa adanya — termasuk risiko, biaya, dan batasan dari setiap produk.',
-            enabled: true,
-          },
-          {
-            id: 'about-val-2',
-            icon: 'Gem',
-            title: 'Kemurnian',
-            description:
-              'Setiap gram diuji kadar dengan mesin XRF. Standar fine gold bukan slogan, melainkan proses yang kami jalankan.',
-            enabled: true,
-          },
-          {
-            id: 'about-val-3',
-            icon: 'Eye',
-            title: 'Transparansi',
-            description:
-              'Harga beli dan buyback ditampilkan terbuka. Tidak ada angka yang disembunyikan di balik kalimat.',
-            enabled: true,
-          },
-          {
-            id: 'about-val-4',
-            icon: 'HeartHandshake',
-            title: 'Warisan',
-            description:
-              'Kami membantu Anda membangun nilai yang dapat diteruskan, bukan sekadar transaksi sesaat.',
-            enabled: true,
-          },
-        ],
-      },
-      journey: {
-        eyebrow: 'Perjalanan Kami',
-        title: 'Tumbuh perlahan,\nmenjaga',
-        titleAccent: 'standar.',
-        description:
-          'Kami tidak mengejar jumlah cabang tercepat. Kami memilih tumbuh bersama kepercayaan pelanggan.',
-        periodLabel: '2020 — 2026',
-        milestones: [
-          {
-            id: 'ms-2020',
-            year: '2020',
-            title: 'Lahir di Seturan',
-            description:
-              'Emaspedia membuka cabang pertama di Seturan, Sleman, dengan satu prinsip: harga harus bisa dijelaskan.',
-            enabled: true,
-          },
-          {
-            id: 'ms-2022',
-            year: '2022',
-            title: 'Uji kadar XRF',
-            description:
-              'Kami menghadirkan mesin XRF agar setiap kadar emas dapat diverifikasi langsung di depan pelanggan, tanpa merusak koleksi.',
-            enabled: true,
-          },
-          {
-            id: 'ms-2023',
-            year: '2023',
-            title: 'Cabang Godean',
-            description:
-              'Cabang kedua hadir di Godean, memperluas layanan konsultasi privat dan buyback bagi pelanggan Sleman.',
-            enabled: true,
-          },
-          {
-            id: 'ms-2025',
-            year: '2025',
-            title: 'Magelang & Klaten',
-            description:
-              'Jaringan Emaspedia hadir di Magelang dan Klaten, memperluas layanan buyback emas & logam mulia di Jawa Tengah dan DIY.',
-            enabled: true,
-          },
-          {
-            id: 'ms-2026',
-            year: '2026',
-            title: 'Empat cabang, satu standar',
-            description:
-              'Hari ini, Emaspedia melayani empat cabang dengan standar uji kadar XRF serta buyback emas & logam mulia yang terpercaya.',
-            enabled: true,
-          },
-        ],
-      },
-      commitment: {
-        imageUrl: '',
-        eyebrow: 'Komitmen Emaspedia',
-        title: 'Emas terbaik tidak hanya dinilai dari kilaunya,',
-        titleAccent: 'tetapi dari cara ia diperoleh.',
-        description:
-          'Kami menjaga rantai pasok, verifikasi, dan layanan purna jual dengan standar yang sama seperti kami memilih setiap koleksi.',
-        ctaLabel: 'Mulai Konsultasi',
-        ctaHref: '/kontak',
-        badgeText: 'Uji Kadar XRF · 100%',
-      },
     },
 
     branches: {
       hero: {
         eyebrow: 'Lokasi Cabang',
         breadcrumb: 'Lokasi Cabang',
-        title: 'Cabang kami,\ndekat dengan',
+        title: 'Cabang Kami,\nDekat Dengan',
         titleAccent: 'Anda.',
         description:
           'Cabang resmi Emaspedia di {branchNames}. Setiap kunjungan dapat dijadwalkan agar waktu Anda digunakan sebaik mungkin.',
@@ -1391,78 +1162,29 @@ export const DEFAULT_SITE_CUSTOMIZATION: SiteCustomization = deepFreeze<SiteCust
           { id: 'br-pill-2', icon: 'Clock', label: 'Jam operasional per cabang', enabled: true },
         ],
       },
-      flagshipCardLabel: 'Cabang Utama · Pusat',
-      flagshipMapsLinkLabel: 'Buka Google Maps',
-      mapCoordinates: '6°12′S 106°49′E',
-      privateVisit: {
-        eyebrow: 'Kunjungan Privat',
-        title: 'Waktu Anda layak',
-        titleAccent: 'mendapat perhatian penuh.',
-        description:
-          'Jadwalkan kunjungan dan tim kami akan menyiapkan koleksi yang sesuai dengan minat Anda. Tanpa antre, tanpa tekanan untuk membeli.',
-        checklist: [
-          { id: 'pv-chk-1', text: 'Ruang konsultasi privat', enabled: true },
-          { id: 'pv-chk-2', text: 'Hasil uji XRF di depan Anda', enabled: true },
-          { id: 'pv-chk-3', text: 'Layanan buyback hari yang sama', enabled: true },
-        ],
-        primaryCtaLabel: 'Jadwalkan Kunjungan',
-        primaryCtaHref: '/kontak',
-      },
-      servicesSection: {
-        eyebrow: 'Layanan Cabang',
-        title: 'Lebih dari sekadar tempat membeli.',
-        description:
-          'Setiap cabang Emaspedia dirancang untuk memberikan pengalaman yang tenang, personal, dan terbukti kadar.',
-        items: [
-          {
-            id: 'br-svc-1',
-            icon: 'Sparkles',
-            title: 'Konsultasi privat',
-            description:
-              'Ruang tenang untuk membahas tujuan, produk, dan alokasi emas bersama advisor.',
-            enabled: true,
-          },
-          {
-            id: 'br-svc-2',
-            icon: 'ShieldCheck',
-            title: 'Buyback di tempat',
-            description:
-              'Kadar diuji dengan mesin XRF dan penawaran nilai disampaikan transparan di depan Anda.',
-            enabled: true,
-          },
-          {
-            id: 'br-svc-3',
-            icon: 'ScanLine',
-            title: 'Uji kadar XRF',
-            description:
-              'Pengujian non-destruktif untuk logam mulia maupun perhiasan, hasilnya bisa langsung dilihat.',
-            enabled: true,
-          },
-        ],
-      },
     },
 
     testimonials: {
       hero: {
         eyebrow: 'Testimoni Pelanggan',
         breadcrumb: 'Testimoni',
-        title: 'Kepercayaan yang\nhadir dari',
-        titleAccent: 'pengalaman.',
+        title: 'Kepercayaan Yang\nHadir Dari',
+        titleAccent: 'Pengalaman.',
         description:
-          'Kami tidak meminta pelanggan untuk sekadar membeli. Kami ingin mereka merasa yakin. Inilah cerita mereka.',
+          'Ulasan review jujur dari para Customer kami, bukti dari Layanan Emaspedia yang selalu mengedepankan kualitas pelayanan bukan soal Keuntungan semata.',
         verifiedBadgeLabel: 'Pelanggan terverifikasi',
       },
-      summaryTitle: 'Rating keseluruhan',
+      summaryTitle: 'Rating Keseluruhan',
       summarySubtitle: 'Berdasarkan {reviewCount} ulasan terverifikasi',
       summaryFootnote: 'Ulasan dikumpulkan dari pelanggan cabang',
       stories: {
         eyebrow: 'Semua Cerita',
-        title: 'Mereka yang telah mempercayakan nilainya.',
+        title: 'Mereka Yang Telah Mempercayakan Nilainya.',
         description:
           'Setiap testimoni adalah pengingat bagi kami untuk terus menjaga standar — dari harga hingga pelayanan.',
       },
       bottomCta: {
-        title: 'Sudah memiliki pengalaman dengan Emaspedia?',
+        title: 'Sudah Memiliki Pengalaman Dengan Emaspedia?',
         description: 'Ceritakan kepada kami. Masukan Anda membantu kami menjaga standar layanan.',
         ctaLabel: 'Bagikan Pengalaman',
         ctaHref: '/kontak',
@@ -1471,34 +1193,31 @@ export const DEFAULT_SITE_CUSTOMIZATION: SiteCustomization = deepFreeze<SiteCust
 
     contact: {
       hero: {
-        eyebrow: 'Kontak',
+        eyebrow: 'Kontak Emaspedia',
         breadcrumb: 'Kontak',
-        title: 'Mari berbicara\ntentang',
-        titleAccent: 'emas Anda.',
+        title: 'Beritahukan Apa Yang',
+        titleAccent: 'Bisa Kami Bantu',
         description:
-          'Pertanyaan tentang koleksi, buyback, atau perencanaan emas? Tim kami siap membantu dengan penjelasan yang tenang dan jelas.',
+          'Tim Berpengalaman dari Emaspedia sangat siap membantu kebutuhan Customer, Informasi Harga, Edukasi, Jual dan beli tentang Emas Perhiasan Logam Mulia.',
         pills: [
-          { id: 'cnt-pill-1', icon: 'Clock', label: 'Respons dalam 1×24 jam kerja', enabled: true },
-          { id: 'cnt-pill-2', icon: 'ShieldCheck', label: 'Konsultasi tanpa biaya', enabled: true },
+          { id: 'cnt-pill-1', icon: 'Clock', label: 'Respons Admin Cepat', enabled: true },
+          { id: 'cnt-pill-2', icon: 'ShieldCheck', label: 'Konsultasi Gratis', enabled: true },
+          { id: 'cnt-pill-3', icon: 'HeartHandshake', label: 'Admin Ramah dan Komunikatif', enabled: true },
         ],
       },
       socialTitle: 'Media Sosial',
-      socialSubtitle: 'Ikuti koleksi dan kabar terbaru kami.',
-      quickResponseTitle: 'Butuh respons lebih cepat?',
+      socialSubtitle: 'Ikuti Media Sosial Kami Untuk Mendapatkan Informasi Seputar Update Emas.',
+      quickResponseTitle: 'Butuh Respons Lebih Cepat?',
       quickResponsePrefix: 'Hubungi layanan pelanggan kami di',
       quickResponseSuffix: 'pada jam operasional.',
-      mapCardEyebrow: 'Cabang Utama · Pusat',
-      mapCardTitle: 'Kios Emaspedia Seturan',
-      mapCardCtaLabel: 'Buka Google Maps',
-      mapFootnote: 'Tombol di atas membuka lokasi Kios Emaspedia Seturan langsung di Google Maps.',
       form: {
         eyebrow: 'Formulir Kontak',
-        title: 'Ada yang bisa kami bantu?',
+        title: 'Ada Yang Bisa Kami Bantu?',
         badge: 'Terhubung ke Tim',
         consentText:
           'Dengan mengirim pesan, Anda menyetujui penggunaan data untuk keperluan respons oleh advisor Emaspedia.',
         submitLabel: 'Kirim Pesan',
-        successTitle: 'Terima kasih, {firstName}.',
+        successTitle: 'Terima Kasih, {firstName}.',
         successBody:
           'Pesan Anda telah diteruskan ke dashboard tim Emaspedia. Advisor kami akan meninjau dan merespons melalui nomor WhatsApp yang Anda berikan.',
         successBadge: 'Terkirim ke sistem Emaspedia',
@@ -1509,7 +1228,7 @@ export const DEFAULT_SITE_CUSTOMIZATION: SiteCustomization = deepFreeze<SiteCust
     notFound: {
       eyebrow: 'Halaman tidak ditemukan',
       code: '404',
-      title: 'Sepertinya halaman ini telah berpindah.',
+      title: 'Sepertinya Halaman Ini Telah Berpindah.',
       description:
         'Tautan yang Anda tuju tidak tersedia. Mari kembali dan temukan informasi harga emas atau koleksi Emaspedia lainnya.',
       primaryCtaLabel: 'Kembali ke Beranda',

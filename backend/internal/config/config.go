@@ -43,7 +43,7 @@ func Load() Config {
 	tursoToken := getEnv("TURSO_AUTH_TOKEN", "")
 
 	assetsDir := getEnv("ASSETS_DIR", "./assets")
-	rawOrigins := getEnv("CORS_ORIGINS", "https://hiraihan.github.io,https://emaspedia-dashboard.vercel.app,http://localhost:3000,http://127.0.0.1:3000,http://localhost:5173,http://127.0.0.1:5173,http://localhost:4173,http://127.0.0.1:4173")
+	rawOrigins := getEnv("CORS_ORIGINS", "https://hiraihan.github.io,https://emaspedia.vercel.app,https://emaspedia-dashboard.vercel.app,http://localhost:3000,http://127.0.0.1:3000,http://localhost:5173,http://127.0.0.1:5173,http://localhost:4173,http://127.0.0.1:4173")
 	defaultAdminPassword := getEnv("DEFAULT_ADMIN_PASSWORD", "Admin123!")
 
 	cookieSecure := isServerless

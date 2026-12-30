@@ -4,7 +4,6 @@ import {
   Award,
   BookOpen,
   Calculator,
-  Compass,
   FileText,
   Mail,
   MapPin,
@@ -18,7 +17,6 @@ import {
   DEFAULT_SITE_CUSTOMIZATION,
   type CmsIconCardItem,
   type CmsIconLabelItem,
-  type CmsKpiItem,
   type CmsMilestoneItem,
   type CmsStepItem,
   type CmsTextItem,
@@ -67,14 +65,14 @@ const PAGE_TABS: readonly PageTabMeta[] = [
     key: 'about',
     label: 'Tentang Kami',
     route: '/tentang',
-    description: 'Hero KPI, kisah kami, layanan, seksi XRF, visi & misi, nilai, perjalanan, komitmen.',
+    description: 'Hero halaman tentang kami beserta 8 kartu layanan dan poin keuntungan.',
     icon: <BookOpen className="w-3.5 h-3.5" />,
   },
   {
     key: 'branches',
     label: 'Lokasi Cabang',
     route: '/lokasi-cabang',
-    description: 'Hero cabang, label flagship & peta, kunjungan privat, serta layanan cabang.',
+    description: 'Hero halaman lokasi cabang; daftar cabang dikelola di menu Lokasi Cabang.',
     icon: <MapPin className="w-3.5 h-3.5" />,
   },
   {
@@ -88,7 +86,7 @@ const PAGE_TABS: readonly PageTabMeta[] = [
     key: 'contact',
     label: 'Kontak',
     route: '/kontak',
-    description: 'Hero kontak, kartu sosial, respons cepat, peta lokasi, dan label formulir kontak.',
+    description: 'Hero kontak, kartu sosial, respons cepat, dan label formulir kontak.',
     icon: <Mail className="w-3.5 h-3.5" />,
   },
   {
@@ -647,9 +645,8 @@ export function PagesEditor({
 
         return (
           <div className="space-y-4">
-            {/* Hero */}
             <SectionCard
-              title="Hero & KPI Tentang Kami"
+              title="Hero Tentang Kami"
               icon={<BookOpen className="w-4 h-4" />}
               defaultOpen
               onReset={() => resetSection('pages.about.hero')}
@@ -691,167 +688,12 @@ export function PagesEditor({
                   onChange={(description) => patch({ hero: { ...p.hero, description } })}
                 />
               </Field>
-
-              <FieldsetGroup title="Kartu KPI Ringkas">
-                <TokenHint tokens={[{ token: '{branchCount}', label: 'Jumlah cabang' }]} />
-                <ArrayItemsEditor<CmsKpiItem>
-                  items={p.hero.kpis}
-                  onChange={(kpis) => patch({ hero: { ...p.hero, kpis } })}
-                  itemNoun="KPI"
-                  addLabel="Tambah KPI"
-                  createDefaultItem={(i) => ({
-                    id: `about-kpi-${i + 1}`,
-                    value: '100%',
-                    label: 'Metrik baru',
-                    enabled: true,
-                  })}
-                  getRowLabel={(item) => `${item.value || '—'} · ${item.label || 'KPI'}`}
-                  renderItem={(item, _idx, updateItem) => (
-                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-                      <Field label="Nilai">
-                        <TextInput
-                          value={item.value}
-                          onChange={(value) => updateItem({ value })}
-                        />
-                      </Field>
-                      <Field label="Label">
-                        <TextInput
-                          value={item.label}
-                          onChange={(label) => updateItem({ label })}
-                        />
-                      </Field>
-                    </div>
-                  )}
-                />
-              </FieldsetGroup>
             </SectionCard>
 
-            {/* Story */}
-            <SectionCard
-              title="Kisah Kami (Story)"
-              icon={<Sparkles className="w-4 h-4" />}
-              onReset={() => resetSection('pages.about.story')}
-            >
-              <MediaPicker
-                value={p.story.imageUrl}
-                onChange={(imageUrl) => patch({ story: { ...p.story, imageUrl } })}
-                mediaPresets={mediaPresets}
-                label="Gambar Seksi Kisah"
-                defaultLabel="Menggunakan gambar brand bawaan (logo-brand.webp)"
-              />
-              <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-                <Field label="Alt Text Gambar">
-                  <TextInput
-                    value={p.story.imageAlt}
-                    onChange={(imageAlt) => patch({ story: { ...p.story, imageAlt } })}
-                  />
-                </Field>
-                <Field label="Kutipan">
-                  <TextInput
-                    value={p.story.quote}
-                    onChange={(quote) => patch({ story: { ...p.story, quote } })}
-                  />
-                </Field>
-              </div>
-              <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-                <Field label="Eyebrow">
-                  <TextInput
-                    value={p.story.eyebrow}
-                    onChange={(eyebrow) => patch({ story: { ...p.story, eyebrow } })}
-                  />
-                </Field>
-                <Field label="Aksen Judul">
-                  <TextInput
-                    value={p.story.titleAccent}
-                    onChange={(titleAccent) =>
-                      patch({ story: { ...p.story, titleAccent } })
-                    }
-                  />
-                </Field>
-              </div>
-              <Field
-                label="Judul Utama (mendukung baris baru)"
-                description="Tekan Enter untuk memecah baris judul."
-              >
-                <TextArea
-                  rows={2}
-                  value={p.story.title}
-                  onChange={(title) => patch({ story: { ...p.story, title } })}
-                />
-              </Field>
-              <Field label="Paragraf 1">
-                <TextArea
-                  rows={3}
-                  value={p.story.paragraph1}
-                  onChange={(paragraph1) => patch({ story: { ...p.story, paragraph1 } })}
-                />
-              </Field>
-              <Field label="Paragraf 2">
-                <TextArea
-                  rows={3}
-                  value={p.story.paragraph2}
-                  onChange={(paragraph2) => patch({ story: { ...p.story, paragraph2 } })}
-                />
-              </Field>
-              <Field label="Paragraf 3">
-                <TextArea
-                  rows={2}
-                  value={p.story.paragraph3}
-                  onChange={(paragraph3) => patch({ story: { ...p.story, paragraph3 } })}
-                />
-              </Field>
-              <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-                <Field label="Label CTA Utama">
-                  <TextInput
-                    value={p.story.primaryCtaLabel}
-                    onChange={(primaryCtaLabel) =>
-                      patch({ story: { ...p.story, primaryCtaLabel } })
-                    }
-                  />
-                </Field>
-                <Field
-                  label="URL CTA Utama"
-                  error={validateSafeUrl(p.story.primaryCtaHref, { allowEmpty: false })}
-                >
-                  <TextInput
-                    value={p.story.primaryCtaHref}
-                    onChange={(primaryCtaHref) =>
-                      patch({ story: { ...p.story, primaryCtaHref } })
-                    }
-                    invalid={Boolean(
-                      validateSafeUrl(p.story.primaryCtaHref, { allowEmpty: false })
-                    )}
-                  />
-                </Field>
-                <Field label="Label CTA Sekunder">
-                  <TextInput
-                    value={p.story.secondaryCtaLabel}
-                    onChange={(secondaryCtaLabel) =>
-                      patch({ story: { ...p.story, secondaryCtaLabel } })
-                    }
-                  />
-                </Field>
-                <Field
-                  label="URL CTA Sekunder"
-                  error={validateSafeUrl(p.story.secondaryCtaHref, { allowEmpty: false })}
-                >
-                  <TextInput
-                    value={p.story.secondaryCtaHref}
-                    onChange={(secondaryCtaHref) =>
-                      patch({ story: { ...p.story, secondaryCtaHref } })
-                    }
-                    invalid={Boolean(
-                      validateSafeUrl(p.story.secondaryCtaHref, { allowEmpty: false })
-                    )}
-                  />
-                </Field>
-              </div>
-            </SectionCard>
-
-            {/* Services Section */}
             <SectionCard
               title="Layanan Kami & Daftar Keunggulan"
               icon={<Award className="w-4 h-4" />}
+              defaultOpen
               onReset={() => resetSection('pages.about.servicesSection')}
               badges={[{ label: `${p.servicesSection.items.length} layanan`, tone: 'neutral' }]}
             >
@@ -959,527 +801,6 @@ export function PagesEditor({
                 />
               </FieldsetGroup>
             </SectionCard>
-
-            {/* XRF Section */}
-            <SectionCard
-              title="Seksi Uji Kadar XRF"
-              icon={<ScanLine className="w-4 h-4" />}
-              onReset={() => resetSection('pages.about.xrfSection')}
-            >
-              <MediaPicker
-                value={p.xrfSection.imageUrl}
-                onChange={(imageUrl) =>
-                  patch({ xrfSection: { ...p.xrfSection, imageUrl } })
-                }
-                mediaPresets={mediaPresets}
-                label="Foto Mesin XRF"
-                defaultLabel="Menggunakan foto XRF bawaan (xrf-analyzer.jpg)"
-              />
-              <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-                <Field label="Alt Text Foto">
-                  <TextInput
-                    value={p.xrfSection.imageAlt}
-                    onChange={(imageAlt) =>
-                      patch({ xrfSection: { ...p.xrfSection, imageAlt } })
-                    }
-                  />
-                </Field>
-                <Field label="Judul Overlay Foto">
-                  <TextInput
-                    value={p.xrfSection.overlayTitle}
-                    onChange={(overlayTitle) =>
-                      patch({ xrfSection: { ...p.xrfSection, overlayTitle } })
-                    }
-                  />
-                </Field>
-              </div>
-              <Field label="Deskripsi Overlay Foto">
-                <TextInput
-                  value={p.xrfSection.overlayDescription}
-                  onChange={(overlayDescription) =>
-                    patch({ xrfSection: { ...p.xrfSection, overlayDescription } })
-                  }
-                />
-              </Field>
-              <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-                <Field label="Eyebrow">
-                  <TextInput
-                    value={p.xrfSection.eyebrow}
-                    onChange={(eyebrow) =>
-                      patch({ xrfSection: { ...p.xrfSection, eyebrow } })
-                    }
-                  />
-                </Field>
-                <Field label="Aksen Judul">
-                  <TextInput
-                    value={p.xrfSection.titleAccent}
-                    onChange={(titleAccent) =>
-                      patch({ xrfSection: { ...p.xrfSection, titleAccent } })
-                    }
-                  />
-                </Field>
-              </div>
-              <Field label="Judul Utama">
-                <TextInput
-                  value={p.xrfSection.title}
-                  onChange={(title) =>
-                    patch({ xrfSection: { ...p.xrfSection, title } })
-                  }
-                />
-              </Field>
-              <Field label="Deskripsi">
-                <TextArea
-                  rows={2}
-                  value={p.xrfSection.description}
-                  onChange={(description) =>
-                    patch({ xrfSection: { ...p.xrfSection, description } })
-                  }
-                />
-              </Field>
-
-              <FieldsetGroup title="Poin Keunggulan XRF">
-                <ArrayItemsEditor<CmsStepItem>
-                  items={p.xrfSection.points}
-                  onChange={(points) =>
-                    patch({ xrfSection: { ...p.xrfSection, points } })
-                  }
-                  itemNoun="poin XRF"
-                  addLabel="Tambah Poin XRF"
-                  createDefaultItem={(i) => ({
-                    id: `xrf-pt-${i + 1}`,
-                    title: 'Keunggulan XRF',
-                    description: 'Penjelasan keunggulan pengujian XRF.',
-                    enabled: true,
-                  })}
-                  getRowLabel={(item) => item.title || 'Poin tanpa judul'}
-                  getRowSubtitle={(item) => item.description}
-                  renderItem={(item, _idx, updateItem) => (
-                    <div className="space-y-3">
-                      <Field label="Judul Poin">
-                        <TextInput
-                          value={item.title}
-                          onChange={(title) => updateItem({ title })}
-                        />
-                      </Field>
-                      <Field label="Deskripsi">
-                        <TextArea
-                          rows={2}
-                          value={item.description}
-                          onChange={(description) => updateItem({ description })}
-                        />
-                      </Field>
-                    </div>
-                  )}
-                />
-              </FieldsetGroup>
-
-              <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-                <Field label="Label CTA Utama">
-                  <TextInput
-                    value={p.xrfSection.primaryCtaLabel}
-                    onChange={(primaryCtaLabel) =>
-                      patch({ xrfSection: { ...p.xrfSection, primaryCtaLabel } })
-                    }
-                  />
-                </Field>
-                <Field
-                  label="URL CTA Utama"
-                  error={validateSafeUrl(p.xrfSection.primaryCtaHref, { allowEmpty: false })}
-                >
-                  <TextInput
-                    value={p.xrfSection.primaryCtaHref}
-                    onChange={(primaryCtaHref) =>
-                      patch({ xrfSection: { ...p.xrfSection, primaryCtaHref } })
-                    }
-                    invalid={Boolean(
-                      validateSafeUrl(p.xrfSection.primaryCtaHref, { allowEmpty: false })
-                    )}
-                  />
-                </Field>
-                <Field label="Label CTA Sekunder">
-                  <TextInput
-                    value={p.xrfSection.secondaryCtaLabel}
-                    onChange={(secondaryCtaLabel) =>
-                      patch({ xrfSection: { ...p.xrfSection, secondaryCtaLabel } })
-                    }
-                  />
-                </Field>
-                <Field
-                  label="URL CTA Sekunder"
-                  error={validateSafeUrl(p.xrfSection.secondaryCtaHref, {
-                    allowEmpty: false,
-                  })}
-                >
-                  <TextInput
-                    value={p.xrfSection.secondaryCtaHref}
-                    onChange={(secondaryCtaHref) =>
-                      patch({ xrfSection: { ...p.xrfSection, secondaryCtaHref } })
-                    }
-                    invalid={Boolean(
-                      validateSafeUrl(p.xrfSection.secondaryCtaHref, { allowEmpty: false })
-                    )}
-                  />
-                </Field>
-              </div>
-            </SectionCard>
-
-            {/* Vision & Mission */}
-            <SectionCard
-              title="Visi & Misi"
-              icon={<Compass className="w-4 h-4" />}
-              onReset={() => resetSection('pages.about.visionMission')}
-            >
-              <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-                <Field label="Eyebrow">
-                  <TextInput
-                    value={p.visionMission.eyebrow}
-                    onChange={(eyebrow) =>
-                      patch({ visionMission: { ...p.visionMission, eyebrow } })
-                    }
-                  />
-                </Field>
-                <Field label="Judul Seksi">
-                  <TextInput
-                    value={p.visionMission.title}
-                    onChange={(title) =>
-                      patch({ visionMission: { ...p.visionMission, title } })
-                    }
-                  />
-                </Field>
-              </div>
-              <Field label="Deskripsi">
-                <TextArea
-                  rows={2}
-                  value={p.visionMission.description}
-                  onChange={(description) =>
-                    patch({ visionMission: { ...p.visionMission, description } })
-                  }
-                />
-              </Field>
-              <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-                <Field label="Label Kartu Visi">
-                  <TextInput
-                    value={p.visionMission.visionLabel}
-                    onChange={(visionLabel) =>
-                      patch({ visionMission: { ...p.visionMission, visionLabel } })
-                    }
-                  />
-                </Field>
-                <Field label="Label Kartu Misi">
-                  <TextInput
-                    value={p.visionMission.missionLabel}
-                    onChange={(missionLabel) =>
-                      patch({ visionMission: { ...p.visionMission, missionLabel } })
-                    }
-                  />
-                </Field>
-              </div>
-              <Field label="Teks Visi">
-                <TextArea
-                  rows={2}
-                  value={p.visionMission.visionText}
-                  onChange={(visionText) =>
-                    patch({ visionMission: { ...p.visionMission, visionText } })
-                  }
-                />
-              </Field>
-              <Field label="Daftar Poin Misi">
-                <ArrayItemsEditor<CmsTextItem>
-                  items={p.visionMission.missions}
-                  onChange={(missions) =>
-                    patch({ visionMission: { ...p.visionMission, missions } })
-                  }
-                  itemNoun="misi"
-                  addLabel="Tambah Poin Misi"
-                  createDefaultItem={(i) => ({
-                    id: `mission-${i + 1}`,
-                    text: 'Poin misi baru Emaspedia.',
-                    enabled: true,
-                  })}
-                  getRowLabel={(item) => item.text || 'Misi kosong'}
-                  renderItem={(item, _idx, updateItem) => (
-                    <Field label="Isi Misi">
-                      <TextArea
-                        rows={2}
-                        value={item.text}
-                        onChange={(text) => updateItem({ text })}
-                      />
-                    </Field>
-                  )}
-                />
-              </Field>
-            </SectionCard>
-
-            {/* Values Section */}
-            <SectionCard
-              title="Nilai Perusahaan"
-              icon={<Award className="w-4 h-4" />}
-              onReset={() => resetSection('pages.about.valuesSection')}
-              badges={[{ label: `${p.valuesSection.items.length} prinsip`, tone: 'neutral' }]}
-            >
-              <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-                <Field label="Eyebrow">
-                  <TextInput
-                    value={p.valuesSection.eyebrow}
-                    onChange={(eyebrow) =>
-                      patch({ valuesSection: { ...p.valuesSection, eyebrow } })
-                    }
-                  />
-                </Field>
-                <Field label="Aksen Judul">
-                  <TextInput
-                    value={p.valuesSection.titleAccent}
-                    onChange={(titleAccent) =>
-                      patch({ valuesSection: { ...p.valuesSection, titleAccent } })
-                    }
-                  />
-                </Field>
-              </div>
-              <Field
-                label="Judul Utama (mendukung baris baru)"
-                description="Tekan Enter untuk memecah baris judul."
-              >
-                <TextArea
-                  rows={2}
-                  value={p.valuesSection.title}
-                  onChange={(title) =>
-                    patch({ valuesSection: { ...p.valuesSection, title } })
-                  }
-                />
-              </Field>
-              <Field label="Deskripsi">
-                <TextArea
-                  rows={2}
-                  value={p.valuesSection.description}
-                  onChange={(description) =>
-                    patch({ valuesSection: { ...p.valuesSection, description } })
-                  }
-                />
-              </Field>
-              <ArrayItemsEditor<CmsIconCardItem>
-                items={p.valuesSection.items}
-                onChange={(items) =>
-                  patch({ valuesSection: { ...p.valuesSection, items } })
-                }
-                itemNoun="nilai"
-                addLabel="Tambah Nilai Perusahaan"
-                createDefaultItem={(i) => ({
-                  id: `about-val-${i + 1}`,
-                  icon: 'Scale',
-                  title: 'Prinsip Baru',
-                  description: 'Penjelasan prinsip perusahaan.',
-                  enabled: true,
-                })}
-                getRowLabel={(item) => item.title || 'Nilai tanpa judul'}
-                getRowSubtitle={(item) => item.description}
-                renderItem={(item, _idx, updateItem) => (
-                  <div className="space-y-3">
-                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-                      <IconSelect
-                        value={item.icon}
-                        onChange={(icon) => updateItem({ icon })}
-                      />
-                      <Field label="Judul Prinsip">
-                        <TextInput
-                          value={item.title}
-                          onChange={(title) => updateItem({ title })}
-                        />
-                      </Field>
-                    </div>
-                    <Field label="Deskripsi">
-                      <TextArea
-                        rows={2}
-                        value={item.description}
-                        onChange={(description) => updateItem({ description })}
-                      />
-                    </Field>
-                  </div>
-                )}
-              />
-            </SectionCard>
-
-            {/* Journey / Milestones */}
-            <SectionCard
-              title="Perjalanan & Tonggak Sejarah (Journey)"
-              icon={<BookOpen className="w-4 h-4" />}
-              onReset={() => resetSection('pages.about.journey')}
-              badges={[{ label: `${p.journey.milestones.length} tonggak`, tone: 'neutral' }]}
-            >
-              <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
-                <Field label="Eyebrow">
-                  <TextInput
-                    value={p.journey.eyebrow}
-                    onChange={(eyebrow) =>
-                      patch({ journey: { ...p.journey, eyebrow } })
-                    }
-                  />
-                </Field>
-                <Field label="Aksen Judul">
-                  <TextInput
-                    value={p.journey.titleAccent}
-                    onChange={(titleAccent) =>
-                      patch({ journey: { ...p.journey, titleAccent } })
-                    }
-                  />
-                </Field>
-                <Field label="Label Rentang Tahun">
-                  <TextInput
-                    value={p.journey.periodLabel}
-                    onChange={(periodLabel) =>
-                      patch({ journey: { ...p.journey, periodLabel } })
-                    }
-                    placeholder="2020 — 2026"
-                  />
-                </Field>
-              </div>
-              <Field
-                label="Judul Utama (mendukung baris baru)"
-                description="Tekan Enter untuk memecah baris judul."
-              >
-                <TextArea
-                  rows={2}
-                  value={p.journey.title}
-                  onChange={(title) => patch({ journey: { ...p.journey, title } })}
-                />
-              </Field>
-              <Field label="Deskripsi">
-                <TextArea
-                  rows={2}
-                  value={p.journey.description}
-                  onChange={(description) =>
-                    patch({ journey: { ...p.journey, description } })
-                  }
-                />
-              </Field>
-              <ArrayItemsEditor<CmsMilestoneItem>
-                items={p.journey.milestones}
-                onChange={(milestones) =>
-                  patch({ journey: { ...p.journey, milestones } })
-                }
-                itemNoun="tonggak"
-                addLabel="Tambah Tonggak Sejarah"
-                createDefaultItem={(i) => ({
-                  id: `ms-${2026 + i}`,
-                  year: String(new Date().getFullYear()),
-                  title: 'Tonggak Baru',
-                  description: 'Deskripsi pencapaian baru.',
-                  enabled: true,
-                })}
-                getRowLabel={(item) => `${item.year || '—'} · ${item.title || 'Tonggak'}`}
-                getRowSubtitle={(item) => item.description}
-                renderItem={(item, _idx, updateItem) => (
-                  <div className="space-y-3">
-                    <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
-                      <Field label="Tahun">
-                        <TextInput
-                          value={item.year}
-                          onChange={(year) => updateItem({ year })}
-                        />
-                      </Field>
-                      <Field label="Judul" className="sm:col-span-2">
-                        <TextInput
-                          value={item.title}
-                          onChange={(title) => updateItem({ title })}
-                        />
-                      </Field>
-                    </div>
-                    <Field label="Deskripsi">
-                      <TextArea
-                        rows={2}
-                        value={item.description}
-                        onChange={(description) => updateItem({ description })}
-                      />
-                    </Field>
-                  </div>
-                )}
-              />
-            </SectionCard>
-
-            {/* Commitment Banner */}
-            <SectionCard
-              title="Banner Komitmen Emaspedia"
-              icon={<Sparkles className="w-4 h-4" />}
-              onReset={() => resetSection('pages.about.commitment')}
-            >
-              <MediaPicker
-                value={p.commitment.imageUrl}
-                onChange={(imageUrl) =>
-                  patch({ commitment: { ...p.commitment, imageUrl } })
-                }
-                mediaPresets={mediaPresets}
-                label="Gambar Latar Komitmen"
-                defaultLabel="Menggunakan foto detail emas bawaan (gold-detail.jpg)"
-              />
-              <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-                <Field label="Eyebrow">
-                  <TextInput
-                    value={p.commitment.eyebrow}
-                    onChange={(eyebrow) =>
-                      patch({ commitment: { ...p.commitment, eyebrow } })
-                    }
-                  />
-                </Field>
-                <Field label="Teks Badge">
-                  <TextInput
-                    value={p.commitment.badgeText}
-                    onChange={(badgeText) =>
-                      patch({ commitment: { ...p.commitment, badgeText } })
-                    }
-                  />
-                </Field>
-              </div>
-              <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-                <Field label="Judul Utama">
-                  <TextInput
-                    value={p.commitment.title}
-                    onChange={(title) =>
-                      patch({ commitment: { ...p.commitment, title } })
-                    }
-                  />
-                </Field>
-                <Field label="Aksen Judul">
-                  <TextInput
-                    value={p.commitment.titleAccent}
-                    onChange={(titleAccent) =>
-                      patch({ commitment: { ...p.commitment, titleAccent } })
-                    }
-                  />
-                </Field>
-              </div>
-              <Field label="Deskripsi">
-                <TextArea
-                  rows={2}
-                  value={p.commitment.description}
-                  onChange={(description) =>
-                    patch({ commitment: { ...p.commitment, description } })
-                  }
-                />
-              </Field>
-              <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-                <Field label="Label CTA">
-                  <TextInput
-                    value={p.commitment.ctaLabel}
-                    onChange={(ctaLabel) =>
-                      patch({ commitment: { ...p.commitment, ctaLabel } })
-                    }
-                  />
-                </Field>
-                <Field
-                  label="URL CTA"
-                  error={validateSafeUrl(p.commitment.ctaHref, { allowEmpty: false })}
-                >
-                  <TextInput
-                    value={p.commitment.ctaHref}
-                    onChange={(ctaHref) =>
-                      patch({ commitment: { ...p.commitment, ctaHref } })
-                    }
-                    invalid={Boolean(
-                      validateSafeUrl(p.commitment.ctaHref, { allowEmpty: false })
-                    )}
-                  />
-                </Field>
-              </div>
-            </SectionCard>
           </div>
         );
       }
@@ -1498,21 +819,10 @@ export function PagesEditor({
         return (
           <div className="space-y-4">
             <SectionCard
-              title="Hero & Peta Cabang"
+              title="Hero Lokasi Cabang"
               icon={<MapPin className="w-4 h-4" />}
               defaultOpen
-              onReset={() => {
-                const def = DEFAULT_SITE_CUSTOMIZATION.pages.branches;
-                patch({
-                  hero: {
-                    ...def.hero,
-                    pills: def.hero.pills.map((item) => ({ ...item })),
-                  },
-                  flagshipCardLabel: def.flagshipCardLabel,
-                  flagshipMapsLinkLabel: def.flagshipMapsLinkLabel,
-                  mapCoordinates: def.mapCoordinates,
-                });
-              }}
+              onReset={() => resetSection('pages.branches.hero')}
             >
               <TokenHint
                 tokens={[
@@ -1588,204 +898,6 @@ export function PagesEditor({
                   )}
                 />
               </FieldsetGroup>
-
-              <FieldsetGroup title="Label Kartu Peta & Cabang Utama">
-                <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
-                  <Field label="Label Cabang Utama">
-                    <TextInput
-                      value={p.flagshipCardLabel}
-                      onChange={(flagshipCardLabel) => patch({ flagshipCardLabel })}
-                    />
-                  </Field>
-                  <Field label="Label Tautan Maps">
-                    <TextInput
-                      value={p.flagshipMapsLinkLabel}
-                      onChange={(flagshipMapsLinkLabel) =>
-                        patch({ flagshipMapsLinkLabel })
-                      }
-                    />
-                  </Field>
-                  <Field
-                    label="Label Koordinat Peta (Opsional / Legacy)"
-                    description="Website kini memakai embed Google Maps asli per cabang."
-                  >
-                    <TextInput
-                      value={p.mapCoordinates}
-                      onChange={(mapCoordinates) => patch({ mapCoordinates })}
-                    />
-                  </Field>
-                </div>
-              </FieldsetGroup>
-            </SectionCard>
-
-            <SectionCard
-              title="Kunjungan Privat (Private Visit)"
-              icon={<Sparkles className="w-4 h-4" />}
-              defaultOpen
-              onReset={() => resetSection('pages.branches.privateVisit')}
-            >
-              <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-                <Field label="Eyebrow">
-                  <TextInput
-                    value={p.privateVisit.eyebrow}
-                    onChange={(eyebrow) =>
-                      patch({ privateVisit: { ...p.privateVisit, eyebrow } })
-                    }
-                  />
-                </Field>
-                <Field label="Aksen Judul">
-                  <TextInput
-                    value={p.privateVisit.titleAccent}
-                    onChange={(titleAccent) =>
-                      patch({ privateVisit: { ...p.privateVisit, titleAccent } })
-                    }
-                  />
-                </Field>
-              </div>
-              <Field label="Judul Utama">
-                <TextInput
-                  value={p.privateVisit.title}
-                  onChange={(title) =>
-                    patch({ privateVisit: { ...p.privateVisit, title } })
-                  }
-                />
-              </Field>
-              <Field label="Deskripsi">
-                <TextArea
-                  rows={2}
-                  value={p.privateVisit.description}
-                  onChange={(description) =>
-                    patch({ privateVisit: { ...p.privateVisit, description } })
-                  }
-                />
-              </Field>
-              <Field label="Daftar Checklist Kunjungan">
-                <ArrayItemsEditor<CmsTextItem>
-                  items={p.privateVisit.checklist}
-                  onChange={(checklist) =>
-                    patch({ privateVisit: { ...p.privateVisit, checklist } })
-                  }
-                  itemNoun="checklist"
-                  addLabel="Tambah Poin Checklist"
-                  createDefaultItem={(i) => ({
-                    id: `pv-chk-${i + 1}`,
-                    text: 'Fasilitas kunjungan baru',
-                    enabled: true,
-                  })}
-                  getRowLabel={(item) => item.text || 'Item kosong'}
-                  renderItem={(item, _idx, updateItem) => (
-                    <Field label="Teks Checklist">
-                      <TextInput
-                        value={item.text}
-                        onChange={(text) => updateItem({ text })}
-                      />
-                    </Field>
-                  )}
-                />
-              </Field>
-              <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-                <Field label="Label CTA Utama">
-                  <TextInput
-                    value={p.privateVisit.primaryCtaLabel}
-                    onChange={(primaryCtaLabel) =>
-                      patch({ privateVisit: { ...p.privateVisit, primaryCtaLabel } })
-                    }
-                  />
-                </Field>
-                <Field
-                  label="URL CTA Utama"
-                  error={validateSafeUrl(p.privateVisit.primaryCtaHref, {
-                    allowEmpty: false,
-                  })}
-                >
-                  <TextInput
-                    value={p.privateVisit.primaryCtaHref}
-                    onChange={(primaryCtaHref) =>
-                      patch({ privateVisit: { ...p.privateVisit, primaryCtaHref } })
-                    }
-                    invalid={Boolean(
-                      validateSafeUrl(p.privateVisit.primaryCtaHref, {
-                        allowEmpty: false,
-                      })
-                    )}
-                  />
-                </Field>
-              </div>
-            </SectionCard>
-
-            <SectionCard
-              title="Layanan di Setiap Cabang"
-              icon={<Award className="w-4 h-4" />}
-              onReset={() => resetSection('pages.branches.servicesSection')}
-              badges={[{ label: `${p.servicesSection.items.length} layanan`, tone: 'neutral' }]}
-            >
-              <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-                <Field label="Eyebrow">
-                  <TextInput
-                    value={p.servicesSection.eyebrow}
-                    onChange={(eyebrow) =>
-                      patch({ servicesSection: { ...p.servicesSection, eyebrow } })
-                    }
-                  />
-                </Field>
-                <Field label="Judul Seksi">
-                  <TextInput
-                    value={p.servicesSection.title}
-                    onChange={(title) =>
-                      patch({ servicesSection: { ...p.servicesSection, title } })
-                    }
-                  />
-                </Field>
-              </div>
-              <Field label="Deskripsi">
-                <TextArea
-                  rows={2}
-                  value={p.servicesSection.description}
-                  onChange={(description) =>
-                    patch({ servicesSection: { ...p.servicesSection, description } })
-                  }
-                />
-              </Field>
-              <ArrayItemsEditor<CmsIconCardItem>
-                items={p.servicesSection.items}
-                onChange={(items) =>
-                  patch({ servicesSection: { ...p.servicesSection, items } })
-                }
-                itemNoun="layanan cabang"
-                addLabel="Tambah Layanan Cabang"
-                createDefaultItem={(i) => ({
-                  id: `br-svc-${i + 1}`,
-                  icon: 'Sparkles',
-                  title: 'Layanan Cabang Baru',
-                  description: 'Deskripsi singkat layanan di cabang.',
-                  enabled: true,
-                })}
-                getRowLabel={(item) => item.title || 'Layanan tanpa judul'}
-                getRowSubtitle={(item) => item.description}
-                renderItem={(item, _idx, updateItem) => (
-                  <div className="space-y-3">
-                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-                      <IconSelect
-                        value={item.icon}
-                        onChange={(icon) => updateItem({ icon })}
-                      />
-                      <Field label="Judul Layanan">
-                        <TextInput
-                          value={item.title}
-                          onChange={(title) => updateItem({ title })}
-                        />
-                      </Field>
-                    </div>
-                    <Field label="Deskripsi">
-                      <TextArea
-                        rows={2}
-                        value={item.description}
-                        onChange={(description) => updateItem({ description })}
-                      />
-                    </Field>
-                  </div>
-                )}
-              />
             </SectionCard>
           </div>
         );
@@ -2071,7 +1183,7 @@ export function PagesEditor({
             </SectionCard>
 
             <SectionCard
-              title="Kartu Sosial, Respons Cepat & Peta"
+              title="Kartu Sosial & Respons Cepat"
               icon={<MapPin className="w-4 h-4" />}
               defaultOpen
               onReset={() => {
@@ -2082,10 +1194,6 @@ export function PagesEditor({
                   quickResponseTitle: def.quickResponseTitle,
                   quickResponsePrefix: def.quickResponsePrefix,
                   quickResponseSuffix: def.quickResponseSuffix,
-                  mapCardEyebrow: def.mapCardEyebrow,
-                  mapCardTitle: def.mapCardTitle,
-                  mapCardCtaLabel: def.mapCardCtaLabel,
-                  mapFootnote: def.mapFootnote,
                 });
               }}
             >
@@ -2126,34 +1234,6 @@ export function PagesEditor({
                 </div>
               </FieldsetGroup>
 
-              <FieldsetGroup title="Kartu Peta Lokasi">
-                <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
-                  <Field label="Eyebrow Peta">
-                    <TextInput
-                      value={p.mapCardEyebrow}
-                      onChange={(mapCardEyebrow) => patch({ mapCardEyebrow })}
-                    />
-                  </Field>
-                  <Field label="Judul Kartu Peta">
-                    <TextInput
-                      value={p.mapCardTitle}
-                      onChange={(mapCardTitle) => patch({ mapCardTitle })}
-                    />
-                  </Field>
-                  <Field label="Label Tombol Peta">
-                    <TextInput
-                      value={p.mapCardCtaLabel}
-                      onChange={(mapCardCtaLabel) => patch({ mapCardCtaLabel })}
-                    />
-                  </Field>
-                </div>
-                <Field label="Catatan Kaki Peta">
-                  <TextInput
-                    value={p.mapFootnote}
-                    onChange={(mapFootnote) => patch({ mapFootnote })}
-                  />
-                </Field>
-              </FieldsetGroup>
             </SectionCard>
 
             <SectionCard

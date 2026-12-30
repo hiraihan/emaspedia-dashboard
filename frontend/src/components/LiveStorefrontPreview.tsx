@@ -1,6 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import {
-  ArrowDownRight,
   ArrowRight,
   ArrowUpRight,
   BadgeCheck,
@@ -16,7 +15,6 @@ import {
   Smartphone,
   Sparkles,
   Star,
-  TrendingUp,
 } from 'lucide-react';
 import type {
   Branch,
@@ -564,14 +562,10 @@ export function LiveStorefrontPreview({
                       </div>
                       <span className="h-9 w-px bg-white/10" aria-hidden="true" />
                       <div className="space-y-1">
-                        <span className="inline-flex items-center gap-1 font-mono text-[10px] text-[#F2D675]">
-                          <TrendingUp className="w-3 h-3" />
-                          Buyback {formatIDR(baseLM.buybackPrice)}
-                        </span>
                         <button
                           type="button"
                           onClick={() => triggerClick('menu-harga', 'Hari ini')}
-                          className="block font-mono text-[9px] uppercase tracking-wider text-white/60 hover:text-[#F2D675]"
+                          className="block font-mono text-[10px] uppercase tracking-wider text-white/75 hover:text-[#F2D675]"
                         >
                           Hari ini →
                         </button>
@@ -596,7 +590,6 @@ export function LiveStorefrontPreview({
                   >
                     <span className="text-[#B8B8B8]/80 uppercase">{item.label}</span>
                     <span className="text-white/95 font-medium">{formatIDR(item.sell)}</span>
-                    <span className="text-[#F2D675]">Buyback {formatIDR(item.buyback)}</span>
                   </span>
                 ))}
               </div>
@@ -607,10 +600,10 @@ export function LiveStorefrontPreview({
               <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4 mb-5">
                 <div>
                   <p className="font-mono text-[9px] tracking-[0.14em] text-[#D4AF37] uppercase">
-                    Harga Emas &amp; Kalkulator
+                    {customization.home.pricePreview.tableEyebrow}
                   </p>
                   <h3 className="mt-1 text-xl font-medium text-white">
-                    Harga yang jujur, diperbarui setiap hari.
+                    {customization.home.pricePreview.tableTitle}
                   </h3>
                 </div>
 
@@ -642,47 +635,36 @@ export function LiveStorefrontPreview({
                 <table className="w-full text-left border-collapse text-xs">
                   <thead>
                     <tr className="border-b border-white/10 text-[#B8B8B8]/70 font-mono text-[10px] uppercase">
-                      <th className="py-3 px-4">Kadar / Seri</th>
-                      <th className="py-3 px-4 text-right">Harga Beli / gr</th>
-                      <th className="py-3 px-4 text-right">Buyback / gr</th>
-                      <th className="py-3 px-4 text-right">Tren</th>
+                      <th className="py-3 px-4">Kadar</th>
+                      <th className="py-3 px-4 text-right">Harga Beli/gram</th>
+                      <th className="py-3 px-4 text-right">Kalkulator</th>
                     </tr>
                   </thead>
                   <tbody className="divide-y divide-white/[0.06]">
                     {filteredPrices.map((row) => {
-                      const diff = row.sellPrice - row.previousSellPrice;
                       const cleanPurityLabel = row.purityLabel;
                       return (
                         <tr key={row.id} className="hover:bg-[#D4AF37]/[0.04]">
                           <td className="py-3 px-4">
-                            <span className="font-medium text-white">{row.karat}</span>
+                            <span className="block font-medium text-white">{row.karat}</span>
                             {cleanPurityLabel && (
-                              <>
-                                <span className="text-white/25 mx-1.5">·</span>
-                                <span className="text-[#B8B8B8]/70">{cleanPurityLabel}</span>
-                              </>
+                              <span className="mt-0.5 block text-[11px] text-[#B8B8B8]/70">
+                                {cleanPurityLabel}
+                              </span>
                             )}
                           </td>
                           <td className="py-3 px-4 text-right font-mono tabular-nums text-[#F2D675]">
                             {formatIDR(row.sellPrice)}
                           </td>
-                          <td className="py-3 px-4 text-right font-mono tabular-nums text-white/80">
-                            {formatIDR(row.buybackPrice)}
-                          </td>
-                          <td className="py-3 px-4 text-right font-mono tabular-nums">
-                            {diff > 0 ? (
-                              <span className="inline-flex items-center gap-0.5 text-emerald-400">
-                                <ArrowUpRight className="w-3 h-3" />+
-                                {formatIDR(diff).replace('Rp', '').trim()}
-                              </span>
-                            ) : diff < 0 ? (
-                              <span className="inline-flex items-center gap-0.5 text-red-400">
-                                <ArrowDownRight className="w-3 h-3" />-
-                                {formatIDR(Math.abs(diff)).replace('Rp', '').trim()}
-                              </span>
-                            ) : (
-                              <span className="text-white/40">Tetap</span>
-                            )}
+                          <td className="py-3 px-4 text-right">
+                            <button
+                              type="button"
+                              onClick={() => triggerClick('menu-kalkulator', `Hitung ${row.karat}`)}
+                              className="inline-flex items-center gap-1 rounded-full border border-[#D4AF37]/40 bg-[#D4AF37]/10 px-2.5 py-1 font-mono text-[10px] font-medium text-[#F2D675] uppercase hover:bg-[#D4AF37] hover:text-[#0B0B0B] transition-colors"
+                            >
+                              <Calculator className="w-3 h-3" />
+                              Hitung
+                            </button>
                           </td>
                         </tr>
                       );
@@ -812,7 +794,7 @@ export function LiveStorefrontPreview({
                     {siteSettings.brandName.toUpperCase()}
                   </p>
                   <p className="mt-1.5 max-w-md text-[11px] leading-relaxed">
-                    {siteSettings.description}
+                    {customization.footer.description || siteSettings.description}
                   </p>
                 </div>
                 <div className="space-y-1 text-[11px] font-mono">

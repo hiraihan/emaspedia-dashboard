@@ -488,7 +488,7 @@ func TestHeroMenusCatalogEventsAndResetSeed(t *testing.T) {
 	}
 	var resetBoot model.DashboardBootstrap
 	_ = json.Unmarshal(resetRR.Body.Bytes(), &resetBoot)
-	if resetBoot.HeroContent.Headline != "Kemilau yang abadi, nilai yang bertumbuh." {
+	if resetBoot.HeroContent.Headline != "Rekomendasi Tempat Jual Emas Berani Harga Tinggi" {
 		t.Fatalf("hero headline not reset: %s", resetBoot.HeroContent.Headline)
 	}
 	if len(resetBoot.LiveEvents) != 0 {
@@ -957,7 +957,7 @@ func TestSiteCustomizationEndpointsValidationCachingAndResetSeed(t *testing.T) {
 		{"exceeds_512kib", []byte(oversized)},
 		{"javascript_scheme", []byte(`{"header":{"ctaHref":"javascript:alert(1)"}}`)},
 		{"javascript_trimmed_mixed_case", []byte(`{"home":{"hero":{"cta":"  \tJaVaScRiPt:void(0)"}}}`)},
-		{"vbscript_nested_array", []byte(`{"footer":{"serviceLinks":[{"id":"1","href":"  vbscript:msgbox(1)"}]}}`)},
+		{"vbscript_nested_array", []byte(`{"footer":{"navLinks":[{"id":"1","href":"  vbscript:msgbox(1)"}]}}`)},
 		{"data_text_html_nested", []byte(`{"seo":{"ogImage":"  DATA:TEXT/HTML;base64,PHNjcmlwdD4="}}`)},
 	}
 	for _, tc := range badCases {
@@ -984,7 +984,7 @@ func TestSiteCustomizationEndpointsValidationCachingAndResetSeed(t *testing.T) {
 		"schemaVersion": 1,
 		"appearance": {"defaultTheme": "sakura", "allowVisitorThemeSwitch": false},
 		"header": {"ctaLabel": "Konsultasi Gratis", "ctaHref": "/kontak"},
-		"footer": {"copyrightText": "© {year} Emaspedia", "serviceLinks": [{"id": "s1", "label": "Harga & Buyback", "href": "https://emaspedia.id/harga?a=1&b=2", "enabled": true}]},
+		"footer": {"copyrightText": "© {year} Emaspedia", "secondaryLinks": [{"id": "s1", "label": "Tanya Jawab", "href": "https://emaspedia.id/harga?a=1&b=2", "enabled": true}]},
 		"seo": {"ogImage": "data:image/png;base64,iVBORw0KGgo=", "routeTitles": {"/": "Emaspedia Custom"}}
 	}`
 	putRR := doRawAuthReq(t, r, cookie, http.MethodPut, "/api/v1/content/customization", []byte(validPayload))

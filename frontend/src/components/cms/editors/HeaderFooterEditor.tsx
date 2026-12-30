@@ -1,7 +1,7 @@
 import { Info, LayoutTemplate, PanelBottom } from 'lucide-react';
 import {
   fillTemplate,
-  type FooterServiceLink,
+  type FooterLink,
 } from '../../../data/siteCustomization';
 import type { CmsEditorProps } from '../types';
 import {
@@ -9,6 +9,7 @@ import {
   Field,
   FieldsetGroup,
   SectionCard,
+  TextArea,
   TextInput,
   Toggle,
   TokenHint,
@@ -54,7 +55,9 @@ export function HeaderFooterEditor({
     brandName: siteSettings.brandName || 'Emaspedia',
   });
 
-  const activeServiceLinks = footer.serviceLinks.filter((l) => l.enabled !== false).length;
+  const activeFooterLinks =
+    footer.navLinks.filter((l) => l.enabled !== false).length +
+    footer.secondaryLinks.filter((l) => l.enabled !== false).length;
 
   return (
     <div className="space-y-4">
@@ -246,7 +249,7 @@ export function HeaderFooterEditor({
         defaultOpen
         onReset={() => resetSection('footer')}
         badges={[
-          { label: `${activeServiceLinks} tautan aktif`, tone: 'accent' },
+          { label: `${activeFooterLinks} tautan aktif`, tone: 'accent' },
           {
             label: footer.showWatermark ? 'Watermark aktif' : 'Watermark nonaktif',
             tone: footer.showWatermark ? 'positive' : 'neutral',
@@ -254,22 +257,23 @@ export function HeaderFooterEditor({
         ]}
       >
         <FieldsetGroup
-          title="Judul Kolom Footer"
-          description="Label tajuk di atas daftar navigasi, layanan, dan informasi kontak."
+          title="Deskripsi & Judul Kolom Footer"
+          description="Paragraf singkat di bawah logo serta label tajuk kolom tautan dan informasi kontak."
         >
-          <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
-            <Field label="Judul Kolom Navigasi">
+          <Field label="Deskripsi Brand di Footer">
+            <TextArea
+              rows={3}
+              value={footer.description}
+              onChange={(description) => patchFooter({ description })}
+              placeholder="Emaspedia rekomendasi dari tahun 2020..."
+            />
+          </Field>
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+            <Field label="Judul Kolom Layanan / Navigasi">
               <TextInput
                 value={footer.navTitle}
                 onChange={(navTitle) => patchFooter({ navTitle })}
-                placeholder="Navigasi"
-              />
-            </Field>
-            <Field label="Judul Kolom Layanan">
-              <TextInput
-                value={footer.servicesTitle}
-                onChange={(servicesTitle) => patchFooter({ servicesTitle })}
-                placeholder="Layanan"
+                placeholder="Layanan Kami"
               />
             </Field>
             <Field label="Judul Kolom Kontak">
@@ -283,18 +287,71 @@ export function HeaderFooterEditor({
         </FieldsetGroup>
 
         <FieldsetGroup
-          title="Daftar Tautan Layanan"
-          description="Tautan cepat di kolom Layanan. Dapat diurutkan, disembunyikan, atau ditambah tautan baru."
+          title="Tautan Kolom Kiri (Navigasi Utama Footer)"
+          description="Tautan cepat di kolom pertama di bawah judul Layanan Kami."
         >
-          <ArrayItemsEditor<FooterServiceLink>
-            items={footer.serviceLinks}
-            onChange={(serviceLinks) => patchFooter({ serviceLinks })}
-            itemNoun="tautan layanan"
-            addLabel="Tambah Tautan Layanan"
-            emptyMessage="Belum ada tautan layanan di footer."
+          <ArrayItemsEditor<FooterLink>
+            items={footer.navLinks}
+            onChange={(navLinks) => patchFooter({ navLinks })}
+            itemNoun="tautan navigasi"
+            addLabel="Tambah Tautan Kiri"
+            emptyMessage="Belum ada tautan pada kolom kiri footer."
             createDefaultItem={(index) => ({
-              id: `svc-custom-${index + 1}`,
-              label: 'Layanan Baru',
+              id: `fnav-custom-${index + 1}`,
+              label: 'Tautan Baru',
+              href: '/',
+              enabled: true,
+            })}
+            getRowLabel={(item) => item.label || 'Tautan tanpa label'}
+            getRowSubtitle={(item) => item.href || 'Belum ada URL'}
+            renderItem={(item, _idx, updateItem) => {
+              const isEnabled = item.enabled !== false;
+              const hrefErr = isEnabled
+                ? validateSafeUrl(item.href, { allowEmpty: false, label: 'URL tautan' })
+                : undefined;
+              return (
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                  <Field
+                    label="Label Tautan"
+                    error={
+                      isEnabled && !item.label.trim()
+                        ? 'Label tautan tidak boleh kosong.'
+                        : undefined
+                    }
+                  >
+                    <TextInput
+                      value={item.label}
+                      onChange={(label) => updateItem({ label })}
+                      placeholder="Beranda Utama"
+                    />
+                  </Field>
+                  <Field label="URL Tujuan" error={hrefErr}>
+                    <TextInput
+                      value={item.href}
+                      onChange={(href) => updateItem({ href })}
+                      placeholder="/harga-emas atau https://..."
+                      invalid={Boolean(hrefErr)}
+                    />
+                  </Field>
+                </div>
+              );
+            }}
+          />
+        </FieldsetGroup>
+
+        <FieldsetGroup
+          title="Tautan Kolom Kanan (Tautan Sekunder Footer)"
+          description="Tautan tambahan di kolom kedua footer (mis. Lokasi Cabang, Kontak, Tentang, FAQ)."
+        >
+          <ArrayItemsEditor<FooterLink>
+            items={footer.secondaryLinks}
+            onChange={(secondaryLinks) => patchFooter({ secondaryLinks })}
+            itemNoun="tautan sekunder"
+            addLabel="Tambah Tautan Kanan"
+            emptyMessage="Belum ada tautan pada kolom kanan footer."
+            createDefaultItem={(index) => ({
+              id: `fsec-custom-${index + 1}`,
+              label: 'Tautan Baru',
               href: '/kontak',
               enabled: true,
             })}
@@ -318,14 +375,14 @@ export function HeaderFooterEditor({
                     <TextInput
                       value={item.label}
                       onChange={(label) => updateItem({ label })}
-                      placeholder="Harga Emas Hari Ini"
+                      placeholder="Tanya Jawab Customer"
                     />
                   </Field>
                   <Field label="URL Tujuan" error={hrefErr}>
                     <TextInput
                       value={item.href}
                       onChange={(href) => updateItem({ href })}
-                      placeholder="/harga-emas atau https://..."
+                      placeholder="/#faq atau /kontak"
                       invalid={Boolean(hrefErr)}
                     />
                   </Field>
@@ -382,13 +439,13 @@ export function HeaderFooterEditor({
             </Field>
 
             <Field
-              label="Catatan Kanan Bawah"
-              description="Teks catatan singkat di sisi berlawanan dari teks hak cipta."
+              label="Catatan Kanan Bawah (Opsional)"
+              description="Disimpan untuk kompatibilitas konfigurasi; footer terbaru hanya menampilkan hak cipta."
             >
               <TextInput
                 value={footer.bottomNote}
                 onChange={(bottomNote) => patchFooter({ bottomNote })}
-                placeholder="Harga acuan per gram Emaspedia."
+                placeholder="Kosongkan untuk tampilan standar"
               />
             </Field>
           </div>

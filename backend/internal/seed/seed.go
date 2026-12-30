@@ -290,10 +290,10 @@ func insertGoldPrices(ctx context.Context, tx *sql.Tx) error {
 	}{
 		// Logam Mulia (7 seri sesuai kalkulator & halaman harga emas)
 		{"lm-antam-2026", "Antam 2026 - 2027", "Certicard baru", 0.9999, "Logam Mulia", 1485000, 1372000, 1472500, 1, 0, 1, "16 Des 2026, 09.15"},
-		{"lm-antam-retro", "Antam Retro/Non-RM", "Kemasan tahun 2020 kebawah", 0.9999, "Logam Mulia", 1463000, 1351000, 1451000, 1, 0, 2, "16 Des 2026, 09.15"},
-		{"lm-antam-old", "Antam Old", "Berbagai kemasan tahun 2025 kebawah", 0.9999, "Logam Mulia", 1440000, 1331000, 1428000, 1, 0, 3, "16 Des 2026, 09.15"},
-		{"lm-harta-ubs", "Harta / UBS", "Galeri24 & ritel", 0.999, "Logam Mulia", 1455000, 1345000, 1443000, 1, 0, 4, "16 Des 2026, 09.15"},
-		{"lm-galeri24", "Galeri24", "Segala jenis merk Galeri24 Pegadaian", 0.999, "Logam Mulia", 1448000, 1338000, 1436000, 1, 0, 5, "16 Des 2026, 09.15"},
+		{"lm-antam-old", "Antam Old", "Berbagai kemasan tahun 2025 kebawah", 0.9999, "Logam Mulia", 1440000, 1331000, 1428000, 1, 0, 2, "16 Des 2026, 09.15"},
+		{"lm-antam-retro", "Antam Retro/Non-RM", "Kemasan tahun 2020 kebawah", 0.9999, "Logam Mulia", 1463000, 1351000, 1451000, 1, 0, 3, "16 Des 2026, 09.15"},
+		{"lm-galeri24", "Galeri24", "Segala jenis merk Galeri24 Pegadaian", 0.999, "Logam Mulia", 1448000, 1338000, 1436000, 1, 0, 4, "16 Des 2026, 09.15"},
+		{"lm-harta-ubs", "Harta Dinata / UBS", "Segala merk UBS Harta Dinata dan Emaskita", 0.999, "Logam Mulia", 1455000, 1345000, 1443000, 1, 0, 5, "16 Des 2026, 09.15"},
 		{"lm-brand-lain", "Brand lain", "Emas batangan berbagai merk kadar 99,99%", 0.999, "Logam Mulia", 1418000, 1310000, 1406000, 1, 0, 6, "16 Des 2026, 09.15"},
 		{"lm-perak", "Perak", "Menerima Perak 99,99% dan Berbagai Kadar lainnya", 0.9999, "Logam Mulia", 32000, 27000, 31500, 1, 0, 7, "16 Des 2026, 09.15"},
 		// Perhiasan (12 kadar karat sesuai kalkulator emaspedia)
@@ -397,9 +397,9 @@ func insertHeroContent(ctx context.Context, tx *sql.Tx) error {
 			id, announcement_enabled, announcement_text, headline, subheadline,
 			primary_cta_label, secondary_cta_label, hero_image, show_live_price_strip, updated_at
 		) VALUES (1, 0, ?, ?, ?, ?, ?, ?, 1, ?)`,
-		"Harga buyback emas diperbarui harian pukul 09.00 WIB · Uji kadar XRF gratis di 4 cabang Emaspedia",
-		"Kemilau yang abadi, nilai yang bertumbuh.",
-		"Buyback emas & logam mulia, jual emas terpercaya. Sejak 2020, Emaspedia melayani Seturan, Godean, Magelang, dan Klaten dengan uji kadar XRF, harga transparan, serta standar kemurnian 99,99%.",
+		"Harga beli emas diperbarui harian pukul 09.00 WIB · Uji kadar XRF gratis di 4 cabang Emaspedia",
+		"Rekomendasi Tempat Jual Emas Berani Harga Tinggi",
+		"Emaspedia berani harga tinggi bukan hanya slogan tapi pembuktian dari komitmen kami untuk memberikan harga beli emas terupdate, terbaik dan tertinggi untuk pelanggan customer kita.",
 		"Lihat Harga Emas",
 		"Hitung Emas",
 		imgHero,
@@ -426,8 +426,8 @@ func insertNavigationMenus(ctx context.Context, tx *sql.Tx) error {
 		order        int
 	}{
 		{"menu-beranda", "Beranda", "/", "Utama", 0, 0, 0, 0, 1, "Lihat Ticker & Ringkasan Harga 24K", 1},
-		{"menu-harga", "Harga Emas", "/harga-emas", "Utama", 0, 0, 0, 0, 1, "Cek Tabel Harga Beli & Buyback per Gram", 2},
-		{"menu-kalkulator", "Kalkulator Emas", "/kalkulator", "Konversi", 0, 0, 0, 0, 1, "Simulasi Buyback Logam Mulia & Perhiasan", 3},
+		{"menu-harga", "Harga Emas", "/harga-emas", "Utama", 0, 0, 0, 0, 1, "Cek Tabel Harga Beli Emas per Gram", 2},
+		{"menu-kalkulator", "Kalkulator Emas", "/kalkulator", "Konversi", 0, 0, 0, 0, 1, "Simulasi Nilai Logam Mulia & Perhiasan", 3},
 		{"menu-testimoni", "Testimoni", "/testimoni", "Informasi", 0, 0, 0, 0, 1, "Baca Ulasan Pelanggan Terverifikasi", 4},
 		{"menu-cabang", "Lokasi Cabang", "/lokasi-cabang", "Konversi", 0, 0, 0, 0, 1, "Buka Google Maps & WhatsApp Cabang", 5},
 		{"menu-tentang", "Tentang Kami", "/tentang", "Informasi", 0, 0, 0, 0, 1, "Pelajari Proses Uji Kadar XRF", 6},
@@ -466,16 +466,16 @@ func insertSiteSettings(ctx context.Context, tx *sql.Tx) error {
 			instagram_url, tiktok_url, facebook_url, updated_at, customization_json
 		) VALUES (1, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, '{}')`,
 		"Emaspedia",
-		"Buyback Emas & Logam Mulia",
+		"Buyback Perhiasan Emas & Logam Mulia",
 		"2020",
-		"Buyback emas & logam mulia, jual emas terpercaya. Sejak 2020, Emaspedia melayani Seturan, Godean, Magelang, dan Klaten dengan uji kadar XRF, harga transparan, serta layanan buyback yang adil.",
+		"Emaspedia rekomendasi dari tahun 2020. Tempat terpercaya, aman, nyaman, jual beli emas terdekat dengan harga berani paling tinggi menggunakan metode modern pengecekan penimbangan lebih detail dan akurat.",
 		"Kios Emaspedia Seturan, Jl. Selokan Mataram, Kledokan, Caturtunggal, Kec. Depok, Kabupaten Sleman, DIY 55281",
 		"0895-2917-7177",
 		"+6289529177177",
 		"0895-2917-7177",
 		"6289529177177",
 		"emaspedia38@gmail.com",
-		"Seturan · Senin – Jumat, 09.30 – 19.00 WIB",
+		"Senin – Jumat, 09.30 – 19.00 WIB",
 		"Sabtu 09.30 – 18.00 · Minggu 09.30 – 17.00 WIB",
 		"https://maps.app.goo.gl/pgEvxEXUZeGoVT52A?g_st=ac",
 		"https://instagram.com/emaspedia",
@@ -619,33 +619,33 @@ func insertTestimonials(ctx context.Context, tx *sql.Tx) error {
 	}{
 		{
 			"testi-1", "Anindya Prameswari", "Pengusaha", "Sleman", "Seturan", 5,
-			"Saya membeli emas batangan pertama di Emaspedia tiga tahun lalu dan prosesnya masih terasa istimewa hingga kini. Penjelasan kadar, sertifikat, sampai simulasi buyback disampaikan dengan sangat transparan.",
-			"Pelayanan yang sabar dan sangat transparan.", "November 2026", 1, 1,
+			"Rekomendasi tempat jual emas tanpa surat yang memang terpercaya banget, dicek dengan mesin canggih, dan harganya ternyata paling tinggi dibanding tempat lain.",
+			"Terpercaya, dicek mesin canggih, harga paling tinggi.", "November 2026", 1, 1,
 		},
 		{
 			"testi-2", "Raka Wijaya", "Arsitek", "Sleman", "Godean", 5,
-			"Sebagai pembeli pemula, saya tidak pernah merasa didorong untuk membeli lebih banyak. Tim Emaspedia justru membantu saya memahami perbedaan kadar dan cara menyimpan emas dengan benar.",
-			"Tempat terbaik untuk belajar sebelum berinvestasi.", "Oktober 2026", 2, 2,
+			"Lihat di sosmed, sempat tanya ke admin, dan aku cek harganya ternyata beneran harga tinggi, ngalahin toko emas yang lagi viral-viral itu.",
+			"Harga tinggi, ngalahin toko emas viral.", "Oktober 2026", 2, 2,
 		},
 		{
 			"testi-3", "Sinta Maharani", "Konsultan Keuangan", "Magelang", "Magelang", 5,
-			"Harga buyback-nya jelas dan tidak berbelit. Saya menjual sebagian koleksi untuk kebutuhan renovasi, dan dana masuk di hari yang sama. Ini standar layanan yang saya harapkan dari brand premium.",
-			"Buyback cepat, adil, dan tanpa biaya tersembunyi.", "November 2026", 3, 3,
+			"Tempatnya nyaman, ber-AC, bersih, wangi, dan pengecekan sampai dengan uang masuk ke rekening aku bener-bener cepet banget.",
+			"Nyaman, bersih, uang cepat masuk rekening.", "November 2026", 3, 3,
 		},
 		{
-			"testi-4", "Dimas Aditya", "Dosen", "Klaten", "Klaten", 4,
-			"Ruangan cabangnya tenang dan privat, sangat nyaman untuk berdiskusi. Proses uji kadar XRF-nya juga terbuka, jadi saya tahu persis nilai emas saya. Satu-satunya catatan, saya berharap jadwal konsultasi akhir pekan bisa lebih panjang.",
-			"Cabang privat dengan proses uji kadar yang terbuka.", "September 2026", 4, 4,
+			"testi-4", "Dimas Aditya", "Dosen", "Klaten", "Klaten", 5,
+			"Sempat ngecek di toko sebelah sebelumnya, ternyata di sana logam mulia mas, batanganku ada ngelupas dikit di kulit arinya, ternyata dapat potongan harga. Ya udah deh, aku bawa ke Emaspedia, dan di sini ternyata logam mulia yang ngelupas kulit arinya tanpa ada potongan sama sekali. Pertahankan pelayanannya ya, sukses selalu.",
+			"Tanpa potongan meski kulit ari logam mulia ngelupas.", "September 2026", 4, 4,
 		},
 		{
 			"testi-5", "Nadia Kusuma", "Dokter", "Sleman", "Seturan", 5,
-			"Saya mengoleksi perhiasan emas untuk dikenakan sehari-hari, dan kualitas finishing-nya luar biasa. Sertifikat digital memudahkan saya merapikan koleksi dan keluarga besar juga bisa melihat riwayat kepemilikannya.",
-			"Kualitas finishing yang benar-benar premium.", "Agustus 2026", 5, 5,
+			"Saran dari aku ya, jangan keburu jual emas di tempat lain sebelum mengecek harganya di sini. Beneran deh, di sini harga tinggi dan masih bisa nego lagi.",
+			"Harga tinggi dan masih bisa nego.", "Agustus 2026", 5, 5,
 		},
 		{
 			"testi-6", "Bagas Pratama", "Wirausaha", "Sleman", "Godean", 5,
-			"Layanan konsultasi investasinya membantu sekali. Saya diberikan perbandingan produk, bukan janji keuntungan. Emaspedia terasa seperti penasihat keuangan yang bisa dipercaya untuk jangka panjang.",
-			"Dipercaya karena jujur dan tidak berlebihan.", "Juli 2026", 6, 6,
+			"Tempat jual emas perhiasan dan logam mulia berbagai merek yang sangat aku rekomendasikan buat kalian yang baru membutuhkan dana cepat cair, di sini tempatnya, jangan ragu, bener-bener terpercaya dan amanah.",
+			"Terpercaya dan amanah, dana cepat cair.", "Juli 2026", 6, 6,
 		},
 	}
 
