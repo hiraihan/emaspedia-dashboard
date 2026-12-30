@@ -95,7 +95,7 @@ func (s *DashboardService) GetBootstrapJSON(ctx context.Context, rangeKey, chann
 		if err != nil {
 			return nil, err
 		}
-		priceHistory, err := s.repo.GetPriceHistory(ctx, 30)
+		priceHistory, err := s.repo.GetPriceHistory(ctx, 30, "")
 		if err != nil {
 			return nil, err
 		}
@@ -237,13 +237,33 @@ func (s *DashboardService) GetPricesJSON(ctx context.Context) ([]byte, string, e
 	})
 }
 
-func (s *DashboardService) GetPriceHistoryJSON(ctx context.Context, limit int) ([]byte, string, error) {
-	if limit <= 0 || limit > 100 {
+func (s *DashboardService) GetPriceHistoryJSON(ctx context.Context, limit int, karatID string) ([]byte, string, error) {
+	if limit <= 0 {
 		limit = 30
+	} else if limit > 500 {
+		limit = 500
 	}
-	key := fmt.Sprintf("history:%d", limit)
+	trimmedKaratID := strings.TrimSpace(karatID)
+	key := fmt.Sprintf("history:%d:%s", limit, trimmedKaratID)
 	return s.cache.GetOrLoad(key, []string{"history"}, func() ([]byte, error) {
-		entries, err := s.repo.GetPriceHistory(ctx, limit)
+		entries, err := s.repo.GetPriceHistory(ctx, limit, trimmedKaratID)
+		if err != nil {
+			return nil, err
+		}
+		return json.Marshal(entries)
+	})
+}
+
+func (s *DashboardService) GetPublicPriceHistoryJSON(ctx context.Context, limit int, karatID string) ([]byte, string, error) {
+	if limit <= 0 {
+		limit = 200
+	} else if limit > 500 {
+		limit = 500
+	}
+	trimmedKaratID := strings.TrimSpace(karatID)
+	key := fmt.Sprintf("public:history:%d:%s", limit, trimmedKaratID)
+	return s.cache.GetOrLoad(key, []string{"public", "prices", "history"}, func() ([]byte, error) {
+		entries, err := s.repo.GetPublicPriceHistory(ctx, limit, trimmedKaratID)
 		if err != nil {
 			return nil, err
 		}

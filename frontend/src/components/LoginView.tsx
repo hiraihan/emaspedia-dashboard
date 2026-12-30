@@ -110,7 +110,7 @@ export function LoginView({ notice, theme, onSelectTheme, onSuccess }: LoginView
               Kendali Penuh Harga &amp; Katalog Emas dalam Satu Dasbor
             </h1>
             <p className="text-sm text-brand-panel-muted leading-relaxed">
-              Perbarui kurs jual dan buyback per karat secara serentak, kelola katalog perhiasan, dan pantau interaksi pelanggan secara terukur.
+              Perbarui kurs emas per karat secara serentak, kelola katalog perhiasan, dan pantau interaksi pelanggan secara terukur.
             </p>
           </div>
 
@@ -120,7 +120,7 @@ export function LoginView({ notice, theme, onSelectTheme, onSuccess }: LoginView
                 className="w-1.5 h-1.5 rounded-full shrink-0"
                 style={{ backgroundColor: 'var(--theme-brand-panel-accent)' }}
               />
-              <span>Publikasi harga jual &amp; buyback dengan riwayat audit lengkap</span>
+              <span>Publikasi harga beli emas dengan riwayat audit lengkap</span>
             </div>
             <div className="flex items-center gap-2.5">
               <span

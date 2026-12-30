@@ -282,7 +282,7 @@ export function PagesEditor({
               }}
               badges={[{ label: `${p.infoCards.length} kartu`, tone: 'neutral' }]}
             >
-              <FieldsetGroup title="Kartu Informasi (Harga Beli, Buyback, Pembaruan)">
+              <FieldsetGroup title="Kartu Informasi (Harga Beli, Pembaruan)">
                 <ArrayItemsEditor<CmsIconCardItem>
                   items={p.infoCards}
                   onChange={(infoCards) => patch({ infoCards })}
@@ -430,7 +430,10 @@ export function PagesEditor({
 
               <FieldsetGroup title="Pill Informasi Hero">
                 <TokenHint
-                  tokens={[{ token: '{buybackPrice}', label: 'Acuan buyback 24K' }]}
+                  prefix="Token legacy (masih didukung):"
+                  tokens={[
+                    { token: '{buybackPrice}', label: 'Acuan harga 24K lama (opsional)' },
+                  ]}
                 />
                 <ArrayItemsEditor<CmsIconLabelItem>
                   items={p.hero.pills}
@@ -522,9 +525,9 @@ export function PagesEditor({
                 />
               </Field>
 
-              <FieldsetGroup title="Panel Acuan Buyback & Catatan Sidebar">
+              <FieldsetGroup title="Panel Acuan Harga & Catatan Sidebar">
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-                  <Field label="Judul Acuan Buyback">
+                  <Field label="Judul Acuan Harga">
                     <TextInput
                       value={p.priceGuideTitle}
                       onChange={(priceGuideTitle) => patch({ priceGuideTitle })}

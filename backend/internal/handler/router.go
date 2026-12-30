@@ -66,6 +66,7 @@ func NewRouter(
 		// Public storefront endpoints (read-only site data, contact form, click telemetry)
 		api.Route("/public", func(pub chi.Router) {
 			pub.Get("/site-data", h.handleGetPublicSiteData)
+			pub.Get("/price-history", h.handleGetPublicPriceHistory)
 			pub.Post("/contact", h.handleCreatePublicContact)
 			pub.Post("/events/menu-click", h.handleTrackPublicMenuClick)
 			pub.Post("/events/track", h.handleTrackPublicAnalyticsEvent)
@@ -422,7 +423,8 @@ func (h *apiHandler) handleGetPriceHistory(w http.ResponseWriter, r *http.Reques
 			limit = parsed
 		}
 	}
-	payload, etag, err := h.svc.GetPriceHistoryJSON(r.Context(), limit)
+	karatID := r.URL.Query().Get("karatId")
+	payload, etag, err := h.svc.GetPriceHistoryJSON(r.Context(), limit, karatID)
 	if err != nil {
 		h.handleServiceError(w, err)
 		return
@@ -757,6 +759,22 @@ func (h *apiHandler) handleDeleteInquiry(w http.ResponseWriter, r *http.Request)
 
 func (h *apiHandler) handleGetPublicSiteData(w http.ResponseWriter, r *http.Request) {
 	payload, etag, err := h.svc.GetPublicSiteDataJSON(r.Context())
+	if err != nil {
+		h.handleServiceError(w, err)
+		return
+	}
+	writeCachedJSON(w, r, payload, etag)
+}
+
+func (h *apiHandler) handleGetPublicPriceHistory(w http.ResponseWriter, r *http.Request) {
+	limit := 200
+	if raw := r.URL.Query().Get("limit"); raw != "" {
+		if parsed, err := strconv.Atoi(raw); err == nil {
+			limit = parsed
+		}
+	}
+	karatID := r.URL.Query().Get("karatId")
+	payload, etag, err := h.svc.GetPublicPriceHistoryJSON(r.Context(), limit, karatID)
 	if err != nil {
 		h.handleServiceError(w, err)
 		return

@@ -796,6 +796,124 @@ func TestGoldPriceFullCRUD(t *testing.T) {
 	}
 }
 
+func TestPriceHistoryFilteringAndFields(t *testing.T) {
+	r := setupTestServer(t)
+	cookie := loginAsAdmin(t, r, "admin@emaspedia.id", "Admin123!")
+
+	bootRR := doAuthReq(t, r, cookie, http.MethodGet, "/api/v1/dashboard/bootstrap", nil)
+	if bootRR.Code != http.StatusOK {
+		t.Fatalf("bootstrap failed: %d", bootRR.Code)
+	}
+	var boot model.DashboardBootstrap
+	if err := json.Unmarshal(bootRR.Body.Bytes(), &boot); err != nil {
+		t.Fatalf("unmarshal bootstrap: %v", err)
+	}
+
+	// Publish two sequential updates for lm-antam-2026 so we verify ordering, karatId, and createdAt.
+	prices := append([]model.GoldKaratPrice(nil), boot.GoldPrices...)
+	prices[0].SellPrice += 10000
+	if rr := doAuthReq(t, r, cookie, http.MethodPut, "/api/v1/prices/publish", model.PublishPricesRequest{
+		Prices: prices,
+		Note:   "Update 1",
+	}); rr.Code != http.StatusOK {
+		t.Fatalf("publish 1 failed: %d %s", rr.Code, rr.Body.String())
+	}
+
+	prices[0].SellPrice -= 4000
+	if rr := doAuthReq(t, r, cookie, http.MethodPut, "/api/v1/prices/publish", model.PublishPricesRequest{
+		Prices: prices,
+		Note:   "Update 2",
+	}); rr.Code != http.StatusOK {
+		t.Fatalf("publish 2 failed: %d %s", rr.Code, rr.Body.String())
+	}
+
+	histRR := doAuthReq(t, r, cookie, http.MethodGet, "/api/v1/prices/history?karatId=lm-antam-2026&limit=500", nil)
+	if histRR.Code != http.StatusOK {
+		t.Fatalf("get filtered price history failed: %d %s", histRR.Code, histRR.Body.String())
+	}
+	var filtered []model.PriceHistoryEntry
+	if err := json.Unmarshal(histRR.Body.Bytes(), &filtered); err != nil {
+		t.Fatalf("unmarshal filtered history: %v", err)
+	}
+	if len(filtered) != 3 {
+		t.Fatalf("expected 3 history rows for lm-antam-2026, got %d", len(filtered))
+	}
+	for i, e := range filtered {
+		if e.KaratID != "lm-antam-2026" {
+			t.Fatalf("expected karatId lm-antam-2026 at %d, got %q", i, e.KaratID)
+		}
+		if e.CreatedAt <= 0 {
+			t.Fatalf("expected positive createdAt at %d, got %d", i, e.CreatedAt)
+		}
+		if i > 0 && filtered[i-1].CreatedAt < e.CreatedAt {
+			t.Fatalf("expected descending createdAt order at %d", i)
+		}
+	}
+
+	// Ensure cache key differentiates by karatId.
+	otherRR := doAuthReq(t, r, cookie, http.MethodGet, "/api/v1/prices/history?karatId=k18&limit=500", nil)
+	if otherRR.Code != http.StatusOK {
+		t.Fatalf("get k18 price history failed: %d", otherRR.Code)
+	}
+	var k18Hist []model.PriceHistoryEntry
+	if err := json.Unmarshal(otherRR.Body.Bytes(), &k18Hist); err != nil {
+		t.Fatalf("unmarshal k18 history: %v", err)
+	}
+	if len(k18Hist) != 1 || k18Hist[0].KaratID != "k18" {
+		t.Fatalf("expected 1 k18 row, got %+v", k18Hist)
+	}
+
+	// Empty karat filter returns empty JSON array, not null.
+	emptyRR := doAuthReq(t, r, cookie, http.MethodGet, "/api/v1/prices/history?karatId=does-not-exist&limit=500", nil)
+	if emptyRR.Code != http.StatusOK {
+		t.Fatalf("get empty price history failed: %d", emptyRR.Code)
+	}
+	if strings.TrimSpace(emptyRR.Body.String()) != "[]" {
+		t.Fatalf("expected [] for unknown karatId, got %s", emptyRR.Body.String())
+	}
+
+	// Limit clamping above 500 still succeeds.
+	clampRR := doAuthReq(t, r, cookie, http.MethodGet, "/api/v1/prices/history?limit=9999", nil)
+	if clampRR.Code != http.StatusOK {
+		t.Fatalf("expected 200 on clamped limit, got %d", clampRR.Code)
+	}
+
+	// Public price-history endpoint exposes only non-sensitive fields for visible karats.
+	pubHistRR := doReq(t, r, http.MethodGet, "/api/v1/public/price-history?karatId=lm-antam-2026&limit=500", nil)
+	if pubHistRR.Code != http.StatusOK {
+		t.Fatalf("expected 200 on public price-history, got %d: %s", pubHistRR.Code, pubHistRR.Body.String())
+	}
+	rawBody := pubHistRR.Body.String()
+	for _, forbidden := range []string{"adminName", "buybackPrice", "\"note\""} {
+		if strings.Contains(rawBody, forbidden) {
+			t.Fatalf("public price-history must not expose %s, got: %s", forbidden, rawBody)
+		}
+	}
+	var pubRows []model.PublicPriceHistoryEntry
+	if err := json.Unmarshal(pubHistRR.Body.Bytes(), &pubRows); err != nil {
+		t.Fatalf("unmarshal public price-history: %v", err)
+	}
+	if len(pubRows) != 3 {
+		t.Fatalf("expected 3 public rows for lm-antam-2026, got %d", len(pubRows))
+	}
+
+	// Hide lm-antam-2026 from web and confirm public price-history omits it after cache invalidation.
+	prices[0].ShowOnWeb = false
+	if rr := doAuthReq(t, r, cookie, http.MethodPut, "/api/v1/prices/publish", model.PublishPricesRequest{
+		Prices: prices,
+		Note:   "Hide 24K temporarily",
+	}); rr.Code != http.StatusOK {
+		t.Fatalf("hide 24K failed: %d %s", rr.Code, rr.Body.String())
+	}
+	hiddenRR := doReq(t, r, http.MethodGet, "/api/v1/public/price-history?karatId=lm-antam-2026&limit=500", nil)
+	if hiddenRR.Code != http.StatusOK {
+		t.Fatalf("expected 200 checking hidden karat history, got %d", hiddenRR.Code)
+	}
+	if strings.TrimSpace(hiddenRR.Body.String()) != "[]" {
+		t.Fatalf("expected [] for hidden karat, got %s", hiddenRR.Body.String())
+	}
+}
+
 func TestLegacyContactInquiriesSchemaUpgrade(t *testing.T) {
 	ctx := context.Background()
 	dbPath := filepath.Join(t.TempDir(), "legacy.db")

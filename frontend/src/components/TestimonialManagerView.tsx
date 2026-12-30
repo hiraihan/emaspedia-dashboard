@@ -505,7 +505,7 @@ export function TestimonialManagerView({
                 </label>
                 <input
                   type="text"
-                  placeholder="Contoh: Buyback cepat, adil, dan tanpa biaya tersembunyi."
+                  placeholder="Contoh: Proses cepat, transparan, dan harga kompetitif."
                   value={form.highlight}
                   onChange={(e) => setForm((p) => ({ ...p, highlight: e.target.value }))}
                   className="w-full h-9 px-3 text-sm bg-surface-input border border-edge text-fg rounded-lg focus:outline-none focus:border-ring-accent"

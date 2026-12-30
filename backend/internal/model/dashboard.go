@@ -90,6 +90,7 @@ type GoldKaratPrice struct {
 // PriceHistoryEntry records an audit log entry for a gold price change.
 type PriceHistoryEntry struct {
 	ID              string `json:"id"`
+	KaratID         string `json:"karatId"`
 	Timestamp       string `json:"timestamp"`
 	AdminName       string `json:"adminName"`
 	Karat           string `json:"karat"`
@@ -98,6 +99,18 @@ type PriceHistoryEntry struct {
 	OldBuybackPrice int64  `json:"oldBuybackPrice"`
 	NewBuybackPrice int64  `json:"newBuybackPrice"`
 	Note            string `json:"note"`
+	CreatedAt       int64  `json:"createdAt"`
+}
+
+// PublicPriceHistoryEntry exposes non-sensitive gold price change points for the public website.
+type PublicPriceHistoryEntry struct {
+	ID           string `json:"id"`
+	KaratID      string `json:"karatId"`
+	Timestamp    string `json:"timestamp"`
+	Karat        string `json:"karat"`
+	OldSellPrice int64  `json:"oldSellPrice"`
+	NewSellPrice int64  `json:"newSellPrice"`
+	CreatedAt    int64  `json:"createdAt"`
 }
 
 // HeroContentConfig stores storefront hero banner and announcement settings.

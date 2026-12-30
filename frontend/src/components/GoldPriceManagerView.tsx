@@ -18,11 +18,14 @@ import {
   X,
 } from 'lucide-react';
 import type { GoldKaratPrice, PriceHistoryEntry } from '../types/dashboard';
+import type { ThemeMode } from '../hooks/useTheme';
 import { formatIDR, stripPurityPercent } from '../utils/format';
+import { GoldPriceChangeChart } from './GoldPriceChangeChart';
 
 interface GoldPriceManagerViewProps {
   publishedPrices: GoldKaratPrice[];
   priceHistory: PriceHistoryEntry[];
+  theme?: ThemeMode;
   onPublishPrices: (updatedPrices: GoldKaratPrice[], note: string) => Promise<void>;
   onRevertHistory: (entry: PriceHistoryEntry) => Promise<void>;
 }
@@ -33,21 +36,18 @@ interface KaratFormState {
   purityPercent: string;
   category: 'Logam Mulia' | 'Perhiasan';
   sellPrice: number;
-  buybackPrice: number;
   showOnWeb: boolean;
   lockedFromBulk: boolean;
 }
 
 function buildDefaultCustomKarat(base24K?: GoldKaratPrice): KaratFormState {
   const sell = base24K ? Math.round((base24K.sellPrice * 0.75) / 1000) * 1000 : 0;
-  const buyback = base24K ? Math.round((base24K.buybackPrice * 0.75) / 1000) * 1000 : 0;
   return {
     karat: '',
     purityLabel: '',
     purityPercent: '75',
     category: 'Perhiasan',
     sellPrice: sell,
-    buybackPrice: buyback,
     showOnWeb: true,
     lockedFromBulk: false,
   };
@@ -60,7 +60,6 @@ function buildFormFromRow(row: GoldKaratPrice): KaratFormState {
     purityPercent: String(Number((row.purityRatio * 100).toFixed(2))),
     category: row.category,
     sellPrice: row.sellPrice,
-    buybackPrice: row.buybackPrice,
     showOnWeb: row.showOnWeb,
     lockedFromBulk: row.lockedFromBulk,
   };
@@ -69,6 +68,7 @@ function buildFormFromRow(row: GoldKaratPrice): KaratFormState {
 export function GoldPriceManagerView({
   publishedPrices,
   priceHistory,
+  theme = 'light',
   onPublishPrices,
   onRevertHistory,
 }: GoldPriceManagerViewProps) {
@@ -94,7 +94,6 @@ export function GoldPriceManagerView({
   const [deleteError, setDeleteError] = useState<string | null>(null);
 
   const [simKaratId, setSimKaratId] = useState<string>(publishedPrices[0]?.id ?? 'lm-antam-2026');
-  const [simMode, setSimMode] = useState<'buy' | 'buyback'>('buy');
   const [simGrams, setSimGrams] = useState<string>('5');
   const [simMakingFee, setSimMakingFee] = useState<string>('150000');
 
@@ -131,7 +130,7 @@ export function GoldPriceManagerView({
 
   const updateRowField = (
     id: string,
-    field: 'sellPrice' | 'buybackPrice' | 'showOnWeb' | 'lockedFromBulk',
+    field: 'sellPrice' | 'showOnWeb' | 'lockedFromBulk',
     value: number | boolean
   ) => {
     setDraftPrices((prev) =>
@@ -142,7 +141,6 @@ export function GoldPriceManagerView({
   const applyBulkAdjustment = (deltaPerGram24K: number) => {
     if (!base24K) return;
     const newBaseSell = Math.max(100000, base24K.sellPrice + deltaPerGram24K);
-    const newBaseBuyback = Math.max(50000, base24K.buybackPrice + deltaPerGram24K);
 
     setDraftPrices((prev) =>
       prev.map((row) => {
@@ -150,7 +148,6 @@ export function GoldPriceManagerView({
           return {
             ...row,
             sellPrice: newBaseSell,
-            buybackPrice: newBaseBuyback,
           };
         }
         if (row.lockedFromBulk) return row;
@@ -158,7 +155,6 @@ export function GoldPriceManagerView({
         return {
           ...row,
           sellPrice: Math.max(50000, row.sellPrice + proportionalDelta),
-          buybackPrice: Math.max(25000, row.buybackPrice + proportionalDelta),
         };
       })
     );
@@ -170,11 +166,9 @@ export function GoldPriceManagerView({
       prev.map((row) => {
         if (row.id === base24K.id || row.lockedFromBulk) return row;
         const computedSell = Math.round((base24K.sellPrice * row.purityRatio) / 1000) * 1000;
-        const computedBuyback = Math.round((base24K.buybackPrice * row.purityRatio) / 1000) * 1000;
         return {
           ...row,
           sellPrice: computedSell,
-          buybackPrice: computedBuyback,
         };
       })
     );
@@ -231,7 +225,6 @@ export function GoldPriceManagerView({
     setKaratForm((f) => ({
       ...f,
       sellPrice: Math.max(50000, Math.round((base24K.sellPrice * ratio) / 1000) * 1000),
-      buybackPrice: Math.max(25000, Math.round((base24K.buybackPrice * ratio) / 1000) * 1000),
     }));
   };
 
@@ -247,8 +240,7 @@ export function GoldPriceManagerView({
       return;
     }
     const sellPrice = Math.max(0, Math.round(Number(karatForm.sellPrice) || 0));
-    const buybackPrice = Math.max(0, Math.round(Number(karatForm.buybackPrice) || 0));
-    if (sellPrice < 0 || buybackPrice < 0) {
+    if (sellPrice < 0) {
       setModalError('Nominal harga tidak boleh negatif.');
       return;
     }
@@ -274,7 +266,6 @@ export function GoldPriceManagerView({
               purityRatio,
               category: karatForm.category,
               sellPrice,
-              buybackPrice,
               showOnWeb: karatForm.showOnWeb,
               lockedFromBulk: karatForm.lockedFromBulk,
               updatedAt: nowStr,
@@ -289,7 +280,7 @@ export function GoldPriceManagerView({
         purityRatio,
         category: karatForm.category,
         sellPrice,
-        buybackPrice,
+        buybackPrice: sellPrice,
         previousSellPrice: sellPrice,
         showOnWeb: karatForm.showOnWeb,
         lockedFromBulk: karatForm.lockedFromBulk,
@@ -412,12 +403,8 @@ export function GoldPriceManagerView({
 
   const simSelectedRow = draftPrices.find((p) => p.id === simKaratId) ?? draftPrices[0];
   const simWeightVal = Math.max(0, parseFloat(simGrams) || 0);
-  const simFeeVal = simMode === 'buy' ? Math.max(0, parseInt(simMakingFee, 10) || 0) : 0;
-  const simUnitRate = simSelectedRow
-    ? simMode === 'buy'
-      ? simSelectedRow.sellPrice
-      : simSelectedRow.buybackPrice
-    : 0;
+  const simFeeVal = Math.max(0, parseInt(simMakingFee, 10) || 0);
+  const simUnitRate = simSelectedRow ? simSelectedRow.sellPrice : 0;
   const simGoldSubtotal = simWeightVal * simUnitRate;
   const simGrandTotal = simGoldSubtotal + simFeeVal;
 
@@ -430,7 +417,7 @@ export function GoldPriceManagerView({
             Kelola Harga Emas Berdasarkan Karat
           </h1>
           <p className="mt-1 text-sm text-fg-muted">
-            Atur harga beli dan buyback per gram untuk logam mulia serta kadar perhiasan. Perubahan langsung sinkron ke halaman Harga Emas (/harga-emas) dan Kalkulator (/kalkulator) website.
+            Atur harga beli per gram untuk logam mulia serta kadar perhiasan. Perubahan langsung sinkron ke halaman Harga Emas (/harga-emas) dan Kalkulator (/kalkulator) website.
           </p>
         </div>
 
@@ -497,10 +484,7 @@ export function GoldPriceManagerView({
                 <span className="text-2xl font-semibold font-mono tabular-nums text-accent-ink">
                   {base24K ? formatIDR(base24K.sellPrice) : '-'}
                 </span>
-                <span className="text-xs text-fg-faint">/ gram jual</span>
-              </span>
-              <span className="text-sm font-mono tabular-nums text-fg-secondary whitespace-nowrap">
-                Buyback {base24K ? formatIDR(base24K.buybackPrice) : '-'}
+                <span className="text-xs text-fg-faint">/ gram beli</span>
               </span>
             </div>
           </div>
@@ -588,6 +572,13 @@ export function GoldPriceManagerView({
         )}
       </section>
 
+      {/* Gold Price Change Chart */}
+      <GoldPriceChangeChart
+        publishedPrices={publishedPrices}
+        recentHistory={priceHistory}
+        theme={theme}
+      />
+
       {/* Main Editable Karat Price Table */}
       <section className="bg-surface border border-edge rounded-xl overflow-hidden card-elevated">
         <div className="p-6 pb-4 bg-card-header border-b border-edge-subtle flex flex-col sm:flex-row sm:items-center justify-between gap-3">
@@ -626,9 +617,7 @@ export function GoldPriceManagerView({
             <thead>
               <tr className="border-b border-edge-subtle bg-surface-table-head text-xs font-medium text-fg-muted">
                 <th className="py-3 pl-6 pr-3">Karat &amp; Kemurnian</th>
-                <th className="py-3 px-3 text-right">Harga Jual / gram (Rp)</th>
-                <th className="py-3 px-3 text-right">Harga Buyback / gram (Rp)</th>
-                <th className="py-3 px-3 text-right">Selisih Spread</th>
+                <th className="py-3 px-3 text-right">Harga Beli / gram (Rp)</th>
                 <th className="py-3 px-3 text-right">Perubahan</th>
                 <th className="py-3 px-3 text-center">Kunci</th>
                 <th className="py-3 px-3 text-center">Tampil di Web</th>
@@ -638,14 +627,12 @@ export function GoldPriceManagerView({
             <tbody className="divide-y divide-edge-subtle text-sm">
               {filteredPrices.length === 0 ? (
                 <tr>
-                  <td colSpan={8} className="py-10 px-6 text-center text-sm text-fg-muted">
+                  <td colSpan={6} className="py-10 px-6 text-center text-sm text-fg-muted">
                     Tidak ada kadar karat yang cocok dengan filter saat ini.
                   </td>
                 </tr>
               ) : (
                 filteredPrices.map((row) => {
-                  const spread = row.sellPrice - row.buybackPrice;
-                  const spreadPct = row.sellPrice > 0 ? (spread / row.sellPrice) * 100 : 0;
                   const diff = row.sellPrice - row.previousSellPrice;
                   const cleanPurityLabel = stripPurityPercent(row.purityLabel);
                   const pubIdx = publishedPrices.findIndex((p) => p.id === row.id);
@@ -709,7 +696,7 @@ export function GoldPriceManagerView({
                             onClick={() =>
                               updateRowField(row.id, 'sellPrice', Math.max(50000, row.sellPrice - 1000))
                             }
-                            aria-label={`Kurangi harga jual ${row.karat} sebesar Rp 1.000`}
+                            aria-label={`Kurangi harga beli ${row.karat} sebesar Rp 1.000`}
                             className="w-7 h-8 inline-flex items-center justify-center text-fg-faint hover:text-accent-ink hover:bg-surface-hover rounded transition-colors"
                           >
                             <Minus className="w-3 h-3" />
@@ -725,45 +712,17 @@ export function GoldPriceManagerView({
                                 Math.max(0, parseInt(e.target.value, 10) || 0)
                               )
                             }
-                            aria-label={`Harga jual per gram ${row.karat}`}
+                            aria-label={`Harga beli per gram ${row.karat}`}
                             className="h-8 w-32 px-2.5 text-right font-mono tabular-nums text-sm font-medium text-accent-ink bg-surface-input border border-edge rounded-md focus:outline-none focus:border-ring-accent focus:ring-2 focus:ring-ring-accent/20"
                           />
                           <button
                             type="button"
                             onClick={() => updateRowField(row.id, 'sellPrice', row.sellPrice + 1000)}
-                            aria-label={`Tambah harga jual ${row.karat} sebesar Rp 1.000`}
+                            aria-label={`Tambah harga beli ${row.karat} sebesar Rp 1.000`}
                             className="w-7 h-8 inline-flex items-center justify-center text-fg-faint hover:text-accent-ink hover:bg-surface-hover rounded transition-colors"
                           >
                             <Plus className="w-3 h-3" />
                           </button>
-                        </div>
-                      </td>
-
-                      {/* Editable Buyback Price */}
-                      <td className="py-3.5 px-3 text-right">
-                        <input
-                          type="number"
-                          step={1000}
-                          value={row.buybackPrice}
-                          onChange={(e) =>
-                            updateRowField(
-                              row.id,
-                              'buybackPrice',
-                              Math.max(0, parseInt(e.target.value, 10) || 0)
-                            )
-                          }
-                          aria-label={`Harga buyback per gram ${row.karat}`}
-                          className="h-8 w-32 px-2.5 text-right font-mono tabular-nums text-sm text-fg bg-surface-input border border-edge rounded-md focus:outline-none focus:border-ring-accent focus:ring-2 focus:ring-ring-accent/20"
-                        />
-                      </td>
-
-                      {/* Spread */}
-                      <td className="py-3.5 px-3 text-right">
-                        <div className="font-mono tabular-nums text-xs font-medium text-fg">
-                          {formatIDR(spread)}
-                        </div>
-                        <div className="font-mono tabular-nums text-[11px] text-fg-faint">
-                          {spreadPct.toFixed(1)}%
                         </div>
                       </td>
 
@@ -913,38 +872,11 @@ export function GoldPriceManagerView({
       <section className="grid grid-cols-1 xl:grid-cols-12 gap-6 items-start">
         {/* Price Margin / Transaction Simulator */}
         <div className="xl:col-span-5 bg-surface border border-edge border-t-2 border-t-card-top-accent rounded-xl overflow-hidden card-elevated">
-          <div className="flex items-center justify-between gap-2 px-6 py-4 bg-card-header border-b border-edge-subtle">
-            <div className="flex items-center gap-2">
-              <Calculator className="w-4 h-4 text-accent-ink" />
-              <h2 className="text-base font-semibold text-fg">
-                Simulasi Harga Pelanggan
-              </h2>
-            </div>
-
-            <div className="inline-flex items-center p-0.5 bg-surface-inset border border-edge rounded-md">
-              <button
-                type="button"
-                onClick={() => setSimMode('buy')}
-                className={`px-2.5 py-1 text-xs font-medium rounded border transition-colors ${
-                  simMode === 'buy'
-                    ? 'bg-surface-elevated text-accent-ink border-accent-border shadow-xs'
-                    : 'text-fg-muted border-transparent hover:text-fg'
-                }`}
-              >
-                Beli
-              </button>
-              <button
-                type="button"
-                onClick={() => setSimMode('buyback')}
-                className={`px-2.5 py-1 text-xs font-medium rounded border transition-colors ${
-                  simMode === 'buyback'
-                    ? 'bg-surface-elevated text-accent-ink border-accent-border shadow-xs'
-                    : 'text-fg-muted border-transparent hover:text-fg'
-                }`}
-              >
-                Buyback
-              </button>
-            </div>
+          <div className="flex items-center gap-2 px-6 py-4 bg-card-header border-b border-edge-subtle">
+            <Calculator className="w-4 h-4 text-accent-ink" />
+            <h2 className="text-base font-semibold text-fg">
+              Simulasi Harga Pelanggan
+            </h2>
           </div>
 
           <div className="p-6 space-y-5">
@@ -983,21 +915,19 @@ export function GoldPriceManagerView({
               />
             </div>
 
-            {simMode === 'buy' && (
-              <div className="sm:col-span-2">
-                <label className="block text-xs font-medium text-fg-muted mb-1.5">
-                  Ongkos Pembuatan / Sertifikat (Rp)
-                </label>
-                <input
-                  type="number"
-                  step="10000"
-                  min="0"
-                  value={simMakingFee}
-                  onChange={(e) => setSimMakingFee(e.target.value)}
-                  className="w-full h-9 px-3 text-sm font-mono tabular-nums text-fg bg-surface-input border border-edge rounded-lg focus:outline-none focus:border-ring-accent focus:ring-2 focus:ring-ring-accent/20"
-                />
-              </div>
-            )}
+            <div className="sm:col-span-2">
+              <label className="block text-xs font-medium text-fg-muted mb-1.5">
+                Ongkos Pembuatan / Sertifikat (Rp)
+              </label>
+              <input
+                type="number"
+                step="10000"
+                min="0"
+                value={simMakingFee}
+                onChange={(e) => setSimMakingFee(e.target.value)}
+                className="w-full h-9 px-3 text-sm font-mono tabular-nums text-fg bg-surface-input border border-edge rounded-lg focus:outline-none focus:border-ring-accent focus:ring-2 focus:ring-ring-accent/20"
+              />
+            </div>
           </div>
 
           <div className="pt-4 border-t border-edge-subtle space-y-2 text-xs">
@@ -1013,17 +943,15 @@ export function GoldPriceManagerView({
                 {formatIDR(simGoldSubtotal)}
               </span>
             </div>
-            {simMode === 'buy' && (
-              <div className="flex justify-between text-fg-muted">
-                <span>Ongkos pembuatan</span>
-                <span className="font-mono tabular-nums text-fg">
-                  {formatIDR(simFeeVal)}
-                </span>
-              </div>
-            )}
+            <div className="flex justify-between text-fg-muted">
+              <span>Ongkos pembuatan</span>
+              <span className="font-mono tabular-nums text-fg">
+                {formatIDR(simFeeVal)}
+              </span>
+            </div>
             <div className="flex justify-between items-baseline p-3.5 mt-3 rounded-lg bg-accent-soft border border-accent-border">
               <span className="text-sm font-medium text-accent-ink">
-                {simMode === 'buy' ? 'Estimasi Total Bayar' : 'Estimasi Terima Buyback'}
+                Estimasi Total Nilai
               </span>
               <span className="text-xl font-semibold font-mono tabular-nums text-accent-ink">
                 {formatIDR(simGrandTotal)}
@@ -1238,45 +1166,24 @@ export function GoldPriceManagerView({
                     </button>
                   )}
                 </div>
-                <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-                  <div>
-                    <label className="block text-xs text-fg-faint mb-1">
-                      Harga Jual / gr (Rp)
-                    </label>
-                    <input
-                      type="number"
-                      step="1000"
-                      min="0"
-                      required
-                      value={karatForm.sellPrice}
-                      onChange={(e) =>
-                        setKaratForm((f) => ({
-                          ...f,
-                          sellPrice: parseInt(e.target.value, 10) || 0,
-                        }))
-                      }
-                      className="w-full h-9 px-3 text-sm font-mono tabular-nums bg-surface-input border border-edge text-fg rounded-lg focus:outline-none focus:border-ring-accent focus:ring-2 focus:ring-ring-accent/20"
-                    />
-                  </div>
-                  <div>
-                    <label className="block text-xs text-fg-faint mb-1">
-                      Harga Buyback / gr (Rp)
-                    </label>
-                    <input
-                      type="number"
-                      step="1000"
-                      min="0"
-                      required
-                      value={karatForm.buybackPrice}
-                      onChange={(e) =>
-                        setKaratForm((f) => ({
-                          ...f,
-                          buybackPrice: parseInt(e.target.value, 10) || 0,
-                        }))
-                      }
-                      className="w-full h-9 px-3 text-sm font-mono tabular-nums bg-surface-input border border-edge text-fg rounded-lg focus:outline-none focus:border-ring-accent focus:ring-2 focus:ring-ring-accent/20"
-                    />
-                  </div>
+                <div>
+                  <label className="block text-xs text-fg-faint mb-1">
+                    Harga Beli / gr (Rp)
+                  </label>
+                  <input
+                    type="number"
+                    step="1000"
+                    min="0"
+                    required
+                    value={karatForm.sellPrice}
+                    onChange={(e) =>
+                      setKaratForm((f) => ({
+                        ...f,
+                        sellPrice: parseInt(e.target.value, 10) || 0,
+                      }))
+                    }
+                    className="w-full h-9 px-3 text-sm font-mono tabular-nums bg-surface-input border border-edge text-fg rounded-lg focus:outline-none focus:border-ring-accent focus:ring-2 focus:ring-ring-accent/20"
+                  />
                 </div>
               </div>
 

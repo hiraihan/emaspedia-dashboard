@@ -96,30 +96,104 @@ func (r *Repository) GetGoldPrices(ctx context.Context) ([]model.GoldKaratPrice,
 	return prices, rows.Err()
 }
 
-func (r *Repository) GetPriceHistory(ctx context.Context, limit int) ([]model.PriceHistoryEntry, error) {
-	if limit <= 0 || limit > 100 {
+func (r *Repository) GetPriceHistory(ctx context.Context, limit int, karatID string) ([]model.PriceHistoryEntry, error) {
+	if limit <= 0 {
 		limit = 30
+	} else if limit > 500 {
+		limit = 500
 	}
-	rows, err := r.readDB.QueryContext(ctx, `
-		SELECT id, timestamp, admin_name, karat,
-		       old_sell_price, new_sell_price, old_buyback_price, new_buyback_price, note
-		FROM price_history
-		ORDER BY created_at DESC
-		LIMIT ?
-	`, limit)
+	trimmedKaratID := strings.TrimSpace(karatID)
+
+	var (
+		rows *sql.Rows
+		err  error
+	)
+	if trimmedKaratID != "" {
+		rows, err = r.readDB.QueryContext(ctx, `
+			SELECT id, karat_id, timestamp, admin_name, karat,
+			       old_sell_price, new_sell_price, old_buyback_price, new_buyback_price,
+			       note, created_at
+			FROM price_history
+			WHERE karat_id = ?
+			ORDER BY created_at DESC
+			LIMIT ?
+		`, trimmedKaratID, limit)
+	} else {
+		rows, err = r.readDB.QueryContext(ctx, `
+			SELECT id, karat_id, timestamp, admin_name, karat,
+			       old_sell_price, new_sell_price, old_buyback_price, new_buyback_price,
+			       note, created_at
+			FROM price_history
+			ORDER BY created_at DESC
+			LIMIT ?
+		`, limit)
+	}
 	if err != nil {
 		return nil, fmt.Errorf("query price_history: %w", err)
 	}
 	defer rows.Close()
 
-	entries := make([]model.PriceHistoryEntry, 0, limit)
+	entries := make([]model.PriceHistoryEntry, 0, min(limit, 64))
 	for rows.Next() {
 		var e model.PriceHistoryEntry
 		if err := rows.Scan(
-			&e.ID, &e.Timestamp, &e.AdminName, &e.Karat,
-			&e.OldSellPrice, &e.NewSellPrice, &e.OldBuybackPrice, &e.NewBuybackPrice, &e.Note,
+			&e.ID, &e.KaratID, &e.Timestamp, &e.AdminName, &e.Karat,
+			&e.OldSellPrice, &e.NewSellPrice, &e.OldBuybackPrice, &e.NewBuybackPrice,
+			&e.Note, &e.CreatedAt,
 		); err != nil {
 			return nil, fmt.Errorf("scan price_history: %w", err)
+		}
+		entries = append(entries, e)
+	}
+	return entries, rows.Err()
+}
+
+func (r *Repository) GetPublicPriceHistory(ctx context.Context, limit int, karatID string) ([]model.PublicPriceHistoryEntry, error) {
+	if limit <= 0 {
+		limit = 200
+	} else if limit > 500 {
+		limit = 500
+	}
+	trimmedKaratID := strings.TrimSpace(karatID)
+
+	var (
+		rows *sql.Rows
+		err  error
+	)
+	if trimmedKaratID != "" {
+		rows, err = r.readDB.QueryContext(ctx, `
+			SELECT ph.id, ph.karat_id, ph.timestamp, ph.karat,
+			       ph.old_sell_price, ph.new_sell_price, ph.created_at
+			FROM price_history ph
+			INNER JOIN gold_prices gp ON gp.id = ph.karat_id
+			WHERE gp.show_on_web = 1 AND ph.karat_id = ?
+			ORDER BY ph.created_at DESC
+			LIMIT ?
+		`, trimmedKaratID, limit)
+	} else {
+		rows, err = r.readDB.QueryContext(ctx, `
+			SELECT ph.id, ph.karat_id, ph.timestamp, ph.karat,
+			       ph.old_sell_price, ph.new_sell_price, ph.created_at
+			FROM price_history ph
+			INNER JOIN gold_prices gp ON gp.id = ph.karat_id
+			WHERE gp.show_on_web = 1
+			ORDER BY ph.created_at DESC
+			LIMIT ?
+		`, limit)
+	}
+	if err != nil {
+		return nil, fmt.Errorf("query public price_history: %w", err)
+	}
+	defer rows.Close()
+
+	entries := make([]model.PublicPriceHistoryEntry, 0, min(limit, 64))
+	for rows.Next() {
+		var e model.PublicPriceHistoryEntry
+		if err := rows.Scan(
+			&e.ID, &e.KaratID, &e.Timestamp, &e.Karat,
+			&e.OldSellPrice, &e.NewSellPrice, &e.CreatedAt,
+		); err != nil {
+			return nil, fmt.Errorf("scan public price_history: %w", err)
 		}
 		entries = append(entries, e)
 	}
@@ -250,7 +324,7 @@ func (r *Repository) PublishPrices(
 				prevSell = prev.sellPrice
 				updatedAt = nowStr
 
-				histID := fmt.Sprintf("hist-%d-%s", nowMs+int64(idx), p.ID)
+				histID := fmt.Sprintf("hist-%d-%04d-%s", nowMs+int64(idx), rand.Intn(10000), p.ID)
 				if _, err := tx.ExecContext(ctx, `
 					INSERT INTO price_history (
 						id, karat_id, timestamp, admin_name, karat,
@@ -301,10 +375,10 @@ func (r *Repository) PublishPrices(
 		}
 	}
 
-	// Keep the latest 100 history rows.
+	// Keep the latest 1000 history rows so per-karat charts retain multi-week trends.
 	if _, err := tx.ExecContext(ctx, `
 		DELETE FROM price_history
-		WHERE id NOT IN (SELECT id FROM price_history ORDER BY created_at DESC LIMIT 100)
+		WHERE id NOT IN (SELECT id FROM price_history ORDER BY created_at DESC LIMIT 1000)
 	`); err != nil {
 		return model.PublishPricesResponse{}, fmt.Errorf("trim price_history: %w", err)
 	}
@@ -317,7 +391,7 @@ func (r *Repository) PublishPrices(
 	if err != nil {
 		return model.PublishPricesResponse{}, err
 	}
-	history, err := r.GetPriceHistory(ctx, 30)
+	history, err := r.GetPriceHistory(ctx, 30, "")
 	if err != nil {
 		return model.PublishPricesResponse{}, err
 	}
@@ -388,7 +462,7 @@ func (r *Repository) RevertPriceHistory(
 	}
 
 	if currentSell != oldSell || currentBuyback != oldBuyback {
-		revertHistID := fmt.Sprintf("hist-%d-revert-%s", nowMs, currentID)
+		revertHistID := fmt.Sprintf("hist-%d-%04d-revert-%s", nowMs, rand.Intn(10000), currentID)
 		note := fmt.Sprintf("Pemulihan harga dari riwayat %s", origTimestamp)
 		if _, err := tx.ExecContext(ctx, `
 			INSERT INTO price_history (
@@ -412,7 +486,7 @@ func (r *Repository) RevertPriceHistory(
 	if err != nil {
 		return model.PublishPricesResponse{}, err
 	}
-	history, err := r.GetPriceHistory(ctx, 30)
+	history, err := r.GetPriceHistory(ctx, 30, "")
 	if err != nil {
 		return model.PublishPricesResponse{}, err
 	}

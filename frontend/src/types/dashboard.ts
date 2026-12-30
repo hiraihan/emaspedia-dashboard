@@ -57,6 +57,7 @@ export interface GoldKaratPrice {
 
 export interface PriceHistoryEntry {
   id: string;
+  karatId: string;
   timestamp: string;
   adminName: string;
   karat: string;
@@ -65,6 +66,7 @@ export interface PriceHistoryEntry {
   oldBuybackPrice: number;
   newBuybackPrice: number;
   note: string;
+  createdAt: number;
 }
 
 export interface HeroContentConfig {

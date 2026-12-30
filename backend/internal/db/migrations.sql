@@ -31,6 +31,7 @@ CREATE TABLE IF NOT EXISTS price_history (
 );
 
 CREATE INDEX IF NOT EXISTS idx_price_history_created ON price_history(created_at DESC);
+CREATE INDEX IF NOT EXISTS idx_price_history_karat_created ON price_history(karat_id, created_at DESC);
 
 CREATE TABLE IF NOT EXISTS hero_content (
     id INTEGER PRIMARY KEY CHECK (id = 1),

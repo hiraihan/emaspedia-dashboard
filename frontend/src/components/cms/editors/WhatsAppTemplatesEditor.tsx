@@ -50,11 +50,10 @@ const TEMPLATE_ITEMS: readonly TemplateMeta[] = [
     key: 'priceInquiry',
     title: 'Pertanyaan Harga Emas',
     description:
-      'Digunakan untuk pesan cepat menanyakan harga beli atau buyback emas terbaru.',
+      'Digunakan untuk pesan cepat menanyakan harga emas terbaru.',
     placeholder: 'Halo {brandName}, saya ingin menanyakan harga emas terbaru...',
     tokens: [
       { token: '{brandName}', label: 'Nama brand' },
-      { token: '{buybackPrice}', label: 'Harga buyback 24K' },
       { token: '{updatedAt}', label: 'Waktu pembaruan' },
     ],
   },
@@ -81,7 +80,6 @@ const TEMPLATE_ITEMS: readonly TemplateMeta[] = [
     placeholder: 'Halo Emaspedia, saya ingin konsultasi nilai emas saya.',
     tokens: [
       { token: '{brandName}', label: 'Nama brand' },
-      { token: '{buybackPrice}', label: 'Harga buyback 24K' },
     ],
   },
   {
@@ -159,6 +157,7 @@ export function WhatsAppTemplatesEditor({
     branchNames: 'Seturan, Godean, Magelang, Klaten',
     phone: siteSettings.phoneDisplay || '0895-2917-7177',
     whatsapp: siteSettings.whatsappDisplay || '0895-2917-7177',
+    // Disimpan untuk kompatibilitas pratinjau template lama yang masih memakai {buybackPrice}
     buybackPrice: 'Rp 1.372.000',
     updatedAt: 'Hari ini, 09.15 WIB',
     reviewCount: '2.340',

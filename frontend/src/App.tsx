@@ -885,9 +885,6 @@ export default function App() {
                   {base24K ? formatIDR(base24K.sellPrice) : '-'}
                   <span className="text-xs font-sans font-normal text-sidebar-muted"> /gr</span>
                 </p>
-                <p className="mt-0.5 text-[11px] font-mono text-sidebar-fg">
-                  Buyback {base24K ? formatIDR(base24K.buybackPrice) : '-'}
-                </p>
                 <p className="mt-0.5 text-[10px] font-mono text-sidebar-faint">
                   Diperbarui {base24K?.updatedAt ?? '-'}
                 </p>
@@ -1065,6 +1062,7 @@ export default function App() {
                     <GoldPriceManagerView
                       publishedPrices={goldPrices}
                       priceHistory={priceHistory}
+                      theme={theme}
                       onPublishPrices={handlePublishPrices}
                       onRevertHistory={handleRevertHistory}
                     />

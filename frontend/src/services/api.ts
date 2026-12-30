@@ -227,6 +227,21 @@ export async function downloadInsightsCSV(
   URL.revokeObjectURL(objectUrl);
 }
 
+export function getPriceHistory(
+  params?: { limit?: number; karatId?: string },
+  signal?: AbortSignal
+): Promise<PriceHistoryEntry[]> {
+  const qs = new URLSearchParams();
+  if (params?.limit) {
+    qs.set('limit', String(params.limit));
+  }
+  if (params?.karatId?.trim()) {
+    qs.set('karatId', params.karatId.trim());
+  }
+  const suffix = qs.toString() ? `?${qs.toString()}` : '';
+  return apiRequest<PriceHistoryEntry[]>(`/api/v1/prices/history${suffix}`, { signal });
+}
+
 export function publishPrices(
   prices: GoldKaratPrice[],
   note: string

@@ -259,7 +259,7 @@ export function HomeSectionsEditor({
                 <TextInput
                   value={sec.kicker}
                   onChange={(kicker) => patchHero({ kicker })}
-                  placeholder={siteSettings.tagline || 'Buyback Emas & Logam Mulia'}
+                  placeholder={siteSettings.tagline || 'Buyback Perhiasan Emas & Logam Mulia'}
                 />
               </Field>
 
